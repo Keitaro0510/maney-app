@@ -54,15 +54,15 @@ async function refreshViewable(): Promise<void>{
 function renderWho(): void{
   const el=MoneyUI.elementById('cal-who');
   el.hidden=viewable.length===0;
-  el.innerHTML=el.hidden?'':[`<button type="button" class="cal-who-btn${viewOwner?'':' on'}" data-cal-who="me" aria-pressed="${!viewOwner}">自分</button>`,
-    ...viewable.map(r=>`<button type="button" class="cal-who-btn${viewOwner?.owner_id===r.owner_id?' on':''}" data-cal-who="${MoneyUI.escapeHtml(r.owner_id)}" aria-pressed="${viewOwner?.owner_id===r.owner_id}">${MoneyUI.escapeHtml(r.nickname||'相手')}</button>`)].join('');
+  el.innerHTML=el.hidden?'':[`<button type="button" class="chip cal-who-btn${viewOwner?'':' sel'}" data-cal-who="me" aria-pressed="${!viewOwner}">自分</button>`,
+    ...viewable.map(r=>`<button type="button" class="chip cal-who-btn${viewOwner?.owner_id===r.owner_id?' sel':''}" data-cal-who="${MoneyUI.escapeHtml(r.owner_id)}" aria-pressed="${viewOwner?.owner_id===r.owner_id}">${MoneyUI.escapeHtml(r.nickname||'相手')}</button>`)].join('');
   const note=MoneyUI.elementById('cal-who-note');
   note.hidden=!viewOwner;
   note.textContent=viewOwner?(partnerError||`${viewOwner.nickname||'相手'}のカレンダー（見るだけ。予定とシフトだけ見えます）`):'';
   note.classList.toggle('err',!!partnerError);
   // 相手を見ているあいだは、追加のボタンを出さない
-  MoneyUI.elementById('cal-day-add').style.display=viewOwner?'none':'flex';
-  MoneyUI.elementById('cal-add-row').style.display=viewOwner?'none':'flex';
+  MoneyUI.elementById('cal-day-add').hidden=!!viewOwner;
+  MoneyUI.elementById('cal-add-row').hidden=!!viewOwner;
   MoneyUI.elementById('cal-detail-hint').textContent=viewOwner?'日付を押すと、下にその日の予定・シフトが表示されます。':'日付を押すと、下にその日の予定・シフト・記録が表示されます。';
 }
 
@@ -138,14 +138,14 @@ async function renderCalMonth(seq: number): Promise<void>{
 
     if(viewOwner){
       // 相手のカレンダー: 祝日・予定・シフトだけ（見るだけ。自分のお金・タスクは出さない）
-      const dnumColorP=holiday||isSun?'#A32D2D':isSat?'#185FA5':'var(--color-text-secondary)';
+      const dnumClsP=holiday||isSun?'sun':isSat?'sat':'';
       let pp='';
       if(holiday&&!other) pp+=`<div class="pill holiday">${MoneyUI.escapeHtml(holiday)}</div>`;
       if(!other){
-        sharedShiftsOnDay((partner||EMPTY_CAL).shifts,ds).forEach(sh=>{const c=planColor('teal');pp+=`<div class="pill" style="background:${c.bg};color:${c.fg}">${sharedShiftTime(sh).start}</div>`;});
-        sharedPlansOnDay((partner||EMPTY_CAL).plans,ds).sort((a,b)=>sharedPlanTime(a,ds).min-sharedPlanTime(b,ds).min).forEach(p=>{const c=planColor(p.color),t=sharedPlanTime(p,ds);pp+=`<div class="pill" style="background:${c.bg};color:${c.fg}">${t.start?t.start+' ':''}${MoneyUI.escapeHtml(p.title)}</div>`;});
+        sharedShiftsOnDay((partner||EMPTY_CAL).shifts,ds).forEach(sh=>{pp+=`<div class="pill" style="--pc:${planColor('teal').dot}">${sharedShiftTime(sh).start}</div>`;});
+        sharedPlansOnDay((partner||EMPTY_CAL).plans,ds).sort((a,b)=>sharedPlanTime(a,ds).min-sharedPlanTime(b,ds).min).forEach(p=>{const t=sharedPlanTime(p,ds);pp+=`<div class="pill" style="--pc:${planColor(p.color).dot}">${t.start?t.start+' ':''}${MoneyUI.escapeHtml(p.title)}</div>`;});
       }
-      html+=dayCellHtml(ds,y2,m2,day,other,isT,ds===selDay,dnumColorP,'','',pp);
+      html+=dayCellHtml(ds,y2,m2,day,other,isT,ds===selDay,dnumClsP,'','',pp);
       continue;
     }
 
@@ -154,8 +154,8 @@ async function renderCalMonth(seq: number): Promise<void>{
     const isPay=!other&&payD.includes(day),isShime=!other&&shimeD.includes(day);
     const isClose=!other&&state.st.cards.some(c=>!c._deleted&&cardCloseDay(c,calY,calM)===day),isBill=!other&&state.st.cards.some((c,ci)=>monthDay(calY,calM,parseInt(c.billDay))===day&&(!c._deleted||cardBillAmount(c,ci,calY,calM)>0));
 
-    // 日曜・祝日は赤、土曜は青で日付表示
-    const dnumColor=holiday||isSun?'#A32D2D':isSat?'#185FA5':'var(--color-text-secondary)';
+    // 日曜・祝日は赤ペン、土曜は青インクで日付を書く
+    const dnumCls=holiday||isSun?'sun':isSat?'sat':'';
 
     let pills='';
     if(holiday&&!other) pills+=`<div class="pill holiday">${MoneyUI.escapeHtml(holiday)}</div>`;
@@ -169,26 +169,27 @@ async function renderCalMonth(seq: number): Promise<void>{
     if(isBill) pills+='<div class="pill hikiotoshi">引落</div>';
     if(hasFc) pills+='<div class="pill fixedcost">毎月</div>';
     if(wdT.length) pills+='<div class="pill wd">ATM</div>';
-    shifts.forEach(s=>{const c=jobColorByName(s.job);pills+=`<div class="pill" style="background:${c.bg};color:${c.fg}">${(s.start || '').slice(0,5)}</div>`;});
+    shifts.forEach(s=>{pills+=`<div class="pill" style="--pc:${jobColorByName(s.job).dot}">${(s.start || '').slice(0,5)}</div>`;});
     // 予定は時刻順に並べ、時刻があれば先頭に表示する。.pillはoverflow:hidden+ellipsisがあるので
     // JS側でtitleを.sliceして切らない方が正しく省略される
     plans.sort((a,b)=>planTimeOnDay(a,ds).min-planTimeOnDay(b,ds).min);
-    plans.forEach(p=>{const c=planColor(p.color),t=planTimeOnDay(p,ds);pills+=`<div class="pill" style="background:${c.bg};color:${c.fg};${p.done?'opacity:.4':''}">${t.start?t.start+' ':''}${MoneyUI.escapeHtml(p.title)}</div>`;});
+    plans.forEach(p=>{const t=planTimeOnDay(p,ds);pills+=`<div class="pill${p.done?' done':''}" style="--pc:${planColor(p.color).dot}">${t.start?t.start+' ':''}${MoneyUI.escapeHtml(p.title)}</div>`;});
     // 支出・収入の金額はセルに出さない（D10。日の詳細・家計簿では見られる）
 
     const selected=ds===selDay;
-    html+=dayCellHtml(ds,y2,m2,day,other,isT,selected,dnumColor,taskMark,taskLabel,pills);
+    html+=dayCellHtml(ds,y2,m2,day,other,isT,selected,dnumCls,taskMark,taskLabel,pills);
   }
   MoneyUI.elementById('cal-body').innerHTML=html;
 }
 
 
-function dayCellHtml(ds: string,y2: number,m2: number,day: number,other: boolean,isT: boolean,selected: boolean,dnumColor: string,taskMark: string,taskLabel: string,pills: string): string{
-  return `<div class="cday${other?' otherm':''}${isT?' today':''}${selected?' selected':''}" data-day="${ds}" role="button" tabindex="0" aria-label="${y2}年${m2+1}月${day}日の詳細を表示${taskLabel}" aria-expanded="${selected}" aria-controls="day-detail" aria-describedby="cal-detail-hint"><div class="cday-top"><div class="dnum" style="color:${dnumColor}">${day}</div>${taskMark}</div>${pills}</div>`;
+function dayCellHtml(ds: string,y2: number,m2: number,day: number,other: boolean,isT: boolean,selected: boolean,dnumCls: string,taskMark: string,taskLabel: string,pills: string): string{
+  return `<div class="cday${other?' otherm':''}${isT?' today':''}${selected?' selected':''}" data-day="${ds}" role="button" tabindex="0" aria-label="${y2}年${m2+1}月${day}日の詳細を表示${taskLabel}" aria-expanded="${selected}" aria-controls="day-detail" aria-describedby="cal-detail-hint"><div class="cday-top"><div class="dnum${dnumCls?' '+dnumCls:''}">${day}</div>${taskMark}</div>${pills}</div>`;
 }
 
 // 予定の準備のタスク（D44）。何日もある予定は、まとまりのどの日にも、初日にひもづくタスクを出す。
 // タスクを押すと編集の画面（完了はタスクのタブで。D10）。下のボタンで、この予定の準備のタスクを足す
+const CHEVRON='<svg class="plan-prep-more" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 function prepHtml(planId: string | undefined,title: string,dot: string,planList: ReturnType<typeof planRows>,allTasks: ReturnType<typeof taskRows>): string{
   if(!planId)return '';
   const group=planGroup(planList,planId);
@@ -198,10 +199,21 @@ function prepHtml(planId: string | undefined,title: string,dot: string,planList:
   const items=prep.map(tk=>{
     const name=MoneyUI.escapeHtml(tk.title),due=MoneyTasks.dueLabel(tk.due_date,today,!!tk.completed_at);
     const late=!tk.completed_at&&tk.due_date&&tk.due_date<today;
-    return `<button type="button" class="plan-prep-task${tk.completed_at?' done':''}" data-cal-action="open-task" data-task-id="${tk.id}" aria-label="準備のタスク「${name}」${tk.completed_at?'（済み）':''}を開く"><span class="plan-prep-mark" aria-hidden="true"></span><span class="plan-prep-name">${name}</span>${due?`<span class="plan-prep-due${late?' late':''}">${MoneyUI.escapeHtml(due)}</span>`:''}<span class="plan-prep-more" aria-hidden="true">›</span></button>`;
+    return `<button type="button" class="plan-prep-task${tk.completed_at?' done':''}" data-cal-action="open-task" data-task-id="${tk.id}" aria-label="準備のタスク「${name}」${tk.completed_at?'（済み）':''}を開く"><span class="plan-prep-mark" aria-hidden="true"></span><span class="plan-prep-name">${name}</span>${due?`<span class="plan-prep-due${late?' late':''}">${MoneyUI.escapeHtml(due)}</span>`:''}${CHEVRON}</button>`;
   }).join('');
-  return `<div class="plan-prep" style="--plan-thread:${dot}">${head}${items}<button type="button" class="plan-prep-add" data-cal-action="add-prep" data-plan-id="${planId}" aria-label="「${title}」の準備のタスクを足す"><span aria-hidden="true">＋</span>準備のタスクを足す</button></div>`;
+  return `<div class="plan-prep" style="--pc:${dot}">${head}${items}<button type="button" class="btn sm plan-prep-add" data-cal-action="add-prep" data-plan-id="${planId}" aria-label="「${title}」の準備のタスクを足す"><span aria-hidden="true">＋</span>準備のタスクを足す</button></div>`;
 }
+
+// 日の詳細の1行（D45）。印刷の小さなラベル（何か・時刻）、手書きの名前と補足、手書きの金額、2行目の右に操作のシール。
+// kind・name・sub は、呼ぶ側でエスケープしたもの（HTML）を渡す
+type ItemParts = { kind: string; name?: string; nameCls?: string; sub?: string; dot?: string; lead?: string; amt?: string; amtIn?: boolean; acts?: string; cls?: string };
+function itemHtml(o: ItemParts): string{
+  const lead=o.lead??(o.dot?dotHtml(o.dot):'');
+  return `<div class="ri cal-item${o.cls?' '+o.cls:''}">${lead}<div class="cal-item-body"><div class="cal-item-kind">${o.kind}</div>${o.name?`<div class="cal-item-name${o.nameCls?' '+o.nameCls:''}">${o.name}</div>`:''}${o.sub?`<div class="cal-item-sub">${o.sub}</div>`:''}</div>${o.amt?`<span class="cal-item-amt${o.amtIn?' in':''}">${o.amt}</span>`:''}${o.acts?`<div class="cal-item-acts">${o.acts}</div>`:''}</div>`;
+}
+const dotHtml=(color: string): string=>`<span class="cal-item-dot" style="--pc:${color}" aria-hidden="true"></span>`;
+const yen=(n: number): string=>'¥'+n.toLocaleString();
+const timeRange=(t: { start: string; end: string }): string=>t.start&&t.end?`${t.start}〜${t.end}`:t.start?t.start:t.end?`〜${t.end}`:'';
 
 // 指定日のイベントを、今までの追加順で集める。
 type DayItem = { sort: number; html: string };
@@ -210,11 +222,12 @@ function buildDay(ds: string): DayItem[]{
   const shifts=state.st.shifts.filter(s=>s.date===ds),lds=getLedgerForDay(ds),wdList=state.st.wds.filter(w=>w.date===ds),
         plans=getPlansForDay(ds),fcList=monthlyRowsIn(y,m).filter(fc=>monthDay(y,m,fc.day)===day);
   const items: DayItem[]=[];
-  const push=(sort: number,_time: string,html: string): void=>{items.push({sort,html});};
+  const push=(sort: number,html: string): void=>{items.push({sort,html});};
+  const esc=MoneyUI.escapeHtml;
 
   // タスク（D10）: 日の詳細には名前を出す（見るだけ。完了はタスクのタブで）
   const dayTasks=MoneyTasks.tasksOnDay(taskRows(),ds);
-  dayTasks.forEach(t=>push(-1,'',`<div class="ri task-ri${t.completed_at?' done':''}"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="badge btask">タスク</span><span class="task-ri-title">${MoneyUI.escapeHtml(t.title)}</span></div></div>`));
+  dayTasks.forEach(t=>push(-1,itemHtml({kind:t.completed_at?'タスク・済み':'タスク',name:esc(t.title),nameCls:'task-ri-title',cls:'task-ri'+(t.completed_at?' done':'')})));
 
   state.st.jobs.forEach(job=>{
     const jPayD=monthDay(y,m,jobPayDay(job)),jShimeD=jobCloseDayNum(job,y,m);
@@ -222,16 +235,16 @@ function buildDay(ds: string): DayItem[]{
       const sm=addM(y,m,-1);
       const act=getActualSalary(job.name,sm.y,sm.m);
       const si=act?parseInt(String(act.actualAmount)):totalShiftIncForJob(job.name,sm.y,sm.m);
-      if(si>0)push(-1,'',`<div class="ri"><span class="badge binc">${MoneyUI.escapeHtml(job.name)} 給料入金</span><span style="font-size:14px;font-weight:600;color:#3B6D11">+¥${si.toLocaleString()}</span></div>`);
+      if(si>0)push(-1,itemHtml({kind:'給料の入金',name:esc(job.name),amt:'+'+yen(si),amtIn:true}));
     }
-    if(day===jShimeD&&day!==jPayD)push(-1,'',`<div class="ri"><span class="badge bpending">${MoneyUI.escapeHtml(job.name)} 締め日</span></div>`);
+    if(day===jShimeD&&day!==jPayD)push(-1,itemHtml({kind:'バイトの締め日',name:esc(job.name)}));
   });
   state.st.cards.forEach((card,ci)=>{
     const cl=cardCloseDay(card,y,m),billD=monthDay(y,m,parseInt(card.billDay));
     if(!card._deleted&&day===cl){
       const billM=addM(y,m,1);
       const isPending=new Date(y,m,cl)>=new Date(gY(),gM(),gD());
-      push(-1,'',`<div class="ri"><span class="badge bcard">${MoneyUI.escapeHtml(card.name)}</span><span class="ri-note">${isPending?'集計中・':''}締め日（${billM.m+1}月${monthDay(billM.y,billM.m,parseInt(card.billDay))}日に引き落とし）</span></div>`);
+      push(-1,itemHtml({kind:'カードの締め日',name:esc(card.name),sub:`${isPending?'集計中・':''}${billM.m+1}月${monthDay(billM.y,billM.m,parseInt(card.billDay))}日に引き落とし`}));
     }
     if(day===billD){
       const actual=getActualCard(ci,y,m);
@@ -240,36 +253,40 @@ function buildDay(ds: string): DayItem[]{
       if(card._deleted&&!amt)return; // 削除したカードは、引き落とす分があるときだけ出す
       const billDate=new Date(y,m,billD),todayDate=new Date(gY(),gM(),gD());
       const isFuture=billDate>todayDate;
-      push(-1,'',`<div class="ri"><div><span class="badge ${isFuture?'bpending':'bfixed'}">${MoneyUI.escapeHtml(card.name)}</span>${actual?'<span class="act-badge">実額</span>':''}<div class="bill-label">${isFuture?'引き落とし予定日':'引き落とし日'}</div><div class="bill-label">${fmtMD(billCycle.cs)}〜${fmtMD(billCycle.ce)} の利用分</div></div><span style="font-size:14px;font-weight:600;color:${isFuture?'#BA7517':'#A32D2D'}">¥${amt.toLocaleString()}</span></div>`);
+      push(-1,itemHtml({kind:`${isFuture?'カードの引き落とし予定日':'カードの引き落とし日'}${actual?'・実額':''}`,name:esc(card.name),sub:`${fmtMD(billCycle.cs)}〜${fmtMD(billCycle.ce)} の利用分`,amt:'−'+yen(amt)}));
     }
   });
   fcList.forEach(fc=>{
-    push(-1,'',`<div class="ri"><div><span class="badge bfixcost">${MoneyUI.escapeHtml(fc.name)}</span><div style="font-size:11px;color:var(--color-text-secondary)">毎月・${MoneyUI.escapeHtml(monthlyPayLabel(fc))}</div></div><span style="font-size:14px;font-weight:600;color:${fc.kind==='income'?'#3B6D11':'#C45000'}">${fc.kind==='income'?'+':'-'}¥${fc.amount.toLocaleString()}</span></div>`);
+    push(-1,itemHtml({kind:`毎月のお金・${esc(monthlyPayLabel(fc))}`,name:esc(fc.name),amt:(fc.kind==='income'?'+':'−')+yen(fc.amount),amtIn:fc.kind==='income'}));
   });
-  wdList.forEach(w=>push(-1,'',`<div class="ri"><span class="badge bwd">ATM引き出し</span><span style="font-size:14px;font-weight:600;color:#3C3489">-¥${parseInt(String(w.amount)).toLocaleString()}</span></div>`));
+  wdList.forEach(w=>push(-1,itemHtml({kind:'ATM',name:'現金を引き出し',amt:'−'+yen(parseInt(String(w.amount)))})));
   const planList=planRows(),allTasks=taskRows();
   plans.forEach(p=>{
     const pidx=state.st.plans.indexOf(p),c=planColor(p.color);
     const isMultiDay=p.dateEnd&&p.dateEnd!==p.date;
     const t=planTimeOnDay(p,ds);
-    const timeLabel=t.start&&t.end?`${t.start}〜${t.end}`:t.start?t.start:t.end?`〜${t.end}`:'';
     // ボタンには番号と ID を埋め込み、押したときに同じ記録かを確かめる（sameRecord）
     const record=`data-cal-kind="plans" data-index="${pidx}" data-id="${p._id}"`;
-    const actionsHtml=`<button class="btn sm edit" ${record} data-cal-action="edit-plan">編集</button><button class="btn sm del" ${record} data-cal-action="delete-plan">削除</button>`;
+    const acts=`<button type="button" class="btn sm edit" ${record} data-cal-action="edit-plan">編集</button><button type="button" class="btn sm del" ${record} data-cal-action="delete-plan">削除</button>`;
     // 「済み」のチェック（D2）: 済みにした予定は、予算を見込みの支出に入れない。列の名前は done のまま（D11 で見直す）
     // 名前とメモは、自由に入れた文字なのでエスケープする
-    const title=MoneyUI.escapeHtml(p.title);
-    push(t.min,timeLabel,`<div class="ri plan-ri"><div class="plan-ri-main" style="${p.done?'opacity:.5':''}"><div style="display:flex;align-items:center;gap:4px"><label class="plan-done" title="済みにすると、予算を見込みの支出に入れません"><input type="checkbox" ${p.done?'checked':''} aria-label="「${title}」を済みにする（予算に含めない）" ${record} data-cal-action="toggle-plan"></label><div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><div style="width:10px;height:10px;border-radius:50%;background:${c.dot};flex-shrink:0"></div><span style="font-size:14px${p.done?';text-decoration:line-through':''}">${title}</span>${p.done?'<span class="plan-done-badge">済み・予算に含めない</span>':''}${isMultiDay?`<span style="font-size:10px;color:${c.fg};background:${c.bg};padding:1px 6px;border-radius:100px">${ds2d(p.dateStart || p.date).getDate()}〜${ds2d(p.dateEnd || p.date).getDate()}日</span>`:''}</div>${p.memo?`<div style="font-size:12px;color:var(--color-text-secondary)">${MoneyUI.escapeHtml(p.memo)}</div>`:''}</div></div><div style="display:flex;align-items:center;gap:6px">${(p.budget||0)>0?`<span style="font-size:13px;font-weight:600;color:${c.fg}">-¥${(p.budget||0).toLocaleString()}</span>`:''}${actionsHtml}</div></div>${prepHtml(p._id,title,c.dot,planList,allTasks)}</div>`);
+    const title=esc(p.title);
+    const check=`<label class="plan-done" title="済みにすると、予算を見込みの支出に入れません"><input type="checkbox" ${p.done?'checked':''} aria-label="「${title}」を済みにする（予算に含めない）" ${record} data-cal-action="toggle-plan"><span class="check-box${p.done?' is-done':''}" aria-hidden="true"></span></label>`;
+    const kind=['予定',timeRange(t),isMultiDay?`${ds2d(p.dateStart || p.date).getDate()}〜${ds2d(p.dateEnd || p.date).getDate()}日`:''].filter(Boolean).join('・');
+    const sub=[p.memo?esc(p.memo):'',p.done?'<span class="plan-done-note">済み・予算に含めない</span>':''].filter(Boolean).join('<br>');
+    const main=itemHtml({kind,name:`${dotHtml(c.dot)} ${title}`,sub,lead:check,amt:(p.budget||0)>0?'−'+yen(p.budget||0):'',acts,cls:'plan-ri-main'});
+    push(t.min,`<div class="ri plan-ri${p.done?' done':''}">${main}${prepHtml(p._id,title,c.dot,planList,allTasks)}</div>`);
   });
   shifts.forEach(s=>{
     const c=jobColorByName(s.job),r=calcShiftInc(s);
-    push(hm2min(s.start || ''),s.start || '',`<div class="ri"><div><div style="display:flex;align-items:center;gap:8px"><span class="badge" style="background:${c.bg};color:${c.fg}">${MoneyUI.escapeHtml(s.job)}</span><span style="font-size:13px">${s.start}〜${s.end}</span></div><div style="font-size:11px;color:var(--color-text-secondary)">${r.restMin>0?`休憩${r.restMin}分 `:''}${r.nightH>0?`深夜${r.nightH.toFixed(1)}h `:''} ${r.transport>0?`交通費 ¥${r.transport.toLocaleString()}`:''}</div></div><span style="font-size:14px;font-weight:600;color:#3B6D11">¥${r.total.toLocaleString()}</span></div>`);
+    const sub=[r.restMin>0?`休憩${r.restMin}分`:'',r.nightH>0?`深夜${r.nightH.toFixed(1)}h`:'',r.transport>0?`交通費 ${yen(r.transport)}`:''].filter(Boolean).join('　');
+    push(hm2min(s.start || ''),itemHtml({kind:`シフト・${s.start}〜${s.end}`,name:esc(s.job),sub,dot:c.dot,amt:'+'+yen(r.total),amtIn:true}));
   });
   lds.forEach(l=>{
     const amt=parseInt(String(l.amount));
     const lidx=state.st.ledger.indexOf(l),record=`data-cal-kind="ledger" data-index="${lidx}" data-id="${l._id}"`;
-    const actionsHtml=`<button class="btn sm edit" ${record} data-cal-action="edit-ledger">編集</button><button class="btn sm del" ${record} data-cal-action="delete-ledger">削除</button>`;
-    push(-1,'',`<div class="ri"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="badge ${l.type==='expense'?'bexp':'binc'}">${MoneyUI.escapeHtml(l.cat)}</span><div style="min-width:0"><div style="font-size:14px">${MoneyUI.escapeHtml(l.name)}</div><div style="font-size:12px;color:var(--color-text-secondary)">${MoneyUI.escapeHtml(ledgerPayLabel(l))}</div></div></div><div style="display:flex;align-items:center;gap:6px"><span style="font-size:14px;font-weight:600;color:${l.type==='expense'?'#A32D2D':'#3B6D11'}">${l.type==='expense'?'-':'+'}¥${amt.toLocaleString()}</span>${actionsHtml}</div></div>`);
+    const acts=`<button type="button" class="btn sm edit" ${record} data-cal-action="edit-ledger">編集</button><button type="button" class="btn sm del" ${record} data-cal-action="delete-ledger">削除</button>`;
+    push(-1,itemHtml({kind:`${l.type==='expense'?'支出':'収入'}・${esc(l.cat)}・${esc(ledgerPayLabel(l))}`,name:esc(l.name),amt:(l.type==='expense'?'−':'+')+yen(amt),amtIn:l.type!=='expense',acts}));
   });
 
   items.sort((a,b)=>a.sort-b.sort); // 終日(-1)が先頭、以降は時刻昇順。同値はstable sortでpush順を維持
@@ -282,14 +299,13 @@ function buildPartnerDay(ds: string): DayItem[]{
   const data=partnerCache?.data;
   if(!data) return items;
   sharedPlansOnDay(data.plans,ds).forEach(p=>{
-    const c=planColor(p.color),t=sharedPlanTime(p,ds);
-    const timeLabel=t.start&&t.end?`${t.start}〜${t.end}`:t.start?t.start:t.end?`〜${t.end}`:'';
-    const multi=p.end_date!==p.start_date?`<div class="ri-note">${fmtMD(ds2d(p.start_date))}〜${fmtMD(ds2d(p.end_date))}</div>`:'';
-    items.push({sort:t.min,html:`<div class="ri"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="badge" style="background:${c.bg};color:${c.fg}">予定</span><div style="min-width:0"><div style="font-size:14px">${MoneyUI.escapeHtml(p.title)}</div>${timeLabel?`<div class="ri-note">${timeLabel}</div>`:''}${multi}</div></div></div>`});
+    const t=sharedPlanTime(p,ds);
+    const multi=p.end_date!==p.start_date?`${fmtMD(ds2d(p.start_date))}〜${fmtMD(ds2d(p.end_date))}`:'';
+    items.push({sort:t.min,html:itemHtml({kind:['予定',timeRange(t)].filter(Boolean).join('・'),name:MoneyUI.escapeHtml(p.title),sub:multi,dot:planColor(p.color).dot})});
   });
   sharedShiftsOnDay(data.shifts,ds).forEach(sh=>{
-    const c=planColor('teal'),t=sharedShiftTime(sh);
-    items.push({sort:hm2min(t.start),html:`<div class="ri"><div style="display:flex;align-items:center;gap:8px"><span class="badge" style="background:${c.bg};color:${c.fg}">${MoneyUI.escapeHtml(sh.job)}</span><span style="font-size:13px">${t.start}〜${t.end}</span></div></div>`});
+    const t=sharedShiftTime(sh);
+    items.push({sort:hm2min(t.start),html:itemHtml({kind:`シフト・${t.start}〜${t.end}`,name:MoneyUI.escapeHtml(sh.job),dot:planColor('teal').dot})});
   });
   items.sort((a,b)=>a.sort-b.sort);
   return items;
@@ -324,8 +340,9 @@ export function dayClick(ds: string): void{
   });
   const d=ds2d(ds), hd=getHoliday(ds);
   const items=viewOwner?buildPartnerDay(ds):buildDay(ds);
-  let html=`<div class="st day-detail-head"><span>${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日(${DAYS[d.getDay()]})${hd?` <span style="color:#A32D2D">・${hd}</span>`:''}</span><span class="day-detail-actions"><button type="button" class="day-detail-close" aria-label="日の詳細を閉じる" data-cal-action="close-detail">×</button></span></div>`;
-  html += items.length ? items.map(i=>i.html).join('') : `<div class="empty">${viewOwner?'この日の予定・シフトなし':'この日のイベントなし'}</div>`;
+  // 日付はマステに書いて貼る（祝日は赤ペンで横に書く）
+  let html=`<div class="day-detail-head"><h3 class="day-detail-date"><span class="tape-label bleed">${d.getMonth()+1}月${d.getDate()}日（${DAYS[d.getDay()]}）</span>${hd?`<span class="day-detail-holiday">${MoneyUI.escapeHtml(hd)}</span>`:''}</h3><span class="day-detail-actions"><button type="button" class="icon-btn" aria-label="日の詳細を閉じる" data-cal-action="close-detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>`;
+  html += items.length ? items.map(i=>i.html).join('') : `<div class="empty day-detail-empty">${viewOwner?'この日の予定・シフトはありません':'この日は、まだ何もありません。下のボタンで足せます'}</div>`;
   MoneyUI.elementById('day-detail-content').innerHTML=html;
   MoneyUI.elementById('day-detail').style.display='block';
 }

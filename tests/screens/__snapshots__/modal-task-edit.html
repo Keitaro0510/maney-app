@@ -10,16 +10,16 @@
 </div>
 <div class="fg">
 <label for="task-title">やること</label>
-<input id="task-title" autocomplete="off" aria-describedby="task-title-err" style="font-size: 16px;">
-<div class="task-field-err" id="task-title-err" role="alert" hidden="">やることを入れてください</div>
+<input id="task-title" autocomplete="off" aria-describedby="task-title-err">
+<div class="form-err task-title-err" id="task-title-err" role="alert" hidden="">やることを書いてください</div>
 </div>
 <div class="fg">
 <label for="task-due">期限（なくてもよい）</label>
-<input id="task-due" type="date" style="font-size: 16px;">
+<input id="task-due" type="date">
 <div class="task-sheet-due">
-<button type="button" class="task-chip" data-due="none">期限なし</button>
-<button type="button" class="task-chip" data-due="today">今日</button>
-<button type="button" class="task-chip" data-due="tomorrow">明日</button>
+<button type="button" class="ui-btn sm" data-due="none">期限なし</button>
+<button type="button" class="ui-btn sm" data-due="today">今日</button>
+<button type="button" class="ui-btn sm" data-due="tomorrow">明日</button>
 </div>
 </div>
 <div class="fg">
@@ -34,13 +34,13 @@
 </div>
 <div class="fg">
 <label for="task-memo">メモ</label>
-<textarea id="task-memo" rows="3" style="height: auto; font-size: 16px;">
+<textarea id="task-memo" rows="3">
 </textarea>
 </div>
 <div class="fg">
 <label for="task-tags">タグ <span class="task-tags-hint">複数は「、」で区切る</span>
 </label>
-<input id="task-tags" class="task-tags-input" placeholder="仕事、就活など" autocomplete="off">
+<input id="task-tags" placeholder="仕事、就活など" autocomplete="off">
 <div class="task-tag-suggestions" id="task-edit-tag-suggestions">
 </div>
 </div>

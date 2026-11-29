@@ -129,25 +129,29 @@
   <!-- 相手のカレンダーに切り替える（D39。つながった相手がいるときだけ出る。見るだけ） -->
   <div id="cal-who" class="cal-who" role="group" aria-label="見るカレンダー" hidden></div>
   <p id="cal-who-note" class="cal-who-note" role="status" hidden></p>
-  <div class="card" style="padding:.75rem .875rem">
-    <div class="cal-nav"><button class="btn sm">&#8592;</button><h2 id="cal-title"></h2><button class="btn sm">&#8594;</button></div>
+  <div class="card cal-month">
+    <div class="cal-nav">
+      <button type="button" class="btn sm" aria-label="前の月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <h2 id="cal-title"></h2>
+      <button type="button" class="btn sm" aria-label="次の月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
     <div id="cal-month-wrap">
       <div class="cal-grid" id="cal-hdr"></div>
-      <div class="cal-grid" id="cal-body" style="margin-top:3px"></div>
+      <div class="cal-grid" id="cal-body"></div>
       <p class="cal-detail-hint" id="cal-detail-hint">日付を押すと、下にその日の予定・シフト・記録が表示されます。</p>
     </div>
   </div>
   <div class="card" id="day-detail" style="display:none">
     <div id="day-detail-content"></div>
-    <div id="cal-day-add" style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">
-      <button class="btn plan-btn" style="flex:1" data-cal-action="add-plan">＋ 予定</button>
-      <button class="btn" style="flex:1;background:var(--color-background-secondary)" data-cal-action="add-shift">＋ シフト</button>
-      <button class="btn" style="flex:1;background:var(--color-background-secondary)" data-cal-action="add-ledger">＋ 支出</button>
+    <div id="cal-day-add" class="cal-day-add">
+      <button type="button" class="btn" data-cal-action="add-plan">＋ 予定</button>
+      <button type="button" class="btn" data-cal-action="add-shift">＋ シフト</button>
+      <button type="button" class="btn" data-cal-action="add-ledger">＋ 支出</button>
     </div>
   </div>
-  <div id="cal-add-row" style="display:flex;gap:8px;margin-top:4px">
-    <button class="btn primary full" data-cal-action="add-shift" data-cal-date="none" style="margin-top:0">＋ シフトを追加</button>
-    <button class="btn plan-btn full" data-cal-action="add-plan" data-cal-date="none" style="margin-top:0">＋ 予定を追加</button>
+  <div id="cal-add-row" class="cal-add-row">
+    <button type="button" class="btn primary full" data-cal-action="add-plan" data-cal-date="none">＋ 予定を追加</button>
+    <button type="button" class="btn full" data-cal-action="add-shift" data-cal-date="none">＋ シフトを追加</button>
   </div>
 </div>
 
@@ -244,18 +248,20 @@
 <div id="sec-task" class="sec">
   <div class="page-title">タスク</div>
   <form class="task-add">
-    <input id="task-add-title" class="task-add-input" placeholder="やることを入れる" aria-label="新しいタスクの名前" enterkeyhint="done" autocomplete="off"/>
+    <input id="task-add-title" class="write task-add-input" placeholder="やることを書く" aria-label="新しいタスクの名前" enterkeyhint="done" autocomplete="off"/>
     <button type="submit" class="ui-btn primary">追加</button>
   </form>
   <div class="task-due-chips" id="task-add-due" role="group" aria-label="新しいタスクの期限">
     <span class="task-due-label">期限</span>
-    <button type="button" class="task-chip" data-due="none">なし</button>
-    <button type="button" class="task-chip" data-due="today">今日</button>
-    <button type="button" class="task-chip" data-due="tomorrow">明日</button>
-    <label class="task-chip" data-due="pick"><span class="task-chip-text">日付…</span><input type="date" aria-label="期限の日付を選ぶ"/></label>
+    <button type="button" class="chip task-chip" data-due="none">なし</button>
+    <button type="button" class="chip task-chip" data-due="today">今日</button>
+    <button type="button" class="chip task-chip" data-due="tomorrow">明日</button>
+    <label class="chip task-chip" data-due="pick"><span class="task-chip-text">日付…</span><input type="date" aria-label="期限の日付を選ぶ"/></label>
   </div>
-  <label class="task-tags-field" for="task-add-tags">タグ <span>複数は「、」で区切る</span></label>
-  <input id="task-add-tags" class="task-tags-input" placeholder="仕事、就活など" autocomplete="off"/>
+  <div class="task-tags-row">
+    <label class="task-tags-field" for="task-add-tags">タグ</label>
+    <input id="task-add-tags" class="write task-tags-input" placeholder="仕事、就活など（「、」で区切る）" autocomplete="off"/>
+  </div>
   <div class="task-tag-suggestions" id="task-add-tag-suggestions"></div>
   <div class="task-filter" id="task-filter" role="group" aria-label="タグでタスクを絞り込む"></div>
   <div id="task-list"></div>
@@ -263,57 +269,59 @@
 
 <div id="sec-set" class="sec">
   <div class="page-title">設定</div>
-  <div class="card"><div class="st">口座・残高設定</div>
-    <div class="fg"><label>口座残高（今日時点）</label><input id="set-bal" type="number" inputmode="numeric" placeholder="150000"/></div>
-    <div class="fg"><label>基準日</label><input type="date" id="set-bal-date"/></div>
-    <div class="fg"><label>月の目標予算 (¥)</label><input id="set-bud" type="number" inputmode="numeric" placeholder="80000"/></div>
-  </div>
-  <div class="card"><div class="st">バイト給料サイクル（新規バイト先の初期値）</div>
-    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px">締め日・給料日はバイト先ごとに個別設定できます（シフトタブのバイト先追加/編集）。ここでは新しいバイト先を追加するときの初期値を設定します。</div>
-    <div class="fgr"><div class="fg"><label>締め日</label><select id="set-close"><option value="31">月末（末日）</option><option value="15">15日</option><option value="20">20日</option><option value="25">25日</option></select></div><div class="fg"><label>支払日（翌月何日）</label><input id="set-pay" type="number" inputmode="numeric" min="1" max="31" value="10"/></div></div>
+  <!-- まとまりの名前はマステ（D45）。中は紙に直接書き、押せるものだけシールにする -->
+  <section class="card set-part"><h2 class="tape-label bleed">口座と予算</h2>
+    <div class="fg"><label for="set-bal">口座残高（基準日の時点）</label><input id="set-bal" type="number" inputmode="numeric" placeholder="150000"/></div>
+    <div class="fg"><label for="set-bal-date">基準日</label><input type="date" id="set-bal-date"/></div>
+    <div class="fg"><label for="set-bud">月の目標予算 (¥)</label><input id="set-bud" type="number" inputmode="numeric" placeholder="80000"/></div>
+  </section>
+  <section class="card set-part"><h2 class="tape-label bleed">バイトの給料日（新しいバイト先の初期値）</h2>
+    <p class="set-note">締め日・給料日は、バイト先ごとに変えられます（シフトのタブで、バイト先を追加・編集）。ここでは、新しくバイト先を足すときの初期値を決めます。</p>
+    <div class="fgr"><div class="fg"><label for="set-close">締め日</label><select id="set-close"><option value="31">月末（末日）</option><option value="15">15日</option><option value="20">20日</option><option value="25">25日</option></select></div><div class="fg"><label for="set-pay">支払日（翌月何日）</label><input id="set-pay" type="number" inputmode="numeric" min="1" max="31" value="10"/></div></div>
     <div class="info-box" id="shift-cycle-preview"></div>
-  </div>
-  <div class="card"><div class="st">今年の収入の設定</div>
-    <div class="fg"><label>今年の確定収入（バイト以外の給与）</label><input id="set-other-inc" type="number" inputmode="numeric" placeholder="0"/></div>
-  </div>
-  <div class="card"><div class="st">毎月のお金（固定費・毎月の収入）</div>
-    <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:10px;line-height:1.6">家計簿のタブの「毎月のお金」に移りました。支出・収入を記録するときに「毎月くり返す」を選んでも入れられます。</div>
+  </section>
+  <section class="card set-part"><h2 class="tape-label bleed">今年の収入</h2>
+    <div class="fg"><label for="set-other-inc">今年の確定収入（バイト以外の給与）</label><input id="set-other-inc" type="number" inputmode="numeric" placeholder="0"/></div>
+  </section>
+  <section class="card set-part"><h2 class="tape-label bleed">毎月のお金（固定費・毎月の収入）</h2>
+    <p class="set-note">家計簿のタブの「毎月のお金」に移りました。支出・収入を記録するときに「毎月くり返す」を選んでも入れられます。</p>
     <button class="btn" id="settings-open-monthly">毎月のお金を開く</button>
-  </div>
-  <div class="card"><div class="st">支出カテゴリ</div>
-    <div id="cat-exp-tags" style="margin-bottom:12px"></div>
-    <div style="display:flex;gap:8px"><input id="new-cat-exp" placeholder="新しいカテゴリ名" style="flex:1;padding:10px 12px;font-size:15px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary)"/><button class="btn primary" id="add-cat-exp">追加</button></div>
-    <div class="st" style="margin-top:14px">収入カテゴリ</div>
-    <div id="cat-inc-tags" style="margin-bottom:12px"></div>
-    <div style="display:flex;gap:8px"><input id="new-cat-inc" placeholder="新しいカテゴリ名" style="flex:1;padding:10px 12px;font-size:15px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary)"/><button class="btn primary" id="add-cat-inc">追加</button></div>
-  </div>
-  <!-- カードタブ（設定内） -->
-  <div class="card"><div class="st">クレジットカード</div>
-    <div class="fg"><label>カード名</label><input id="cn-name" placeholder="楽天カード、エポスカードなど"/></div>
-    <div class="fgr"><div class="fg"><label>締め日</label><div style="display:flex;align-items:center;gap:8px"><input id="cn-close" type="number" inputmode="numeric" min="1" max="31" placeholder="15" style="flex:1"/><label style="display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;margin-bottom:0"><input type="checkbox" id="cn-close-eom"> 末日</label></div></div><div class="fg"><label>引き落とし日</label><input id="cn-bill" type="number" inputmode="numeric" min="1" max="31" placeholder="27"/></div></div>
+  </section>
+  <section class="card set-part"><h2 class="tape-label bleed">カテゴリ</h2>
+    <h3 class="st">支出</h3>
+    <div id="cat-exp-tags" class="cat-tags"></div>
+    <div class="set-add-row"><input id="new-cat-exp" class="write" placeholder="新しいカテゴリ名" aria-label="新しい支出のカテゴリ名"/><button class="btn" id="add-cat-exp">追加</button></div>
+    <h3 class="st set-sub">収入</h3>
+    <div id="cat-inc-tags" class="cat-tags"></div>
+    <div class="set-add-row"><input id="new-cat-inc" class="write" placeholder="新しいカテゴリ名" aria-label="新しい収入のカテゴリ名"/><button class="btn" id="add-cat-inc">追加</button></div>
+  </section>
+  <!-- クレジットカード（src/screens/cards.ts） -->
+  <section class="card set-part"><h2 class="tape-label bleed">クレジットカード</h2>
+    <div class="fg"><label for="cn-name">カード名</label><input id="cn-name" placeholder="楽天カード、エポスカードなど"/></div>
+    <div class="fgr"><div class="fg"><label for="cn-close">締め日</label><div class="set-close-row"><input id="cn-close" type="number" inputmode="numeric" min="1" max="31" placeholder="15"/><label class="set-eom"><input type="checkbox" id="cn-close-eom"> 末日</label></div></div><div class="fg"><label for="cn-bill">引き落とし日</label><input id="cn-bill" type="number" inputmode="numeric" min="1" max="31" placeholder="27"/></div></div>
     <div id="cn-cycle-preview" class="cycle-box" style="display:none"></div>
-    <button class="btn primary" id="add-card">追加</button>
-    <div id="card-list-sec" style="margin-top:10px"></div>
-  </div>
-  <div class="card" style="margin-top:10px"><div class="st">ATM引き出し履歴</div><div id="wd-hist"></div></div>
+    <button class="btn" id="add-card">カードを追加</button>
+    <div id="card-list-sec" class="card-list"></div>
+  </section>
+  <section class="card set-part"><h2 class="tape-label bleed">ATM引き出し履歴</h2><div id="wd-hist"></div></section>
   <!-- データの書き出し・読み込み（D13。src/screens/backup.ts） -->
-  <div class="card"><div class="st">データの書き出し・読み込み</div>
-    <div class="backup-note">すべてのデータを JSON のファイルに書き出します。何かあったときに、このファイルを読み込むと、書き出したときの状態に戻せます。</div>
+  <section class="card set-part"><h2 class="tape-label bleed">データの書き出し・読み込み</h2>
+    <p class="backup-note">すべてのデータを JSON のファイルに書き出します。何かあったときに、このファイルを読み込むと、書き出したときの状態に戻せます。</p>
     <div class="backup-actions">
       <button type="button" class="ui-btn" id="backup-export-btn">書き出す</button>
       <button type="button" class="ui-btn" id="backup-import-btn">ファイルから読み込む</button>
     </div>
     <input type="file" id="backup-file" accept=".json,application/json" hidden/>
     <div class="backup-err" id="backup-err" role="alert" hidden></div>
-  </div>
+  </section>
   <!-- カレンダーの共有（D39。src/screens/share-settings.ts）。相手には予定とシフトだけ見える。予算・カード・メモは見えない -->
-  <div class="card"><div class="st">カレンダーの共有</div>
-    <div class="share-note">コードを渡した相手が申請し、あなたが承認すると、相手があなたの予定とシフトを見られます（見るだけ。予算・カード・メモは見えません）。申請には、自分の名前の設定が要ります（申請を受けた人には、この名前だけが見えます。メールアドレスは見えません）。お互いに見るには、両方で申請と承認をします。</div>
+  <section class="card set-part"><h2 class="tape-label bleed">カレンダーの共有</h2>
+    <p class="share-note">コードを渡した相手が申請し、あなたが承認すると、相手があなたの予定とシフトを見られます（見るだけ。予算・カード・メモは見えません）。申請には、自分の名前の設定が要ります（申請を受けた人には、この名前だけが見えます。メールアドレスは見えません）。お互いに見るには、両方で申請と承認をします。</p>
     <div class="fg"><label for="share-name">あなたの名前（申請したとき、相手に見えます）</label>
-      <div class="share-code-row"><input id="share-name" type="text" maxlength="20" placeholder="例: たろう" style="flex:1;min-width:0"/>
+      <div class="share-code-row"><input id="share-name" type="text" maxlength="20" placeholder="例: たろう"/>
         <button type="button" class="ui-btn sm" id="share-name-save">保存</button></div>
     </div>
-    <div class="fg"><label>あなたのコード</label>
+    <div class="fg"><div class="share-code-label">あなたのコード</div>
       <div class="share-code-row"><code id="share-code" class="share-code"></code>
         <button type="button" class="ui-btn sm" id="share-copy">コピー</button>
         <button type="button" class="ui-btn sm danger" id="share-reset">作り直す</button></div>
@@ -322,26 +330,26 @@
       <input id="share-code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx"/></div>
     <div class="fg"><label for="share-nick">相手の呼び名（切り替えに出ます）</label>
       <input id="share-nick" type="text" maxlength="20" placeholder="彼女"/></div>
-    <button type="button" class="ui-btn primary" id="share-request">申請する</button>
-    <div class="form-err" id="share-msg" role="alert" hidden></div>
+    <button type="button" class="ui-btn" id="share-request">申請する</button>
+    <div class="form-err share-msg" id="share-msg" role="alert" hidden></div>
     <div id="share-list" class="share-list"></div>
-  </div>
+  </section>
   <!-- 通知（Issue #189・D36。src/screens/push-settings.ts）。朝の予定・タスクを、この端末に知らせる。金額は入れない -->
-  <div class="card"><div class="st">通知</div>
-    <div class="share-note">朝に、今日の予定と期限のタスクを知らせます（金額は入れません）。端末ごとに「受け取る」を押します。</div>
-    <div class="share-note" id="push-status" role="status"></div>
+  <section class="card set-part"><h2 class="tape-label bleed">通知</h2>
+    <p class="share-note">朝に、今日の予定と期限のタスクを知らせます（金額は入れません）。端末ごとに「通知を受け取る」を押します。</p>
+    <p class="push-status" id="push-status" role="status"></p>
     <div id="push-actions" class="backup-actions" hidden>
-      <button type="button" class="ui-btn primary" id="push-enable" hidden>通知を受け取る</button>
+      <button type="button" class="ui-btn" id="push-enable" hidden>通知を受け取る</button>
       <button type="button" class="ui-btn" id="push-test" hidden>テスト通知を送る</button>
       <button type="button" class="ui-btn danger" id="push-disable" hidden>やめる</button>
     </div>
-    <div class="form-err" id="push-msg" role="alert" hidden></div>
-  </div>
+    <div class="form-err push-msg" id="push-msg" role="alert" hidden></div>
+  </section>
   <!-- アカウント（いちばん下。D10） -->
-  <div class="card"><div class="st">アカウント</div>
-    <div class="account-email">ログイン中: <span id="account-email"></span></div>
+  <section class="card set-part"><h2 class="tape-label bleed">アカウント</h2>
+    <p class="account-email">ログイン中: <span id="account-email" class="hand"></span></p>
     <button type="button" class="ui-btn danger" id="logout-btn">ログアウト</button>
-  </div>
+  </section>
 </div>
 
 </div><!-- /app -->
@@ -408,18 +416,18 @@
     <h2 id="task-sheet-title">タスクを編集</h2>
     <button type="button" class="icon-btn" aria-label="閉じる" data-task-action="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="fg"><label for="task-title">やること</label><input id="task-title" autocomplete="off" aria-describedby="task-title-err" style="font-size:16px"/>
-    <div class="task-field-err" id="task-title-err" role="alert" hidden>やることを入れてください</div></div>
-  <div class="fg"><label for="task-due">期限（なくてもよい）</label><input id="task-due" type="date" style="font-size:16px"/>
+  <div class="fg"><label for="task-title">やること</label><input id="task-title" autocomplete="off" aria-describedby="task-title-err"/>
+    <div class="form-err task-title-err" id="task-title-err" role="alert" hidden>やることを書いてください</div></div>
+  <div class="fg"><label for="task-due">期限（なくてもよい）</label><input id="task-due" type="date"/>
     <div class="task-sheet-due">
-      <button type="button" class="task-chip" data-due="none">期限なし</button>
-      <button type="button" class="task-chip" data-due="today">今日</button>
-      <button type="button" class="task-chip" data-due="tomorrow">明日</button>
+      <button type="button" class="ui-btn sm" data-due="none">期限なし</button>
+      <button type="button" class="ui-btn sm" data-due="today">今日</button>
+      <button type="button" class="ui-btn sm" data-due="tomorrow">明日</button>
     </div></div>
   <div class="fg"><label for="task-plan">予定の準備にする（なくてもよい）</label><select id="task-plan" class="task-plan-select" aria-describedby="task-plan-hint"></select>
     <div class="hint" id="task-plan-hint">選ぶと、その予定の詳細に出ます。何日もある予定は、初日の予定にひもづきます</div></div>
-  <div class="fg"><label for="task-memo">メモ</label><textarea id="task-memo" rows="3" style="height:auto;font-size:16px"></textarea></div>
-  <div class="fg"><label for="task-tags">タグ <span class="task-tags-hint">複数は「、」で区切る</span></label><input id="task-tags" class="task-tags-input" placeholder="仕事、就活など" autocomplete="off"/><div class="task-tag-suggestions" id="task-edit-tag-suggestions"></div></div>
+  <div class="fg"><label for="task-memo">メモ</label><textarea id="task-memo" rows="3"></textarea></div>
+  <div class="fg"><label for="task-tags">タグ <span class="task-tags-hint">複数は「、」で区切る</span></label><input id="task-tags" placeholder="仕事、就活など" autocomplete="off"/><div class="task-tag-suggestions" id="task-edit-tag-suggestions"></div></div>
   <div class="task-sheet-actions">
     <button type="button" class="ui-btn danger" data-task-action="delete">削除</button>
     <span class="spacer"></span>
@@ -482,7 +490,7 @@
   </div>
   <div class="import-file" id="import-file"></div>
   <table class="import-counts" id="import-counts"></table>
-  <div class="import-warn" id="import-warn">今のデータは、すべてこのファイルの中身に置き換わります。ファイルを書き出したあとに記録した分は消えます。読み込む直前の状態は、サーバーに写しとして90日残ります。</div>
+  <div class="fusen flat import-warn" id="import-warn">今のデータは、すべてこのファイルの中身に置き換わります。ファイルを書き出したあとに記録した分は消えます。読み込む直前の状態は、サーバーに写しとして90日残ります。</div>
   <div class="backup-err" id="import-err" role="alert" hidden></div>
   <div class="import-actions">
     <button type="button" class="ui-btn" id="import-cancel">やめる</button>
@@ -504,28 +512,30 @@
 <!-- MODALS -->
 <div class="mbg" id="wd-mbg"><div class="modal"><div class="modal-handle"></div><h3>ATMで現金を引き出す</h3><div class="amount-display" id="wd-display">¥0</div><div class="numpad"><button class="numkey" data-atm-key="1">1</button><button class="numkey" data-atm-key="2">2</button><button class="numkey" data-atm-key="3">3</button><button class="numkey" data-atm-key="4">4</button><button class="numkey" data-atm-key="5">5</button><button class="numkey" data-atm-key="6">6</button><button class="numkey" data-atm-key="7">7</button><button class="numkey" data-atm-key="8">8</button><button class="numkey" data-atm-key="9">9</button><button class="numkey" data-atm-key="000">000</button><button class="numkey" data-atm-key="0">0</button><button class="numkey" data-atm-key="backspace">⌫</button></div><div style="display:flex;gap:8px"><button class="btn full" style="margin-top:0;flex:1" data-atm-action="close">キャンセル</button><button class="btn primary full" style="margin-top:0;flex:2" data-atm-action="withdraw">引き出す</button></div></div></div>
 <div class="mbg" id="plan-mbg"><div class="modal"><div class="modal-handle"></div><h3 id="plan-modal-title">予定を追加</h3>
-  <div class="fg"><label>タイトル</label><input id="plan-title" placeholder="旅行、ライブなど"/></div>
+  <div class="fg"><label for="plan-title">タイトル</label><input id="plan-title" placeholder="旅行、ライブなど"/></div>
   <!-- 日にち（D40）。新しい予定は、シフトと同じく日付を複数選ぶ（選んだ日ごとに1日の予定ができる）。編集のときだけ、1日の予定は日付、前からある連続の予定は開始日・終了日を出す -->
-  <div id="date-multi-wrap" class="fg"><label>日付を選択（複数OK）</label>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span id="plan-cal-lbl" style="font-size:13px;color:var(--color-text-secondary);font-weight:500"></span><div style="display:flex;gap:6px"><button type="button" class="btn sm" data-plan-action="cal-prev" aria-label="前の月">&#8592;</button><button type="button" class="btn sm" data-plan-action="cal-next" aria-label="次の月">&#8594;</button></div></div>
-    <div id="plan-cal-dow" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px"></div>
-    <div id="plan-cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px"></div>
-    <div style="font-size:13px;color:var(--color-text-secondary);margin-top:8px">選択中: <span id="plan-sel-count">0日</span></div>
+  <div id="date-multi-wrap" class="fg"><label id="plan-cal-label">日付（いくつでも選べます）</label>
+    <div class="plan-cal-nav"><span id="plan-cal-lbl" class="plan-cal-lbl"></span><div class="plan-cal-arrows"><button type="button" class="btn sm" data-plan-action="cal-prev" aria-label="前の月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="btn sm" data-plan-action="cal-next" aria-label="次の月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+    <div id="plan-cal-dow" class="plan-cal-grid plan-cal-dow" aria-hidden="true"></div>
+    <div id="plan-cal-grid" class="plan-cal-grid" role="group" aria-labelledby="plan-cal-label"></div>
+    <div class="plan-sel">選んだ日<span id="plan-sel-count" class="plan-sel-count">0日</span></div>
     <div class="hint" id="plan-multi-hint" hidden></div>
   </div>
-  <div id="date-single-wrap" class="fg" style="display:none"><label>日付</label><input type="date" id="plan-date"/></div>
-  <div id="date-range-wrap" style="display:none"><div class="fgr"><div class="fg"><label>開始日</label><input type="date" id="plan-date-start"/></div><div class="fg"><label>終了日</label><input type="date" id="plan-date-end"/></div></div><div id="range-preview" style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px"></div></div>
-  <div class="plan-time-card is-all-day" id="plan-time-wrap">
-    <div class="plan-time-header"><span class="plan-time-title">予定の時間</span><div class="plan-time-toggle" role="group" aria-label="予定の時間設定"><button type="button" id="plan-mode-allday" class="active" data-plan-action="all-day">終日</button><button type="button" id="plan-mode-timed" data-plan-action="timed">時刻指定</button></div></div>
+  <div id="date-single-wrap" class="fg" style="display:none"><label for="plan-date">日付</label><input type="date" id="plan-date"/></div>
+  <div id="date-range-wrap" style="display:none"><div class="fgr"><div class="fg"><label for="plan-date-start">開始日</label><input type="date" id="plan-date-start"/></div><div class="fg"><label for="plan-date-end">終了日</label><input type="date" id="plan-date-end"/></div></div><div id="range-preview" class="range-preview"></div></div>
+  <div class="plan-time is-all-day" id="plan-time-wrap">
+    <div class="plan-time-header"><span class="plan-time-title" id="plan-time-title">時間</span><div class="plan-time-toggle" role="group" aria-labelledby="plan-time-title"><button type="button" id="plan-mode-allday" class="chip active" data-plan-action="all-day">終日</button><button type="button" id="plan-mode-timed" class="chip" data-plan-action="timed">時刻を決める</button></div></div>
     <input type="checkbox" id="plan-allday" checked hidden/>
-    <div class="plan-time-inputs" id="plan-time-inputs"><label class="plan-time-field"><span>開始</span><input type="time" id="plan-time-start"/></label><label class="plan-time-field"><span>終了（任意）</span><input type="time" id="plan-time-end"/></label></div>
+    <div class="fgr plan-time-inputs" id="plan-time-inputs"><div class="fg"><label for="plan-time-start">開始</label><input type="time" id="plan-time-start"/></div><div class="fg"><label for="plan-time-end">終了（なくてもよい）</label><input type="time" id="plan-time-end"/></div></div>
     <div class="plan-time-note" id="plan-time-hint">この予定は終日として表示されます。</div>
   </div>
-  <div class="fg"><label>予算（合計 ¥）</label><input type="number" inputmode="numeric" id="plan-budget" placeholder="5000"/><div class="hint">収支見通し・残高グラフに反映されます</div></div>
+  <div class="fg"><label for="plan-budget">予算（合計 ¥）</label><input type="number" inputmode="numeric" id="plan-budget" placeholder="5000"/><div class="hint">収支見通し・残高グラフに反映されます</div></div>
   <div class="fg" id="plan-pay-wrap"><label>支払い方法</label><div class="pay-chips" id="plan-pay-chips"></div><div class="hint" id="plan-pay-hint">現金・口座払いの場合は予定日に残高から引かれます</div></div>
-  <div class="fg"><label>色</label><div class="color-swatches" id="plan-color-swatches"></div></div><div class="fg"><label>メモ</label><textarea id="plan-memo" placeholder="任意"></textarea></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-plan-action="close">キャンセル</button><button class="btn primary" id="plan-save-btn" data-plan-action="save">追加</button></div>
+  <div class="fg"><label id="plan-color-label">色</label><div class="plan-swatches" id="plan-color-swatches" role="group" aria-labelledby="plan-color-label"></div></div>
+  <div class="fg"><label for="plan-memo">メモ</label><textarea id="plan-memo" placeholder="任意"></textarea></div>
+  <div class="plan-sheet-actions"><button type="button" class="btn" data-plan-action="close">キャンセル</button><button type="button" class="btn primary" id="plan-save-btn" data-plan-action="save">追加</button></div>
 </div></div>
-<div class="mbg" id="card-edit-mbg"><div class="modal"><div class="modal-handle"></div><h3>カードを編集</h3><div class="fg"><label>カード名</label><input id="ce-name"/></div><div class="fgr"><div class="fg"><label>締め日</label><div style="display:flex;align-items:center;gap:8px"><input id="ce-close" type="number" inputmode="numeric" min="1" max="31" style="flex:1"/><label style="display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;margin-bottom:0"><input type="checkbox" id="ce-close-eom" > 末日</label></div></div><div class="fg"><label>引き落とし日</label><input id="ce-bill" type="number" inputmode="numeric" min="1" max="31"/></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-card-action="close-edit">キャンセル</button><button class="btn primary" data-card-action="save-edit">保存</button></div></div></div>
+<div class="mbg" id="card-edit-mbg"><div class="modal"><div class="modal-handle"></div><h3>カードを編集</h3><div class="fg"><label for="ce-name">カード名</label><input id="ce-name"/></div><div class="fgr"><div class="fg"><label for="ce-close">締め日</label><div class="set-close-row"><input id="ce-close" type="number" inputmode="numeric" min="1" max="31"/><label class="set-eom"><input type="checkbox" id="ce-close-eom" > 末日</label></div></div><div class="fg"><label for="ce-bill">引き落とし日</label><input id="ce-bill" type="number" inputmode="numeric" min="1" max="31"/></div></div><div class="set-modal-actions"><button class="btn" data-card-action="close-edit">キャンセル</button><button class="btn primary" data-card-action="save-edit">保存</button></div></div></div>
 <div class="mbg" id="ldg-edit-mbg"><div class="modal"><div class="modal-handle"></div><h3>記録を編集</h3><div class="pay-chips" id="lde-type-chips"><button type="button" class="pay-chip sel" data-ledger-action="edit-type-expense">支出</button><button type="button" class="pay-chip" data-ledger-action="edit-type-income">収入</button></div><div class="fg"><label>金額 (¥)</label><input type="number" inputmode="numeric" id="lde-amount"/></div><div class="fg"><label>カテゴリ</label><div class="cat-chips" id="lde-cat-chips"></div></div><div class="fg" id="lde-pay-wrap"><label>支払い方法</label><div class="pay-chips" id="lde-pay-chips"></div><div class="hint" id="lde-pay-hint"></div></div><div class="fg" id="lde-receive-wrap" style="display:none"><label>受取方法</label><div class="pay-chips" id="lde-receive-chips"></div><div class="hint" id="lde-receive-hint">現金受取は口座残高に影響しません</div></div><div class="fg"><label>名前</label><input id="lde-name"/></div><div class="fg"><label>日付</label><input type="date" id="lde-date"/></div><div class="fg"><label>メモ</label><textarea id="lde-memo" placeholder="任意"></textarea></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-ledger-action="close-edit">キャンセル</button><button class="btn primary" data-ledger-action="save-edit">保存</button></div></div></div>
 <div class="mbg" id="shift-mbg"><div class="modal"><div class="modal-handle"></div><h3>シフトを追加</h3><div class="fg"><label>バイト先</label><select id="m-job"></select></div><div class="fgr"><div class="fg"><label>出勤</label><input type="time" id="m-start" value="09:00"/></div><div class="fg"><label>退勤</label><input type="time" id="m-end" value="17:00" aria-describedby="m-time-err"/></div></div><div class="form-err" id="m-time-err" role="alert" hidden>退勤は、出勤より後の時刻にしてください（日をまたぐシフトは登録できません）</div><div class="fg"><label>休憩時間（分）</label><div class="pay-chips" id="m-rest-chips"></div><input type="number" id="m-rest" value="0" min="0" step="5" placeholder="例: 60"/></div><div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;margin-bottom:12px;font-size:13px">1日: <strong id="m-prev">¥0</strong>（深夜:<span id="m-night">0h</span>　休憩:<span id="m-rest-lbl">0分</span>）交通費:<strong id="m-transport">¥0</strong> 合計:<strong id="m-prev-total">¥0</strong></div><div class="fg"><label>日付を選択（複数OK）</label><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span id="m-month-lbl" style="font-size:13px;color:var(--color-text-secondary);font-weight:500"></span><div style="display:flex;gap:6px"><button class="btn sm" data-shift-action="cal-prev">&#8592;</button><button class="btn sm" data-shift-action="cal-next">&#8594;</button></div></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px" id="shift-cal-dow"></div><div id="shift-cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px"></div><div style="font-size:13px;color:var(--color-text-secondary);margin-top:8px">選択中: <span id="sel-days-count">0日</span>　合計: <strong id="m-total-all">¥0</strong></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-shift-action="close-shift">キャンセル</button><button class="btn primary" data-shift-action="save-shift">一括保存</button></div></div></div>
 <div class="mbg" id="job-edit-mbg"><div class="modal"><div class="modal-handle"></div><h3>バイト先を編集</h3><div class="fgr"><div class="fg"><label>名前</label><input id="je-name" placeholder="カフェなど"/></div><div class="fg"><label>通常時給 (¥)</label><input id="je-wage" type="number" placeholder="1100"/></div></div><div class="fgr3"><div class="fg"><label>深夜開始</label><input id="je-night-start" type="time"/></div><div class="fg"><label>深夜割増(%)</label><input id="je-night-rate" type="number"/></div><div class="fg"><label>交通費(片道¥)</label><input id="je-transport" type="number" placeholder="230"/></div></div><div class="fgr"><div class="fg"><label>締め日</label><input id="je-close-day" type="number" min="1" max="31" placeholder="31（末日）"/></div><div class="fg"><label>給料日（翌月）</label><input id="je-pay-day" type="number" min="1" max="31" placeholder="10"/></div></div><div class="fg"><label>カレンダーの色</label><div class="color-swatches" id="je-color-swatches"></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-shift-action="close-job-edit">キャンセル</button><button class="btn primary" data-shift-action="save-job-edit">保存</button></div></div></div>

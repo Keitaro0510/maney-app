@@ -57,7 +57,7 @@ function render(): void {
   elementById('share-code').textContent = myCode ? formatShareCode(myCode) : '読み込み中…';
   elementById('share-reset').textContent = armed === 'reset' ? 'もう一度押すと作り直す' : '作り直す';
   const list = elementById('share-list');
-  list.innerHTML = rows.length ? rows.map(rowHtml).join('') : '<div class="share-empty">まだ誰ともつながっていません</div>';
+  list.innerHTML = rows.length ? rows.map(rowHtml).join('') : '<div class="empty share-empty">まだ誰ともつながっていません</div>';
 }
 
 async function reload(): Promise<void> {

@@ -1,22 +1,23 @@
 <div id="sec-task" class="sec active">
 <div class="page-title">タスク</div>
 <form class="task-add">
-<input id="task-add-title" class="task-add-input" placeholder="やることを入れる" aria-label="新しいタスクの名前" enterkeyhint="done" autocomplete="off">
+<input id="task-add-title" class="write task-add-input" placeholder="やることを書く" aria-label="新しいタスクの名前" enterkeyhint="done" autocomplete="off">
 <button type="submit" class="ui-btn primary">追加</button>
 </form>
 <div class="task-due-chips" id="task-add-due" role="group" aria-label="新しいタスクの期限">
 <span class="task-due-label">期限</span>
-<button type="button" class="task-chip" data-due="none" aria-pressed="true">なし</button>
-<button type="button" class="task-chip" data-due="today" aria-pressed="false">今日</button>
-<button type="button" class="task-chip" data-due="tomorrow" aria-pressed="false">明日</button>
-<label class="task-chip" data-due="pick">
+<button type="button" class="chip task-chip sel" data-due="none" aria-pressed="true">なし</button>
+<button type="button" class="chip task-chip" data-due="today" aria-pressed="false">今日</button>
+<button type="button" class="chip task-chip" data-due="tomorrow" aria-pressed="false">明日</button>
+<label class="chip task-chip" data-due="pick">
 <span class="task-chip-text">日付…</span>
 <input type="date" aria-label="期限の日付を選ぶ">
 </label>
 </div>
-<label class="task-tags-field" for="task-add-tags">タグ <span>複数は「、」で区切る</span>
-</label>
-<input id="task-add-tags" class="task-tags-input" placeholder="仕事、就活など" autocomplete="off">
+<div class="task-tags-row">
+<label class="task-tags-field" for="task-add-tags">タグ</label>
+<input id="task-add-tags" class="write task-tags-input" placeholder="仕事、就活など（「、」で区切る）" autocomplete="off">
+</div>
 <div class="task-tag-suggestions" id="task-add-tag-suggestions">
 </div>
 <div class="task-filter" id="task-filter" role="group" aria-label="タグでタスクを絞り込む">
@@ -24,7 +25,7 @@
 <div id="task-list">
 <section class="card task-section task-overdue">
 <h2 class="task-section-title">
-<span>期限切れ</span>
+<span class="tape-label bleed late">期限切れ</span>
 <span class="task-count">1件</span>
 </h2>
 <div class="check-row overdue">
@@ -64,7 +65,7 @@
 </section>
 <section class="card task-section task-today">
 <h2 class="task-section-title">
-<span>今日</span>
+<span class="tape-label bleed">今日</span>
 <span class="task-count">1件</span>
 </h2>
 <div class="check-row">
@@ -87,7 +88,7 @@
 </section>
 <section class="card task-section task-soon">
 <h2 class="task-section-title">
-<span>2週間以内</span>
+<span class="tape-label bleed">2週間以内</span>
 <span class="task-count">1件</span>
 </h2>
 <div class="check-row">
@@ -110,7 +111,7 @@
 </section>
 <section class="card task-section task-none">
 <h2 class="task-section-title">
-<span>期限なし</span>
+<span class="tape-label bleed">期限なし</span>
 <span class="task-count">1件</span>
 </h2>
 <div class="check-row">
@@ -131,7 +132,7 @@
 </div>
 </section>
 <details class="card task-folded">
-<summary>完了したタスク（1件）</summary>
+<summary class="btn sm sumi task-folded-toggle">完了したタスク（1件）</summary>
 <div class="task-folded-note">完了して7日たったタスクです</div>
 <div class="check-row done">
 <label class="check">
