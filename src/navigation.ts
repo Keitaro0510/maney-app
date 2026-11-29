@@ -12,9 +12,45 @@ import { renderShiftSection } from './screens/shift.ts';
 import { renderTaskTab, maybeShowStartupTasks } from './screens/tasks.ts';
 import { initSettingTab } from './screens/settings.ts';
 import { tabFromSearch } from './push.ts';
+import type { ReactNode } from 'react';
+import { mountReact } from './react/mount.tsx';
+
+/**
+ * 1つの画面の描き方（D27）。sw() はこれを見て、React の画面と既存の画面を呼び分ける。
+ * - dom: 既存の画面。開くたび・データが変わるたびに render() で描き直す
+ * - react: React の画面。開くときに root() の要素へ view() を差し込む（2回目からは中身の更新だけ）。
+ *   データが変わったときは、部品が useAppState（src/react/use-app-state.ts）の知らせで自分で描き直す
+ * タブを React に移すときは、SCREENS のその行を { kind: 'react', ... } に変える
+ */
+export type Screen =
+  | { kind: 'dom'; render(): void }
+  | { kind: 'react'; root(): Element; view(): ReactNode };
+
+const TABS = ['home', 'cal', 'ledger', 'shift', 'task', 'set'] as const;
+type Tab = typeof TABS[number];
+
+const SCREENS: Record<Tab, Screen> = {
+  home: { kind: 'dom', render: renderHome },
+  cal: { kind: 'dom', render: () => { void renderCal(); } },
+  ledger: { kind: 'dom', render: () => {
+    updateLdgNav_(); renderLedger(); renderLedgerMetrics();
+    if (elementById('ldg-monthly-sec').style.display !== 'none') renderMonthlyTab();
+  } },
+  shift: { kind: 'dom', render: renderShiftSection },
+  task: { kind: 'dom', render: renderTaskTab },
+  set: { kind: 'dom', render: initSettingTab },
+};
+
+/** 画面を描く。React の画面は差し込み、既存の画面は描き直す */
+export function renderScreen(screen: Screen): void {
+  if (screen.kind === 'react') mountReact(screen.root(), screen.view());
+  else screen.render();
+}
+
+function isTab(tab: string): tab is Tab { return (TABS as readonly string[]).includes(tab); }
 
 export function sw(tab: string): void {
-  ['home','cal','ledger','shift','task','set'].forEach(name => {
+  TABS.forEach(name => {
     elementById('sec-' + name).classList.toggle('active', name === tab);
     const nav = document.getElementById('nav-' + name);
     if (nav) {
@@ -27,20 +63,12 @@ export function sw(tab: string): void {
   settings.classList.toggle('active', tab === 'set');
   if (tab === 'set') settings.setAttribute('aria-current', 'page');
   else settings.removeAttribute('aria-current');
-  if (tab === 'home') renderHome();
-  else if (tab === 'cal') void renderCal();
-  else if (tab === 'ledger') {
-    updateLdgNav_(); renderLedger(); renderLedgerMetrics();
-    if (elementById('ldg-monthly-sec').style.display !== 'none') renderMonthlyTab();
-  }
-  else if (tab === 'shift') renderShiftSection();
-  else if (tab === 'task') renderTaskTab();
-  else if (tab === 'set') initSettingTab();
+  if (isTab(tab)) renderScreen(SCREENS[tab]);
 }
 
 /** 固定のナビボタンをモジュールの関数につなぐ。HTML の onclick は使わない。 */
 export function bindNavigation(): void {
-  for (const tab of ['home', 'cal', 'ledger', 'shift', 'task', 'set']) {
+  for (const tab of TABS) {
     const id = tab === 'set' ? 'settings-btn' : `nav-${tab}`;
     elementById(id).addEventListener('click', () => sw(tab));
   }

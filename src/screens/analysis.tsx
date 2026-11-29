@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as ui from '../ui.ts';
 import { mountReact } from '../react/mount.tsx';
-import { state } from '../state.ts';
+import { useAppState } from '../react/use-app-state.ts';
 import { CAT_COL, DOTC } from '../palette.ts';
 import { getNow, getToday, DAYS } from '../dates.ts';
 import { monthlyTotals, incomeSummary, dailyExpenseHeat, averageWage, fmtHours, spendInWork, categoryTrend, OTHER_CAT, dayOfMonthAverages, averageOnDays, eventDaySet, compareEventDays, weekdayAverages, weekdayRangeStart, topWeekday, type WeekdayRange, type SpendPeriod, type MonthTotal, type MonthHeat } from '../analysis.ts';
@@ -58,11 +58,12 @@ const WEEKDAY_RANGES: { id: WeekdayRange; label: string }[] = [{ id: 'all', labe
 
 /** 曜日ごとの平均支出（D32 の 1）。その曜日の1日あたり。支出の最多の曜日は色を変える。期間は切り替え */
 function WeekdayCard() {
+  const { st } = useAppState();
   const [range, setRange] = useState<WeekdayRange>('3m');
   const canvas = useRef<HTMLCanvasElement>(null);
   const today = getToday();
-  const start = weekdayRangeStart(state.st.ledger, range, today);
-  const list = start ? weekdayAverages(state.st.ledger, start, today) : null;
+  const start = weekdayRangeStart(st.ledger, range, today);
+  const list = start ? weekdayAverages(st.ledger, start, today) : null;
   const top = list ? topWeekday(list) : null;
   const key = JSON.stringify(list);
   useEffect(() => {
@@ -104,10 +105,11 @@ const TREND_RANGES: { months: number; label: string }[] = [{ months: 6, label: '
 
 /** カテゴリ別の月推移（D32 の 2）。支出を、月ごとにカテゴリで積み上げた棒。上位5つ＋その他 */
 function CategoryTrendCard() {
+  const { st } = useAppState();
   const [months, setMonths] = useState(6);
   const canvas = useRef<HTMLCanvasElement>(null);
   const now = getNow();
-  const trend = categoryTrend(state.st.ledger, now.getFullYear(), now.getMonth(), months);
+  const trend = categoryTrend(st.ledger, now.getFullYear(), now.getMonth(), months);
   const empty = trend.series.length === 0;
   const key = JSON.stringify(trend);
   useEffect(() => {
@@ -152,14 +154,15 @@ const PAY_COLOR = '#185FA5', CLOSE_COLOR = '#BA7517', BASE_COLOR = '#A32D2D70';
 
 /** 月の中の時期（D32 の 3）。1〜31日それぞれの、1日あたりの平均支出。給料日（青）・カードの締め日（オレンジ）の日は色を変える */
 function MonthCycleCard() {
+  const { st } = useAppState();
   const [range, setRange] = useState<WeekdayRange>('6m');
   const canvas = useRef<HTMLCanvasElement>(null);
   const today = getToday();
-  const start = weekdayRangeStart(state.st.ledger, range, today);
-  const list = start ? dayOfMonthAverages(state.st.ledger, start, today) : null;
-  const jobs = state.st.jobs.filter(j => !j._deleted);
-  const payDays = [...new Set((jobs.length ? jobs.map(jobPayDay) : [parseInt(String(state.st.shiftPayDay)) || 10]).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
-  const closeDays = [...new Set(state.st.cards.filter(c => !c._deleted).map(c => parseInt(String(c.closeDay))).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
+  const start = weekdayRangeStart(st.ledger, range, today);
+  const list = start ? dayOfMonthAverages(st.ledger, start, today) : null;
+  const jobs = st.jobs.filter(j => !j._deleted);
+  const payDays = [...new Set((jobs.length ? jobs.map(jobPayDay) : [parseInt(String(st.shiftPayDay)) || 10]).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
+  const closeDays = [...new Set(st.cards.filter(c => !c._deleted).map(c => parseInt(String(c.closeDay))).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
   const empty = !list || list.every(c => c.total === 0);
   const key = JSON.stringify([list, payDays, closeDays]);
   useEffect(() => {
@@ -205,11 +208,12 @@ function MonthCycleCard() {
 
 /** 予定・シフトの日とない日（D32 の 4）。「予定かシフトのある日」と「ない日」の、1日あたりの平均支出を比べる */
 function EventDaysCard() {
+  const { st } = useAppState();
   const [range, setRange] = useState<WeekdayRange>('6m');
   const canvas = useRef<HTMLCanvasElement>(null);
   const today = getToday();
-  const start = weekdayRangeStart(state.st.ledger, range, today);
-  const cmp = start ? compareEventDays(state.st.ledger, eventDaySet(state.st.plans, state.st.shifts), start, today) : null;
+  const start = weekdayRangeStart(st.ledger, range, today);
+  const cmp = start ? compareEventDays(st.ledger, eventDaySet(st.plans, st.shifts), start, today) : null;
   const empty = !cmp || (cmp.withEvent.total === 0 && cmp.without.total === 0);
   const key = JSON.stringify(cmp);
   useEffect(() => {
@@ -262,6 +266,7 @@ function EventDaysCard() {
 
 /** 今年の収入（D38）。確定申告に使う数字だけ: 今までに受け取った額・これから受け取る予定の額・今年の合計。壁（扶養の限度額）との比べは出さない */
 function IncomeCard() {
+  useAppState(); // 収入の計算（shift.ts）が state を読むので、変わったら描き直す
   const s = incomeSummary(yearConfirmedIncome(), yearEstimatedIncome());
   const row = (label: string, value: number, bold = false) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '6px 0', borderBottom: '1px solid var(--color-border-tertiary)' }}>
@@ -357,9 +362,10 @@ function WorkHoursCard({ period, wage, label }: { period: SpendPeriod; wage: num
 
 /** 分析の画面。ここに、グラフの部品を1つずつ足す（D28 の 1〜4） */
 function Analysis({ y, m, monthMode }: { y: number; m: number; monthMode: boolean }) {
+  const { st } = useAppState();
   const now = getNow();
-  const totals = monthlyTotals(state.st.ledger, now.getFullYear(), now.getMonth(), 12);
-  const wage = averageWage(state.st.jobs);
+  const totals = monthlyTotals(st.ledger, now.getFullYear(), now.getMonth(), 12);
+  const wage = averageWage(st.jobs);
   return (
     <>
       <MonthlyTrend totals={totals} />
@@ -367,14 +373,15 @@ function Analysis({ y, m, monthMode }: { y: number; m: number; monthMode: boolea
       <CategoryTrendCard />
       <MonthCycleCard />
       <EventDaysCard />
-      {monthMode && <SpendHeatmap key={`${y}-${m}`} heat={dailyExpenseHeat(state.st.ledger, y, m)} />}
-      <WorkHoursCard period={spendInWork(state.st.ledger, y, monthMode ? m : null, wage)} wage={wage} label={monthMode ? `${y}年${m + 1}月` : `${y}年`} />
+      {monthMode && <SpendHeatmap key={`${y}-${m}`} heat={dailyExpenseHeat(st.ledger, y, m)} />}
+      <WorkHoursCard period={spendInWork(st.ledger, y, monthMode ? m : null, wage)} wage={wage} label={monthMode ? `${y}年${m + 1}月` : `${y}年`} />
       <IncomeCard />
     </>
   );
 }
 
-/** 分析の画面を描く（最新の記録で）。「分析」を開くときと、記録・月が変わったとき、ledger.ts の renderCharts から呼ばれる。
+/** 分析の画面を描く。「分析」を開くときと、家計簿で見ている月が変わったとき、ledger.ts の renderCharts から呼ばれる。
+ *  記録が変わったときは、useAppState の知らせで部品が自分で描き直す（D27）。
  *  y・m は家計簿で見ている月（m は 0 から）。monthMode は「月」の表示か（「年」のときは月のカレンダーを出さない） */
 export function renderAnalysis(y: number, m: number, monthMode: boolean): void {
   mountReact(ui.elementById('analysis-root'), <Analysis y={y} m={m} monthMode={monthMode} />);
