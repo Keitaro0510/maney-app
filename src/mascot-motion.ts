@@ -1,16 +1,16 @@
-// ホームの棒人間の動き（D41・D42）。呼吸・つつくと反応・ときどき小ワザ・記録したらコインのお祝い・夜は座って眠る・朝はのび・王冠・着せ替え。
+// ホームの棒人間の動き（D41・D42）。呼吸・シートで選んだ動き・ときどき小ワザ・記録したらコインのお祝い・夜は座って眠る・朝はのび・王冠。
 // 何をいつ出すかの決め事は src/mascot-play.ts、骨組みと動きの計算は src/mascot-rig.ts（どちらもテストあり）。ここは、画面の要素を動かすだけ。
-// 動きを減らす設定（prefers-reduced-motion）のときは、動かさない（止まった姿勢と、タップのひとこと・王冠・Zzz の表示だけ出す）
+// 棒人間を押すと開く、動きを選ぶシートは src/react/mascot-sheet.tsx（D42 の追記）。選んだ動きは playAction で出す。
+// 動きを減らす設定（prefers-reduced-motion）のときは、動かさない（止まった姿勢・王冠・Zzz の表示だけ出す。選んだ動きは、決めの姿勢でしばらく止める）
 import type { Mood } from './mascot.ts';
 import {
-  pickTrick, nextIdleDelayMs, isNight, isMorning, hasCrown, nextTapCount, tapLine, tapPlay, celebrateLine, coinBurst, nightClip,
-  type PlayName,
+  pickTrick, nextIdleDelayMs, isNight, isMorning, hasCrown, sleepyLine, celebrateLine, coinBurst, nightClip, CROWN_SVG,
+  type PlayName, type ActionName,
 } from './mascot-play.ts';
 import {
-  basePose, clipPose, blendPose, figureOf, linesPath, flipTransform, segment, lerpPt, f, clamp01, EASE, CLIPS, NIGHT_CLIPS,
+  basePose, clipPose, keyPose, blendPose, figureOf, linesPath, flipTransform, f, clamp01, EASE, CLIPS, NIGHT_CLIPS,
   type Pose, type Clip,
 } from './mascot-rig.ts';
-import { ITEMS, NO_OUTFIT, CROWN_SVG, CROWN_LIFT_WITH_HEAD_ITEM, type Outfit } from './mascot-outfit.ts';
 import { elementById, svgById } from './ui.ts';
 
 type Deps = {
@@ -19,14 +19,11 @@ type Deps = {
 };
 
 let deps: Deps | null = null;
-let hour = 12;
 let baseLine = '';
 let baseMood: Mood = 'normal'; // いまの状況の表情（姿勢）
 let shownMood: Mood = 'normal'; // 表示している表情（お祝いのあいだだけ、うれしい）
 let night = false;
-let outfit: Outfit = NO_OUTFIT;
 let crown = false;
-let tapCount = 0, tapAt = 0;
 let lineTimer: ReturnType<typeof setTimeout> | undefined;
 let moodTimer: ReturnType<typeof setTimeout> | undefined;
 let moodHold = false; // お祝いの表情を出しているあいだ
@@ -71,24 +68,23 @@ function draw(pose: Pose): void {
   head.setAttribute('cx', f(g.head.x)); head.setAttribute('cy', f(g.head.y));
   svgEl('mf-body').setAttribute('transform', flipTransform(g));
   svgEl('mf-head-grp').setAttribute('transform', `translate(${f(g.head.x)} ${f(g.head.y)}) rotate(${f(g.headAngle)})`);
-  svgEl('mf-neck-grp').setAttribute('transform', `translate(${f(g.shoulder.x)} ${f(g.shoulder.y)}) rotate(${f(g.torsoAngle)})`);
-  // 服（胴と袖を、色の太い線で重ねる）と靴
-  if (outfit.top !== 'none') {
-    svgEl('mf-top').setAttribute('d', segment(g.pelvis, g.shoulder)
-      + segment(g.shoulder, lerpPt(g.shoulder, g.elbowL, 0.72)) + segment(g.shoulder, lerpPt(g.shoulder, g.elbowR, 0.72)));
-  }
-  if (outfit.shoes !== 'none') {
-    for (const [id, p] of [['mf-shoe-l', g.footL], ['mf-shoe-r', g.footR]] as const) {
-      const c = svgEl(id); c.setAttribute('cx', f(p.x)); c.setAttribute('cy', f(p.y));
-    }
-  }
   // 影（跳んでいるあいだは小さく薄く）
   const sh = svgEl('mf-shadow');
   const up = Math.min(1, g.lift / 18);
   sh.setAttribute('cx', f(g.pelvis.x)); sh.setAttribute('rx', f(11 - 5 * up)); sh.style.opacity = String(0.14 - 0.08 * up);
 }
 
-function drawStatic(): void { draw(basePose(shownMood, night, 0)); }
+function drawStatic(): void { clearTimeout(stillTimer); draw(basePose(shownMood, night, 0)); }
+
+// 動きを減らす設定のとき、選んだ動きの「決めの姿勢」を、しばらく止めて見せる（動かさずに、何をしたかだけ伝える）
+let stillTimer: ReturnType<typeof setTimeout> | undefined;
+const STILL_MS = 1600;
+function showStill(def: Clip): void {
+  const base = basePose(shownMood, night, 0);
+  draw(keyPose(def, base));
+  clearTimeout(stillTimer);
+  stillTimer = setTimeout(() => draw(basePose(shownMood, night, 0)), STILL_MS);
+}
 
 const shouldAnimate = (): boolean => !reduced() && document.visibilityState === 'visible' && homeActive();
 
@@ -114,38 +110,19 @@ function endPlay(): void {
   button().classList.remove(...[...button().classList].filter(c => c.startsWith('play-')));
 }
 
+const clipOf = (name: PlayName): Clip => (night ? NIGHT_CLIPS[nightClip(name)] : name === 'nod' ? CLIPS.tilt : CLIPS[name]);
+
 /** 動きを1つ出す。いまの動きが残っていれば、いまの姿勢から、なめらかにつなぐ。夜は、座ったままの動きに置き換える */
 function play(name: PlayName): void {
   if (reduced()) return;
   const ts = performance.now();
   if (playing) blendFrom = { pose: lastPose, start: ts };
-  const def: Clip = night ? NIGHT_CLIPS[nightClip(name)] : name === 'nod' ? CLIPS.tilt : CLIPS[name];
+  const def = clipOf(name);
   playing = { name, def, start: ts };
   const b = button();
   b.classList.remove(...[...b.classList].filter(c => c.startsWith('play-')));
   b.classList.add(`play-${name}`);
   ensureLoop();
-}
-
-// ---- 着せ替え・王冠 ----
-const group = (slot: 'head' | 'neck'): string => ITEMS[slot][outfit[slot]]?.svg ?? '';
-
-/** 着せ替えを反映する（小物を入れ替え、服・靴の色を付ける） */
-export function setOutfit(next: Outfit): void {
-  outfit = next;
-  svgEl('mf-head-acc').innerHTML = group('head');
-  svgEl('mf-neck-acc').innerHTML = group('neck');
-  const top = ITEMS.top[outfit.top]?.color, shoe = ITEMS.shoes[outfit.shoes]?.color;
-  const topEl = svgEl('mf-top');
-  if (top) topEl.setAttribute('stroke', top);
-  topEl.toggleAttribute('hidden', !top);
-  for (const id of ['mf-shoe-l', 'mf-shoe-r']) {
-    const c = svgEl(id);
-    if (shoe) c.setAttribute('fill', shoe);
-    c.toggleAttribute('hidden', !shoe);
-  }
-  svgEl('home-mascot-crown').setAttribute('transform', `translate(0 ${outfit.head === 'none' ? 0 : -CROWN_LIFT_WITH_HEAD_ITEM})`);
-  if (!playing) { if (reduced() || !raf) drawStatic(); }
 }
 
 // ---- 吹き出し・表情 ----
@@ -192,7 +169,7 @@ export function queueCelebration(): void { pendingAt = Date.now(); }
 
 /** 表情・セリフが決まったあとに呼ぶ（renderMascot）。夜・王冠の飾りと、朝ののび・お祝いの順番待ちを見る */
 export function decorateMascot(i: { hour: number; streak: number; mood: Mood; line: string }): void {
-  hour = i.hour; baseMood = i.mood; baseLine = i.line;
+  const hour = i.hour; baseMood = i.mood; baseLine = i.line;
   if (!moodHold) shownMood = baseMood;
   const nowNight = isNight(hour);
   if (nowNight !== night) { night = nowNight; if (playing) endPlay(); }
@@ -211,7 +188,7 @@ export function decorateMascot(i: { hour: number; streak: number; mood: Mood; li
 }
 
 const canIdle = (): boolean =>
-  !reduced() && document.visibilityState === 'visible' && homeActive() && !document.querySelector('.mbg.open');
+  !reduced() && document.visibilityState === 'visible' && homeActive() && !document.querySelector('.mbg.open, dialog.mascot-sheet[open]');
 
 let lastTrick: string | undefined;
 function scheduleIdle(): void {
@@ -223,24 +200,22 @@ function scheduleIdle(): void {
   }, nextIdleDelayMs(Math.random()));
 }
 
-/** 起動時に一度だけ登録する */
+/** シートで選んだ動きを出す。夜は座って眠っているので、起きてのびをして、眠そうなひとことを返す。動きを減らす設定では、決めの姿勢でしばらく止める */
+export function playAction(name: ActionName): void {
+  if (night) showLine(sleepyLine(Math.random()));
+  if (reduced()) showStill(clipOf(name)); else play(name);
+  scheduleIdle(); // 選んだ直後に、勝手な小ワザを重ねない
+}
+
+/** 夜（座って眠っている）か。シートの説明の文を変える */
+export const isMascotNight = (): boolean => night;
+
+/** 起動時に一度だけ登録する。棒人間を押したときに開くシートは、呼ぶ側（src/screens/home.ts）が登録する */
 export function initMascotMotion(d: Deps): void {
   deps = d;
-  const b = button();
-  b.addEventListener('click', () => {
-    const now = Date.now();
-    tapCount = nextTapCount(tapCount, tapAt, now);
-    tapAt = now;
-    const kind = tapPlay(tapCount, Math.random());
-    showLine(tapLine(tapCount, hour, Math.random()));
-    play(kind);
-    if (kind === 'spin') tapCount = 0; // 回ったら、また1から数える
-    scheduleIdle(); // つついた直後に、勝手な小ワザを重ねない
-  });
   document.addEventListener('visibilitychange', ensureLoop);
   reducedQuery?.addEventListener('change', () => { if (reduced()) { if (playing) endPlay(); drawStatic(); } else ensureLoop(); });
   svgEl('home-mascot-crown').innerHTML = CROWN_SVG;
-  setOutfit(outfit);
   drawStatic();
   scheduleIdle();
 }

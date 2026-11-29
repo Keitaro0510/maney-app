@@ -685,50 +685,60 @@ test('シフトタブ: 今年の収入の数字が重ならない', async ({ pag
 // ホームの棒人間の動き（D41・D42）。どの動きを出すかの決め事は tests/mascot-play.test.mjs、骨組みと動きの計算は tests/mascot-rig.test.mjs。ここでは、画面で動くことを確かめる
 const figureLines = page => page.locator('#mf-lines').getAttribute('d');
 
-test('棒人間: つつくと、動きを出して、ひとこと返す。5回続けると回る', async ({ page }) => {
+const sheet = page => page.locator('dialog.mascot-sheet');
+
+test('棒人間: 押すとシートが開き、ボタンを押すとその動きをする。Esc で閉じると、棒人間にフォーカスが戻る', async ({ page }) => {
   await open(page, '/', { motion: true });
   await closeAll(page);
   const btn = page.locator('#home-mascot-btn');
-  const text = page.locator('#home-mascot-text');
-  await expect(btn).toBeVisible();
-  const before = await text.textContent();
   await btn.click();
-  await expect(btn).toHaveClass(/play-(wave|scratch|hop)/);
-  await expect(text).not.toHaveText(before);
+  await expect(page.getByRole('dialog', { name: 'なにをしてもらう？' })).toBeVisible();
+  await expect(sheet(page).locator('.mascot-act')).toHaveCount(12);
+  await sheet(page).getByRole('button', { name: 'ダンス' }).click();
+  await expect(btn).toHaveClass(/play-dance/);
+  await expect(sheet(page)).toBeVisible(); // 押してもシートは開いたまま（続けて選べる）
+  await sheet(page).getByRole('button', { name: 'ジャンプ' }).click();
+  await expect(btn).toHaveClass(/play-hop/);
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(btn).toBeFocused();
   await expect(btn).not.toHaveClass(/play-/, { timeout: 6000 }); // 動きが終われば、クラスは外れる
-  for (let i = 0; i < 4; i++) await btn.click();
-  await expect(btn).toHaveClass(/play-spin/);
 });
 
-test('棒人間: 動きの最中は、骨組みが変わる（止まっていない）', async ({ page }) => {
+test('棒人間: 動きの最中は、骨組みが変わる（止まっていない）。シートの外を押すと閉じる', async ({ page }) => {
   await open(page, '/', { motion: true });
   await closeAll(page);
-  const first = await figureLines(page);
   await page.locator('#home-mascot-btn').click();
+  const first = await figureLines(page);
+  await sheet(page).getByRole('button', { name: '手を振る' }).click();
   await expect.poll(() => figureLines(page), { timeout: 3000 }).not.toBe(first);
+  await page.mouse.click(20, 20); // シートの外（背景）
+  await expect(sheet(page)).toHaveCount(0);
 });
 
-test('棒人間: 動きを減らす設定では、動かさずに、ひとことだけ返す。骨組みも止まっている', async ({ page }) => {
+test('棒人間: 動きを減らす設定では、動かさずに決めの姿勢でしばらく止まり、元の姿勢に戻る。シートは × で閉じる', async ({ page }) => {
   await open(page); // ふだんの open が、動きを減らす設定
   await closeAll(page);
   const btn = page.locator('#home-mascot-btn');
-  const text = page.locator('#home-mascot-text');
-  const before = await text.textContent();
   const still = await figureLines(page);
   await btn.click();
-  await expect(text).not.toHaveText(before);
+  await sheet(page).getByRole('button', { name: '万歳' }).click();
   expect(await btn.evaluate(el => [...el.classList].filter(c => c.startsWith('play-')))).toEqual([]);
-  await page.waitForTimeout(300);
-  expect(await figureLines(page)).toBe(still);
+  await expect.poll(() => figureLines(page)).not.toBe(still); // 万歳の姿勢
+  await expect.poll(() => figureLines(page), { timeout: 4000 }).toBe(still); // しばらくしたら戻る
+  await sheet(page).getByRole('button', { name: '閉じる' }).click();
+  await expect(sheet(page)).toHaveCount(0);
 });
 
-test('棒人間: 夜は座って眠っていて Zzz が出る', async ({ page }) => {
+test('棒人間: 夜は座って眠っていて Zzz が出る。シートで動きを選ぶと、眠そうなひとことを返す', async ({ page }) => {
   await open(page, '/', { now: new Date('2026-11-12T22:30:00+09:00'), motion: true });
   await closeAll(page);
   await expect(page.locator('#home-mascot')).toHaveClass(/night/);
   await expect(page.locator('#home-mascot-zzz')).toBeVisible();
   await expect.poll(async () => Number(await page.locator('#mf-head').getAttribute('cy'))).toBeGreaterThan(32); // 座っているので、頭が低い
   await page.locator('#home-mascot-btn').click();
+  await expect(sheet(page)).toContainText('おやすみ中');
+  await sheet(page).getByRole('button', { name: '手を振る' }).click();
   await expect(page.locator('#home-mascot-text')).toContainText(/ふあぁ|むにゃ|zzz/);
 });
 

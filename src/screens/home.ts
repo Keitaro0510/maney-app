@@ -119,6 +119,9 @@ function renderBalanceChart(): void{const{labels,balances,marks,lowIndex}=buildB
 /** ホームの固定ボタンを登録する。 */
 export function bindHomeControls(): void {
   initMascotMotion({ setLine: text => setMascotLine(MoneyUI.elementById('home-mascot-text'), text) });
+  const mascot = MoneyUI.elementById('home-mascot-btn');
+  // 押すと、動きを選ぶシート（D42 の追記）。シートと Motion は、初めて押したときに読む（起動を重くしない。読んだファイルは Service Worker が先読みしてある）
+  mascot.addEventListener('click', () => { void import('../react/mascot-sheet.tsx').then(m => m.openMascotSheet(mascot)); });
   MoneyUI.elementById('home-add-ledger').addEventListener('click', () => openLedgerModal());
   MoneyUI.elementById('home-add-plan').addEventListener('click', () => openPlanModal());
   MoneyUI.elementById('home-open-atm').addEventListener('click', openWd);

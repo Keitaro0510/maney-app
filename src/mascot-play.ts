@@ -17,7 +17,7 @@ export function pickTrick(r: number, night = false, last?: string): Trick | 'nod
   return pool[Math.min(pool.length - 1, Math.floor(r * pool.length))];
 }
 
-/** 夜（座って眠っているとき）に、この動きの代わりに出す動き。お祝いは座って万歳、くるくるは座って回る、それ以外は、起きてのびをする（つつかれたとき） */
+/** 夜（座って眠っているとき）に、この動きの代わりに出す動き。お祝いは座って万歳、くるくるは座って回る、それ以外は、起きてのびをする（シートで頼まれたとき） */
 export function nightClip(name: PlayName): NightClipName {
   return name === 'nod' ? 'nod' : name === 'spin' ? 'spin' : name === 'banzai' ? 'cheer' : 'wake';
 }
@@ -32,43 +32,33 @@ export const isMorning = (hour: number): boolean => hour >= 5 && hour < 10;
 /** 記録が連続して続いている日数が、この日数以上なら、頭に王冠を付ける */
 export const CROWN_STREAK = 7;
 export const hasCrown = (streak: number): boolean => streak >= CROWN_STREAK;
+/** 頭の王冠の絵（SVG の断片。頭の中心が原点・上が -y） */
+export const CROWN_SVG =
+  '<g transform="translate(-9 -17.4) scale(.56)"><path d="M3 20 1.5 6 9 12.5 16 2.5l7 10L30.5 6 29 20Z" fill="#F5B82E" stroke="#C98A12" stroke-width="1.8" stroke-linejoin="round"/>' +
+  '<circle cx="1.5" cy="5.5" r="2.2" fill="#E5533D"/><circle cx="16" cy="2.5" r="2.4" fill="#E5533D"/><circle cx="30.5" cy="5.5" r="2.2" fill="#E5533D"/></g>';
 
-// ---- タップ ----
-/** この時間（ミリ秒）以内に続けて押すと、連続のタップとして数える */
-export const TAP_COMBO_MS = 1500;
-/** この回数つづけて押すと、くるくる回る */
-export const SPIN_TAPS = 5;
+// ---- 動きのシート（D42 の追記）----
+/** 棒人間を押すと開くシートに並べる動き（並びの順）。label はボタンの文字 */
+export const ACTIONS = [
+  { name: 'wave', label: '手を振る' },
+  { name: 'hop', label: 'ジャンプ' },
+  { name: 'dance', label: 'ダンス' },
+  { name: 'exercise', label: '体操' },
+  { name: 'clap', label: '拍手' },
+  { name: 'banzai', label: '万歳' },
+  { name: 'stretch', label: 'のび' },
+  { name: 'yawn', label: 'あくび' },
+  { name: 'walk', label: '歩く' },
+  { name: 'march', label: '足踏み' },
+  { name: 'scratch', label: '頭をかく' },
+  { name: 'spin', label: 'くるくる' },
+] as const satisfies readonly { name: ClipName; label: string }[];
+export type ActionName = typeof ACTIONS[number]['name'];
 
-/** タップの回数を数える。前の回から TAP_COMBO_MS 以内なら続き、それより空いたら1から */
-export function nextTapCount(prevCount: number, prevAt: number, now: number): number {
-  return prevCount > 0 && now - prevAt <= TAP_COMBO_MS ? prevCount + 1 : 1;
-}
-
-const TAP_LINES = [
-  'わっ！くすぐったいよ〜',
-  'なあに？',
-  'えへへ、もっとつついてもいいよ',
-  '細いから、つつきやすいでしょ',
-  'やあ！',
-  '今日もいっしょにがんばろ',
-  'おさんぽ行きたいなあ',
-  'ちょっとだけならコインあげるよ',
-];
 const SLEEPY_LINES = ['ふあぁ…ねむいよ〜', 'むにゃ…あと5分…', 'zzz…（ねがえり）'];
-const SPIN_LINES = ['目が回る〜！', 'くるくる〜！'];
-
-/** つついたときのひとこと。5回続けたら回るセリフ、夜は眠そうなセリフ */
-export function tapLine(count: number, hour: number, r: number): string {
-  const pool = count >= SPIN_TAPS ? SPIN_LINES : isNight(hour) ? SLEEPY_LINES : TAP_LINES;
-  return pool[Math.min(pool.length - 1, Math.floor(r * pool.length))];
-}
-
-/** つついたときに返す動き（続けて SPIN_TAPS 回めは、くるくる） */
-export const TAP_PLAYS = ['wave', 'scratch', 'hop'] as const;
-export type TapPlay = typeof TAP_PLAYS[number] | 'spin';
-/** タップの動き。続けて SPIN_TAPS 回めで回る（そのあとは1から数え直す。呼ぶ側で）。ふだんは、手を振る・頭をかく・跳ねる、のどれか（乱数 r） */
-export function tapPlay(count: number, r: number): TapPlay {
-  return count >= SPIN_TAPS ? 'spin' : TAP_PLAYS[Math.min(TAP_PLAYS.length - 1, Math.floor(r * TAP_PLAYS.length))];
+/** 夜（座って眠っているとき）に動きを頼まれたときのひとこと（起きてのびをするだけなので） */
+export function sleepyLine(r: number): string {
+  return SLEEPY_LINES[Math.min(SLEEPY_LINES.length - 1, Math.floor(r * SLEEPY_LINES.length))];
 }
 
 // ---- 記録したときのお祝い ----

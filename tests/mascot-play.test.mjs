@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TRICKS, NIGHT_TRICKS, TAP_PLAYS, pickTrick, nightClip, nextIdleDelayMs, isNight, isMorning, hasCrown, CROWN_STREAK, TAP_COMBO_MS, SPIN_TAPS,
-  nextTapCount, tapLine, tapPlay, celebrateLine, coinBurst,
+  TRICKS, NIGHT_TRICKS, ACTIONS, pickTrick, nightClip, nextIdleDelayMs, isNight, isMorning, hasCrown, CROWN_STREAK, CROWN_SVG,
+  sleepyLine, celebrateLine, coinBurst,
 } from '../src/mascot-play.ts'; // Node が型を消して読む（D17）
 import { CLIPS, NIGHT_CLIPS } from '../src/mascot-rig.ts';
 
@@ -20,7 +20,7 @@ test('pickTrick: 直前と同じ小ワザは続けて選ばない。夜は座っ
   for (let i = 0; i <= 10; i++) assert.ok(NIGHT_TRICKS.includes(pickTrick(i / 10, true)));
 });
 
-test('nightClip: 夜は座ったままの動きに置き換える（お祝い → 座って万歳、くるくる → 座って回る、つつく → 起きてのび）。どれも定義がある', () => {
+test('nightClip: 夜は座ったままの動きに置き換える（お祝い → 座って万歳、くるくる → 座って回る、シートで選んだ動き → 起きてのび）。どれも定義がある', () => {
   assert.equal(nightClip('banzai'), 'cheer');
   assert.equal(nightClip('spin'), 'spin');
   assert.equal(nightClip('nod'), 'nod');
@@ -48,31 +48,31 @@ test('hasCrown: 記録の連続が7日以上で王冠', () => {
   assert.equal(hasCrown(100), true);
 });
 
-test('nextTapCount: 1.5秒以内なら続き、空いたら1から', () => {
-  assert.equal(nextTapCount(0, 0, 1000), 1); // はじめて
-  assert.equal(nextTapCount(1, 1000, 1000 + TAP_COMBO_MS), 2); // ちょうど境目は続き
-  assert.equal(nextTapCount(4, 1000, 1000 + TAP_COMBO_MS + 1), 1); // 空いた
-  assert.equal(nextTapCount(2, 1000, 1500), 3);
+test('ACTIONS: シートの動きは、どれも昼の動きの定義があり、夜の置き換え先もある。名前も文字も重ならない', () => {
+  assert.ok(ACTIONS.length >= 7);
+  for (const a of ACTIONS) {
+    assert.ok(a.name in CLIPS, a.name);
+    assert.ok(nightClip(a.name) in NIGHT_CLIPS, a.name);
+    assert.ok(a.label.length > 0 && a.label.length <= 5, a.label); // ボタンに収まる長さ
+  }
+  assert.equal(new Set(ACTIONS.map(a => a.name)).size, ACTIONS.length);
+  assert.equal(new Set(ACTIONS.map(a => a.label)).size, ACTIONS.length);
+  // イシュー #217 で挙げた動きは、全部ある
+  for (const name of ['wave', 'hop', 'dance', 'exercise', 'clap', 'banzai', 'stretch']) assert.ok(ACTIONS.some(a => a.name === name), name);
 });
 
-test('tapPlay: 5回続けたら回る。それまでは、手を振る・頭をかく・跳ねる のどれか（乱数の端でも落ちない）', () => {
-  for (const r of [0, 0.4, 0.99, 1]) assert.ok(TAP_PLAYS.includes(tapPlay(1, r)));
-  for (const name of TAP_PLAYS) assert.ok(name in CLIPS, name);
-  assert.ok(TAP_PLAYS.includes(tapPlay(SPIN_TAPS - 1, 0.5)));
-  assert.equal(tapPlay(SPIN_TAPS, 0.5), 'spin');
+test('sleepyLine: 夜のひとこと。乱数の端でも落ちない', () => {
+  assert.match(sleepyLine(0), /ふあぁ/);
+  assert.ok(sleepyLine(1).length > 0);
 });
 
-test('tapLine: 昼は ふつうのセリフ、夜は眠そう、回るときは回るセリフ。乱数の端でも落ちない', () => {
-  assert.match(tapLine(1, 12, 0), /^わっ/);
-  assert.match(tapLine(1, 23, 0), /ふあぁ/);
-  assert.match(tapLine(SPIN_TAPS, 23, 0), /目が回る/); // 回るときは、夜でも回るセリフ
-  assert.ok(tapLine(1, 12, 1).length > 0);
-  assert.ok(tapLine(1, 2, 1).length > 0);
+test('CROWN_SVG: 王冠の絵は SVG の断片', () => {
+  assert.match(CROWN_SVG, /^<g /);
 });
 
 test('セリフは短く、お金で責めない（円・足りない・使いすぎ などを含まない）', () => {
   const lines = [];
-  for (let i = 0; i < 20; i++) lines.push(tapLine(1, 12, i / 20), tapLine(1, 23, i / 20), tapLine(SPIN_TAPS, 12, i / 20), celebrateLine(i / 20));
+  for (let i = 0; i < 20; i++) lines.push(sleepyLine(i / 20), celebrateLine(i / 20));
   for (const l of lines) {
     assert.ok(l.length <= 20, l);
     assert.ok(!/円|¥|足りな|使いすぎ|ダメ|だめ|無駄/.test(l), l);
