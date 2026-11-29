@@ -1,4 +1,5 @@
 // アプリの入口。依存する機能を準備して起動する。
+import './fonts.ts'; // 書体（D45）。Vite が CSS と書体のファイルにする
 import { ENV } from './env.ts';
 import { defaultSt, fixDefaults } from './state.ts';
 import { initSync } from './sync.ts';

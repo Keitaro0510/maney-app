@@ -1,0 +1,71 @@
+/* ===== タスクの画面（一覧・入力・期限・タグ・起動時のお知らせ・編集のシート）（D45）=====
+   この画面の作り直し（#227）は、このファイルだけを触る。共通の部品とトークンは css/base.css・css/parts.css（docs/DESIGN.md）。
+   D45 より前の見た目のルールを、そのまま移してある。古い色（#185FA5 など）は、作り直すときにトークンに置き換える */
+
+/* ===== タスク（D3・D10。画面の動きは js/tasks-ui.js）===== */
+.task-add{display:flex;gap:8px}
+.task-add-input{
+  flex:1;min-width:0;min-height:44px;padding:0 12px;
+  border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);
+  background:var(--color-background-primary);color:var(--color-text-primary);
+  font:inherit;font-size:16px; /* 16px より小さいと、iPhone で入力のときに画面が拡大される */
+}
+.task-add-input:focus{outline:2px solid rgba(24,95,165,.2);border-color:var(--color-brand)}
+.task-due-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}
+.task-due-label{font-size:12px;color:var(--color-text-secondary);margin-right:2px}
+.task-chip{
+  position:relative;min-height:44px;padding:0 14px;border-radius:22px;
+  border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);
+  color:var(--color-text-primary);font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;
+}
+.task-chip[aria-pressed="true"],.task-chip.on{background:var(--color-brand-soft);color:var(--color-brand);border-color:var(--color-brand)}
+.task-chip input[type=date]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.task-tags-field{display:block;font-size:12px;font-weight:600;margin:-4px 0 5px}
+.task-tags-field span,.task-tags-hint{font-size:12px;font-weight:400;color:var(--color-text-secondary)}
+.task-tags-input{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font:inherit;font-size:16px}
+.task-tag-suggestions,.task-filter{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 14px}
+.task-tag-suggestions:empty,.task-filter:empty{display:none}
+.task-tag-choice{min-height:36px;padding:0 11px;border:0.5px solid var(--color-border-secondary);border-radius:18px;background:var(--color-background-primary);color:var(--color-text-secondary);font:inherit;font-size:12px;cursor:pointer}
+.task-tag-choice[aria-pressed="true"]{background:var(--color-brand-soft);color:var(--color-brand);border-color:var(--color-brand)}
+.task-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.task-tag{font-size:11px;line-height:1.4;padding:2px 7px;border-radius:10px;background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.task-filter{padding-bottom:5px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.task-filter-label{align-self:center;font-size:12px;color:var(--color-text-secondary);margin-right:2px}
+.task-filter-empty{padding:20px 12px;text-align:center;color:var(--color-text-secondary);font-size:13px}
+.task-section{padding:4px 12px 4px 4px}
+.task-section-title{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0 2px 10px;font-size:13px;font-weight:700;color:var(--color-text-secondary)}
+.task-count{font-size:12px;font-weight:600}
+.task-overdue .task-section-title{color:var(--color-danger)}
+.check-row.overdue .check-sub{color:var(--color-danger);font-weight:600}
+.task-section .check-row:last-child,.task-folded .check-row:last-child{border-bottom:none}
+.task-edit svg{width:18px;height:18px;color:var(--color-text-secondary)}
+.task-folded{padding:4px 12px 4px 4px}
+.task-folded summary{min-height:44px;display:flex;align-items:center;padding-left:10px;cursor:pointer;font-size:13px;font-weight:700;color:var(--color-text-secondary)}
+.task-folded-note{font-size:12px;color:var(--color-text-secondary);padding:0 0 4px 10px}
+.task-empty{font-size:13px;color:var(--color-text-secondary);line-height:1.6}
+.task-empty-title{font-size:15px;font-weight:700;color:var(--color-text-primary);margin-bottom:4px}
+.task-sheet-due{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.task-sheet-actions{display:flex;gap:8px;align-items:center;margin-top:16px}
+.task-sheet-actions .spacer{flex:1}
+.task-field-err{font-size:12px;color:var(--color-danger);margin-top:4px}
+.task-startup-date{font-size:12px;color:var(--color-text-secondary);margin-top:2px}
+.task-startup-group{font-size:13px;font-weight:700;color:var(--color-text-secondary);padding:12px 0 2px}
+.task-startup-group.task-overdue{color:var(--color-danger)}
+.task-startup-all{width:100%;margin-top:16px}
+/* 「今日は表示しない」（自動で出したときだけ。D10） */
+.task-startup-hide{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:14px;color:var(--color-text-secondary);cursor:pointer}
+.task-startup-hide[hidden]{display:none}
+.task-startup-hide input{width:22px;height:22px;accent-color:var(--color-brand);margin:0}
+
+/* 起動時のタスクだけは、ゲームのログイン時のお知らせのように中央へ出す（#139） */
+dialog.sheet.task-startup-dialog{
+  box-sizing:border-box;margin:auto;width:calc(100% - 32px);max-width:480px;
+  max-height:min(80dvh, calc(100dvh - 32px - var(--safe-bottom)));
+  padding:1.25rem;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);
+  box-shadow:0 16px 48px rgba(0,0,0,.24);
+}
+
+/* タスクのタブの行: どの予定の準備か */
+.task-plan-link{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:11px;color:var(--color-text-secondary)}
+.task-plan-dot{width:8px;height:8px;flex:none;border-radius:50%}

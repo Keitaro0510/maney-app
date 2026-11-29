@@ -1,0 +1,122 @@
+/* ===== 土台: トークン・書体・地（D45 の案 A「文房具ノート」）=====
+   どの画面も使う。画面ごとの作り直しでは、このファイルは触らない（足りないトークンは土台に足す）。
+   使い方は docs/DESIGN.md。css/ は Vite を通さず、そのまま公開する（vite-ignore。D4） */
+
+/* ---------- トークン（明るい表示: 白い方眼紙のノート）---------- */
+:root{
+  color-scheme:light dark;
+
+  /* 紙とインク */
+  --paper:#FFFFFF;        /* 方眼紙の地 */
+  --paper-2:#F2F6FA;      /* 紙の上の、少し色の付いた所（表の見出しの行・押せない囲み） */
+  --grid:#D3E2EE;         /* 方眼の罫線 */
+  --grid-strong:#B4CCE0;  /* グラフの目盛りの線（2マスごと） */
+  --ink:#2045A8;          /* 青インク: 金額・いちばん押すボタン・選んだもの */
+  --ink-edge:#14307A;     /* 青インクのシールの厚み・ふち */
+  --on-ink:#FFFFFF;       /* 青インクの上の字 */
+  --ink-tint:rgba(32,69,168,.10); /* 青インクをうすく塗った所（押したナビ・入力中の欄） */
+  --red:#E0283B;          /* 赤ペン: 期限切れ・足りない・いちばん低い・消す */
+  --sumi:#2A2E36;         /* 墨: ふつうの字・線 */
+  --sumi-soft:#6A707C;    /* うすい墨: 補足の字 */
+  --rule:rgba(42,46,54,.30);   /* 行の点線・区切り */
+  --fusen:#FFE45C;        /* 付箋 */
+  --on-fusen:#2A2E36;     /* 付箋の上の字（夜も同じ） */
+  --tape:#8FD3C9;         /* マステ */
+  --on-tape:#2A2E36;      /* マステの上の字 */
+  --scrim:rgba(20,30,50,.45);  /* シートの後ろを暗くする幕 */
+  --lift-shadow:rgba(20,48,122,.18); /* シールの下の、ぼんやりした影 */
+
+  /* 書体。書体がまだ届いていない（オフラインで初めての字）ときは、後ろのふつうの書体で出る */
+  --hand:"Klee One","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;  /* 手で書いた字（600 だけ） */
+  --print:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif; /* 印刷したラベルの字（500・700・900） */
+
+  /* 文字の大きさ（px）。手書きは同じ大きさでも小さく見えるので、1段大きくする */
+  --fs-xs:11px; --fs-sm:12.5px; --fs-md:14px; --fs-lg:16px; --fs-xl:18px; --fs-2xl:22px; --fs-title:26px;
+
+  /* 形 */
+  --cell:18px;            /* 方眼の1マス */
+  --lift:4px;             /* ラベルシールの厚み（押すと 0 になる） */
+  --lift-sm:3px;          /* 小さいシール（選ぶもの・チェックの箱・丸いボタン） */
+  --r-sticker:7px;        /* ラベルシールの角 */
+  --r-sheet:14px;         /* シートの上の角 */
+  --tap:44px;             /* 押せる所の最小（#58・#71） */
+  --page-pad:18px;        /* 画面の左右の余白（.tape-label.bleed がこの分だけはみ出す） */
+  --safe-top:env(safe-area-inset-top, 0px);
+  --safe-bottom:env(safe-area-inset-bottom, 0px);
+  /* 方眼の罫線の絵（背景に重ねる）。シート・付箋の下の紙などで使う */
+  --grid-bg:linear-gradient(var(--grid) 1px, transparent 1px),linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  --on-red:#FFFFFF;       /* 赤ペンで塗った所の上の字 */
+
+  /* 古い名前（D45 より前の画面と、TS の中の文字列が使う）。新しく書くときは上の名前を使う。画面を作り直したら減らしていく */
+  --color-background-primary:var(--paper);
+  --color-background-secondary:var(--paper-2);
+  --color-text-primary:var(--sumi);
+  --color-text-secondary:var(--sumi-soft);
+  --color-border-tertiary:var(--rule);
+  --color-border-secondary:var(--sumi-soft);
+  --color-brand:var(--ink);
+  --color-brand-dark:var(--ink-edge);
+  --color-brand-soft:var(--ink-tint);
+  --color-danger:var(--red);
+  --border-radius-lg:var(--r-sticker);
+  --border-radius-md:var(--r-sticker);
+}
+
+/* ---------- 夜のノート（暗い表示: 紺の方眼紙に、白っぽいインクで書く）----------
+   色を足すときは、明るい表示と夜のノートの両方に書く。理由は D45 */
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#17223B;
+    --paper-2:#1F2C4A;
+    --grid:#26375A;
+    --grid-strong:#34496F;
+    --ink:#A9C2FF;
+    --ink-edge:#6E8BD6;
+    --on-ink:#17223B;
+    --ink-tint:rgba(169,194,255,.14);
+    --red:#FF7A85;
+    --on-red:#17223B;
+    --sumi:#E8ECF4;
+    --sumi-soft:#A4AFC5;
+    --rule:rgba(232,236,244,.28);
+    --fusen:#E6CF55;
+    --tape:#7CC4B9;
+    --on-tape:#13203A;
+    --scrim:rgba(4,8,18,.62);
+    --lift-shadow:rgba(0,0,0,.35);
+  }
+}
+
+/* ---------- 地 ---------- */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;background:var(--paper)}
+body{
+  font-family:var(--print);
+  font-weight:500;
+  font-size:var(--fs-md);
+  line-height:1.55;
+  color:var(--sumi);
+  min-height:100%;
+  padding-bottom:calc(80px + var(--safe-bottom));
+  -webkit-overflow-scrolling:touch; /* iOS でスクロールをネイティブに近く */
+  -webkit-text-size-adjust:100%;
+}
+/* 方眼紙の地（body と、.grid-paper を付けたもの）。罫線はスクロールについてくる */
+body,.grid-paper{
+  background-color:var(--paper);
+  background-image:var(--grid-bg);
+  background-size:var(--cell) var(--cell);
+  background-position:-1px -1px;
+}
+button,input,select,textarea{font-family:inherit}
+input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
+/* キーボードで動かしたときに、どこにいるか分かるように（付箋の黄色ではなく青インクの線。黄色は白い紙で見えにくいため） */
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* ---------- 画面の枠 ---------- */
+.app{max-width:640px;margin:0 auto;padding:calc(var(--safe-top) + 12px) var(--page-pad) 0}
+.sec{display:none}.sec.active{display:block}
+@media (max-width:380px){:root{--page-pad:12px}}
+
+/* 読み上げにだけ出す字 */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
