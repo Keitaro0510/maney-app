@@ -32,14 +32,14 @@ export function renderMonthlyTab(): void{
   const rows = monthlyRows();
   if(!rows.length){
     box.replaceChildren(el('div', { className: 'card monthly-empty' }, [
-      el('div', { className: 'monthly-empty-title', textContent: '毎月のお金はまだありません' }),
-      el('div', { textContent: '上のボタンか、支出・収入を記録するときの「毎月くり返す」から入れられます。' }),
+      el('p', { className: 'monthly-empty-title', textContent: '毎月のお金はまだありません' }),
+      el('p', { className: 'empty', textContent: '上の「毎月のお金を入れる」か、支出・収入を記録するときの「毎月くり返す」から入れられます' }),
     ]));
     return;
   }
   const g = monthly.groups(rows, getToday());
   const section = (title: string, list: MonthlyRow[]) => el('section', { className: 'card monthly-section' }, [
-    el('h2', { className: 'monthly-section-title', textContent: title }),
+    el('h2', { className: 'tape-label bleed monthly-section-title', textContent: title }),
     ...list.map(monthlyRow),
   ]);
   const cards = [];
@@ -65,6 +65,7 @@ export function monthlyRow(r: MonthlyRow): HTMLButtonElement{
       el('span', { className: 'monthly-sub', textContent: sub }),
     ]),
     el('span', { className: `monthly-amount ${r.kind === 'income' ? 'in' : 'out'}`, textContent: monthlyYen(r) }),
+    el('span', { className: 'row-go', 'aria-hidden': 'true' }), // 押すと開くしるし（小さいシール）
   ]);
   btn.addEventListener('click', () => openMonthlySheet(r.id, btn));
   return btn;

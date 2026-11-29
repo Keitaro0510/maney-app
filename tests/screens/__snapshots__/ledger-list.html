@@ -5,61 +5,78 @@
 <button type="button" class="tb2" aria-pressed="false">分析</button>
 <button type="button" class="tb2" aria-pressed="false">毎月のお金</button>
 </div>
-<div class="month-nav" id="ldg-month-nav" style="display: flex;">
-<button class="btn sm">←</button>
-<div style="text-align: center;">
+<div class="month-nav ldg-nav" id="ldg-month-nav" style="display: flex;">
+<button type="button" class="btn sm" aria-label="前の月">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 5l-7 7 7 7">
+</path>
+</svg>
+</button>
 <div class="month-nav-label" id="ldg-month-label">2026年11月</div>
+<button type="button" class="btn sm" aria-label="次の月">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
 </div>
-<button class="btn sm">→</button>
-</div>
-<div class="month-nav" id="ldg-year-nav" style="display: none;">
-<button class="btn sm">←</button>
-<div style="text-align: center;">
+<div class="month-nav ldg-nav" id="ldg-year-nav" style="display: none;">
+<button type="button" class="btn sm" aria-label="前の年">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 5l-7 7 7 7">
+</path>
+</svg>
+</button>
 <div class="month-nav-label" id="ldg-year-label">2026年</div>
-</div>
-<button class="btn sm">→</button>
+<button type="button" class="btn sm" aria-label="次の年">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
 </div>
 <div id="ldg-list-sec">
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0px, 1fr)); gap: 8px; margin-bottom: 0.75rem;">
+<div class="metrics ldg-metrics">
 <div class="met">
 <div class="met-l">支出</div>
-<div class="met-v" id="ldg-exp" style="color: rgb(163, 45, 45);">¥8,300</div>
+<div class="met-v ldg-out" id="ldg-exp">¥8,300</div>
 </div>
 <div class="met">
 <div class="met-l">収入</div>
-<div class="met-v" id="ldg-inc" style="color: rgb(59, 109, 17);">¥5,000</div>
+<div class="met-v ldg-in" id="ldg-inc">¥5,000</div>
 </div>
 <div class="met">
-<div class="met-v" id="ldg-bal" style="color: rgb(163, 45, 45);">-¥3,300</div>
 <div class="met-l">収支</div>
+<div class="met-v ldg-net minus" id="ldg-bal">-¥3,300</div>
 </div>
 </div>
-<button class="btn primary full" data-ledger-action="open-add" style="margin-top: 0px; margin-bottom: 0.75rem;">＋ 支出・収入を記録</button>
+<button type="button" class="btn primary full ldg-add" data-ledger-action="open-add">
+<span aria-hidden="true">＋</span> 支出・収入を記録</button>
 <div id="ldg-list">
 <div class="ldg-day-group">
 <div class="ldg-day-header" id="ldg-group-2026-11-12-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-12" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-12">
-<div class="ldg-day-header-left">
-<span class="ldg-day-date">11/12(木)</span>
+<span class="ldg-day-date">11/12<small>(木)</small>
+</span>
 <span class="ldg-day-summary">1件</span>
-</div>
-<div style="display: flex; align-items: center; gap: 8px;">
-<div class="ldg-day-total">
-<span style="color: rgb(163, 45, 45);">-¥800</span>
-</div>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-12-arrow" aria-hidden="true">▼</span>
-</div>
+<span class="ldg-day-total">
+<span class="ldg-amt out">−¥800</span>
+</span>
+<span class="ldg-day-arrow" id="ldg-group-2026-11-12-arrow" aria-hidden="true">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
 </div>
 <div class="ldg-day-detail" id="ldg-group-2026-11-12" role="region" aria-labelledby="ldg-group-2026-11-12-header">
-<div class="ri">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span class="badge bexp">食費</span>
-<div>
-<div style="font-size: 14px;">コンビニ</div>
-<div style="font-size: 12px; color: var(--color-text-secondary);">現金</div>
+<div class="ri ldg-item">
+<div class="ldg-item-body">
+<div class="ldg-item-name">
+<small class="ldg-cat">食費</small>コンビニ</div>
+<div class="ldg-item-sub">現金</div>
 </div>
-</div>
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="font-size: 14px; font-weight: 600; color: rgb(163, 45, 45);">-¥800</span>
+<span class="ldg-amt out">−¥800</span>
+<div class="ldg-item-ops">
 <button class="btn sm edit" data-ledger-action="list-edit" data-index="7">編集</button>
 <button class="btn sm del" data-ledger-action="list-delete" data-index="7">削除</button>
 </div>
@@ -68,28 +85,29 @@
 </div>
 <div class="ldg-day-group">
 <div class="ldg-day-header" id="ldg-group-2026-11-08-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-08" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-08">
-<div class="ldg-day-header-left">
-<span class="ldg-day-date">11/8(日)</span>
+<span class="ldg-day-date">11/8<small>(日)</small>
+</span>
 <span class="ldg-day-summary">1件</span>
-</div>
-<div style="display: flex; align-items: center; gap: 8px;">
-<div class="ldg-day-total">
-<span style="color: rgb(163, 45, 45);">-¥6,000</span>
-</div>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-08-arrow" aria-hidden="true">▼</span>
-</div>
+<span class="ldg-day-total">
+<span class="ldg-amt out">−¥6,000</span>
+</span>
+<span class="ldg-day-arrow" id="ldg-group-2026-11-08-arrow" aria-hidden="true">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
 </div>
 <div class="ldg-day-detail" id="ldg-group-2026-11-08" role="region" aria-labelledby="ldg-group-2026-11-08-header">
-<div class="ri">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span class="badge bexp">その他</span>
-<div>
-<div style="font-size: 14px;">振込</div>
-<div style="font-size: 12px; color: var(--color-text-secondary);">口座 · 口座から</div>
+<div class="ri ldg-item">
+<div class="ldg-item-body">
+<div class="ldg-item-name">
+<small class="ldg-cat">その他</small>振込</div>
+<div class="ldg-item-sub">口座<span class="ldg-memo">口座から</span>
 </div>
 </div>
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="font-size: 14px; font-weight: 600; color: rgb(163, 45, 45);">-¥6,000</span>
+<span class="ldg-amt out">−¥6,000</span>
+<div class="ldg-item-ops">
 <button class="btn sm edit" data-ledger-action="list-edit" data-index="6">編集</button>
 <button class="btn sm del" data-ledger-action="list-delete" data-index="6">削除</button>
 </div>
@@ -98,28 +116,28 @@
 </div>
 <div class="ldg-day-group">
 <div class="ldg-day-header" id="ldg-group-2026-11-04-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-04" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-04">
-<div class="ldg-day-header-left">
-<span class="ldg-day-date">11/4(水)</span>
+<span class="ldg-day-date">11/4<small>(水)</small>
+</span>
 <span class="ldg-day-summary">1件</span>
-</div>
-<div style="display: flex; align-items: center; gap: 8px;">
-<div class="ldg-day-total">
-<span style="color: rgb(163, 45, 45);">-¥1,500</span>
-</div>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-04-arrow" aria-hidden="true">▼</span>
-</div>
+<span class="ldg-day-total">
+<span class="ldg-amt out">−¥1,500</span>
+</span>
+<span class="ldg-day-arrow" id="ldg-group-2026-11-04-arrow" aria-hidden="true">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
 </div>
 <div class="ldg-day-detail" id="ldg-group-2026-11-04" role="region" aria-labelledby="ldg-group-2026-11-04-header">
-<div class="ri">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span class="badge bexp">食費</span>
-<div>
-<div style="font-size: 14px;">ランチ</div>
-<div style="font-size: 12px; color: var(--color-text-secondary);">Bカード</div>
+<div class="ri ldg-item">
+<div class="ldg-item-body">
+<div class="ldg-item-name">
+<small class="ldg-cat">食費</small>ランチ</div>
+<div class="ldg-item-sub">Bカード</div>
 </div>
-</div>
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="font-size: 14px; font-weight: 600; color: rgb(163, 45, 45);">-¥1,500</span>
+<span class="ldg-amt out">−¥1,500</span>
+<div class="ldg-item-ops">
 <button class="btn sm edit" data-ledger-action="list-edit" data-index="5">編集</button>
 <button class="btn sm del" data-ledger-action="list-delete" data-index="5">削除</button>
 </div>
@@ -128,28 +146,28 @@
 </div>
 <div class="ldg-day-group">
 <div class="ldg-day-header" id="ldg-group-2026-11-01-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-01" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-01">
-<div class="ldg-day-header-left">
-<span class="ldg-day-date">11/1(日)</span>
+<span class="ldg-day-date">11/1<small>(日)</small>
+</span>
 <span class="ldg-day-summary">1件</span>
-</div>
-<div style="display: flex; align-items: center; gap: 8px;">
-<div class="ldg-day-total">
-<span style="color: rgb(59, 109, 17);">+¥5,000</span>
-</div>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-01-arrow" aria-hidden="true">▼</span>
-</div>
+<span class="ldg-day-total">
+<span class="ldg-amt in">+¥5,000</span>
+</span>
+<span class="ldg-day-arrow" id="ldg-group-2026-11-01-arrow" aria-hidden="true">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
 </div>
 <div class="ldg-day-detail" id="ldg-group-2026-11-01" role="region" aria-labelledby="ldg-group-2026-11-01-header">
-<div class="ri">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span class="badge binc">その他</span>
-<div>
-<div style="font-size: 14px;">お祝い</div>
-<div style="font-size: 12px; color: var(--color-text-secondary);">現金</div>
+<div class="ri ldg-item">
+<div class="ldg-item-body">
+<div class="ldg-item-name">
+<small class="ldg-cat">その他</small>お祝い</div>
+<div class="ldg-item-sub">現金</div>
 </div>
-</div>
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="font-size: 14px; font-weight: 600; color: rgb(59, 109, 17);">+¥5,000</span>
+<span class="ldg-amt in">+¥5,000</span>
+<div class="ldg-item-ops">
 <button class="btn sm edit" data-ledger-action="list-edit" data-index="4">編集</button>
 <button class="btn sm del" data-ledger-action="list-delete" data-index="4">削除</button>
 </div>
@@ -159,32 +177,33 @@
 </div>
 </div>
 <div id="ldg-graph-sec" style="display: none;">
-<div class="tab2" id="ldg-graph-mode-tabs" role="group" aria-label="グラフの期間">
+<div class="tab2 small" id="ldg-graph-mode-tabs" role="group" aria-label="グラフの期間">
 <button type="button" class="tb2 active" aria-pressed="true">月</button>
 <button type="button" class="tb2" aria-pressed="false">年</button>
 </div>
 <!-- 分析（D28）：React で作るグラフ。新しいものを上に置く。動きは src/screens/analysis.tsx -->
 <div id="analysis-root">
 </div>
-<div class="card">
-<div class="st" id="cat-chart-title">カテゴリ別支出</div>
+<section class="card ana-card">
+<h2 class="tape-label bleed" id="cat-chart-title">カテゴリ別支出</h2>
 <div class="chart-wrap">
 <canvas id="cat-chart">
 </canvas>
 </div>
-</div>
-<div class="card">
-<div class="st" id="day-chart-title">日別支出推移</div>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed" id="day-chart-title">日ごとの支出</h2>
 <div class="chart-wrap">
 <canvas id="day-chart">
 </canvas>
 </div>
-</div>
+</section>
 </div>
 <!-- 毎月のお金（D14。動きは src/screens/monthly.ts） -->
 <div id="ldg-monthly-sec" style="display: none;">
-<div class="monthly-lead">家賃・サブスク・仕送りなど、毎月同じ日に動くお金です。残高の見込みに入ります（家計簿の記録には1件ずつは出ません）。</div>
-<button class="btn primary full" data-ledger-action="open-monthly-add" style="margin-top: 0px; margin-bottom: 0.75rem;">＋ 毎月のお金を入れる</button>
+<p class="monthly-lead">家賃・サブスク・仕送りなど、毎月同じ日に動くお金です。残高の見込みに入ります（家計簿の記録には1件ずつは出ません）。</p>
+<button type="button" class="btn primary full ldg-add" data-ledger-action="open-monthly-add">
+<span aria-hidden="true">＋</span> 毎月のお金を入れる</button>
 <div id="monthly-list">
 </div>
 </div>

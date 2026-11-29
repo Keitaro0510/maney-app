@@ -18,11 +18,11 @@
 <section class="monthly-part" id="monthly-amount-part">
 <h3 id="monthly-amount-title">来月（12月）から金額を変える</h3>
 <div class="monthly-amount-form">
-<input id="monthly-new-amount" type="number" inputmode="numeric" min="1" placeholder="新しい金額" aria-labelledby="monthly-amount-title" aria-describedby="monthly-amount-hint monthly-amount-err">
+<input class="write" id="monthly-new-amount" type="number" inputmode="numeric" min="1" placeholder="新しい金額" aria-labelledby="monthly-amount-title" aria-describedby="monthly-amount-hint monthly-amount-err">
 <button type="button" class="ui-btn primary" data-monthly-action="change-amount">変える</button>
 </div>
 <div class="monthly-hint" id="monthly-amount-hint">今月までは、今の金額のまま数えます</div>
-<div class="task-field-err" id="monthly-amount-err" role="alert" hidden="">金額を入れてください</div>
+<div class="form-err" id="monthly-amount-err" role="alert" hidden="">金額を入れてください</div>
 </section>
 <section class="monthly-part" id="monthly-stop-part">
 <h3>やめる</h3>

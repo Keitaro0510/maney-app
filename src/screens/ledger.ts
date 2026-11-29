@@ -4,7 +4,8 @@ import { state } from '../state.ts';
 import { save } from '../sync.ts';
 import { getToday, getNow, gY, gM, addM, ds2d, DAYS } from '../dates.ts';
 import { followMonth } from '../clock.ts';
-import { CAT_COL, DOTC } from '../palette.ts';
+import * as ink from './ledger-ink.ts';
+import { onThemeChange } from '../theme.ts';
 import * as ui from '../ui.ts';
 import { renderCurrentSection } from '../navigation.ts';
 import { renderCal, refreshDayViews } from './calendar.ts';
@@ -146,13 +147,16 @@ export function renderLedgerAll_(): void{
   if(ui.elementById('ldg-graph-sec').style.display!=='none')renderCharts();
 }
 
-export function renderLedgerMetrics(): void{const ml=monthLedger(ldgListY,ldgListM);const exp=ml.filter(l=>l.type==='expense').reduce((a,l)=>a+parseInt(String(l.amount)),0);const inc=ml.filter(l=>l.type==='income').reduce((a,l)=>a+parseInt(String(l.amount)),0);ui.elementById('ldg-exp').textContent='¥'+exp.toLocaleString();ui.elementById('ldg-inc').textContent='¥'+inc.toLocaleString();const bal=inc-exp;const bEl=ui.elementById('ldg-bal');bEl.textContent=(bal>0?'+':'')+yenSigned(bal);bEl.style.color=bal>=0?'#3B6D11':'#A32D2D';}
+export function renderLedgerMetrics(): void{const ml=monthLedger(ldgListY,ldgListM);const exp=ml.filter(l=>l.type==='expense').reduce((a,l)=>a+parseInt(String(l.amount)),0);const inc=ml.filter(l=>l.type==='income').reduce((a,l)=>a+parseInt(String(l.amount)),0);ui.elementById('ldg-exp').textContent='¥'+exp.toLocaleString();ui.elementById('ldg-inc').textContent='¥'+inc.toLocaleString();const bal=inc-exp;const bEl=ui.elementById('ldg-bal');bEl.textContent=(bal>0?'+':'')+yenSigned(bal);bEl.classList.toggle('minus',bal<0);}
+// 金額の書き方: 支出は墨で「−」、収入は青インクで「+」（見本の「お金の動き」と同じ。D45）
+const ledgerAmount=(type: string,amount: number): string=>`<span class="ldg-amt ${type==='expense'?'out':'in'}">${type==='expense'?'−':'+'}¥${amount.toLocaleString()}</span>`;
+const CHEVRON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 export function renderLedger(): void{
   const ml=monthLedger(ldgListY,ldgListM).sort((a,b)=>b.date.localeCompare(a.date));
   const el=ui.elementById('ldg-list');
-  if(!ml.length){el.innerHTML='<div class="card"><div class="empty">この月の記録なし</div></div>';return;}
+  if(!ml.length){el.innerHTML='<p class="empty">この月の記録はまだありません。上の「支出・収入を記録」から書きこめます</p>';return;}
 
-  // 日付ごとにグループ化
+  // 日付ごとにまとめる
   const groups: Record<string, StLedger[]>={};
   ml.forEach(l=>{
     if(!groups[l.date])groups[l.date]=[];
@@ -162,37 +166,20 @@ export function renderLedger(): void{
   const html=Object.keys(groups).sort((a,b)=>b.localeCompare(a)).map(date=>{
     const items=groups[date];
     const d=ds2d(date);
-    const dateStr=`${d.getMonth()+1}/${d.getDate()}(${DAYS[d.getDay()]})`;
     const dayExp=items.filter(l=>l.type==='expense').reduce((a,l)=>a+parseInt(String(l.amount)),0);
     const dayInc=items.filter(l=>l.type==='income').reduce((a,l)=>a+parseInt(String(l.amount)),0);
-    const dayNet=dayInc-dayExp;
+    const totalHtml=(dayExp>0||!dayInc?ledgerAmount('expense',dayExp):'')+(dayInc>0?ledgerAmount('income',dayInc):'');
 
-    // サマリー（件数）
-    const summary=`${items.length}件`;
-
-    // 合計表示
-    let totalHtml='';
-    if(dayExp>0&&dayInc>0){
-      totalHtml=`<span style="color:#A32D2D">-¥${dayExp.toLocaleString()}</span><span style="color:var(--color-text-secondary);margin:0 3px">/</span><span style="color:#3B6D11">+¥${dayInc.toLocaleString()}</span>`;
-    }else if(dayExp>0){
-      totalHtml=`<span style="color:#A32D2D">-¥${dayExp.toLocaleString()}</span>`;
-    }else{
-      totalHtml=`<span style="color:#3B6D11">+¥${dayInc.toLocaleString()}</span>`;
-    }
-
-    // 詳細アイテム
+    // 1件ずつ（開いたときに出る）
     const detailItems=items.map(l=>{
       const ri=state.st.ledger.indexOf(l);
-      return `<div class="ri">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="badge ${l.type==='expense'?'bexp':'binc'}">${ui.escapeHtml(l.cat)}</span>
-          <div>
-            <div style="font-size:14px">${ui.escapeHtml(l.name)}</div>
-            <div style="font-size:12px;color:var(--color-text-secondary)">${ui.escapeHtml(ledgerPayLabel(l))}${l.memo?' · '+ui.escapeHtml(l.memo):''}</div>
-          </div>
+      return `<div class="ri ldg-item">
+        <div class="ldg-item-body">
+          <div class="ldg-item-name"><small class="ldg-cat">${ui.escapeHtml(l.cat)}</small>${ui.escapeHtml(l.name)}</div>
+          <div class="ldg-item-sub">${ui.escapeHtml(ledgerPayLabel(l))}${l.memo?`<span class="ldg-memo">${ui.escapeHtml(l.memo)}</span>`:''}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:6px">
-          <span style="font-size:14px;font-weight:600;color:${l.type==='expense'?'#A32D2D':'#3B6D11'}">${l.type==='expense'?'-':'+'}¥${parseInt(String(l.amount)).toLocaleString()}</span>
+        ${ledgerAmount(l.type,parseInt(String(l.amount)))}
+        <div class="ldg-item-ops">
           <button class="btn sm edit" data-ledger-action="list-edit" data-index="${ri}">編集</button>
           <button class="btn sm del" data-ledger-action="list-delete" data-index="${ri}">削除</button>
         </div>
@@ -202,14 +189,10 @@ export function renderLedger(): void{
     const groupId=`ldg-group-${date}`;
     return `<div class="ldg-day-group">
       <div class="ldg-day-header" id="${groupId}-header" role="button" tabindex="0" aria-expanded="false" aria-controls="${groupId}" data-ledger-action="toggle-group" data-group-id="${groupId}">
-        <div class="ldg-day-header-left">
-          <span class="ldg-day-date">${dateStr}</span>
-          <span class="ldg-day-summary">${summary}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <div class="ldg-day-total">${totalHtml}</div>
-          <span class="ldg-day-arrow" id="${groupId}-arrow" aria-hidden="true">▼</span>
-        </div>
+        <span class="ldg-day-date">${d.getMonth()+1}/${d.getDate()}<small>(${DAYS[d.getDay()]})</small></span>
+        <span class="ldg-day-summary">${items.length}件</span>
+        <span class="ldg-day-total">${totalHtml}</span>
+        <span class="ldg-day-arrow" id="${groupId}-arrow" aria-hidden="true">${CHEVRON}</span>
       </div>
       <div class="ldg-day-detail" id="${groupId}" role="region" aria-labelledby="${groupId}-header">${detailItems}</div>
     </div>`;
@@ -228,32 +211,37 @@ export function toggleLdgGroup(id: string): void{
   header.setAttribute('aria-expanded',String(!isOpen));
 }
 export function delLedger(i: number): void{state.st.ledger.splice(i,1);save();renderLedger();renderLedgerMetrics();renderCal();refreshDayViews();renderHome();renderCardList();}
+// カテゴリ別のドーナツ。切れはしを墨のペンでふち取り、文房具の色とペンの斜線で塗る（ledger-ink.ts）
 export function renderCatChart_(ml: StLedger[]): void{
   const catMap: Record<string, number>={};ml.forEach(l=>{catMap[l.cat]=(catMap[l.cat]||0)+parseInt(String(l.amount));});
-  const catLabels=Object.keys(catMap),catData=Object.values(catMap),catColors=catLabels.map((c,i)=>CAT_COL[c]||DOTC[i%DOTC.length]);
+  const catLabels=Object.keys(catMap),catData=Object.values(catMap);
+  const c=ink.inks();
   if(catChart)catChart.destroy();
-  catChart=new Chart((ui.elementById('cat-chart') as HTMLCanvasElement).getContext('2d'),{type:'doughnut',data:{labels:catLabels,datasets:[{data:catData,backgroundColor:catColors,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:10,padding:8}}}}});
+  catChart=new Chart((ui.elementById('cat-chart') as HTMLCanvasElement).getContext('2d'),{type:'doughnut',data:{labels:catLabels,datasets:[{data:catData,backgroundColor:catLabels.map(cat=>ink.catFill(cat)),borderColor:c.sumi,borderWidth:1.5}]},options:{responsive:true,maintainAspectRatio:false,cutout:'52%',plugins:{legend:ink.inkLegend('right'),tooltip:ink.inkTooltip({label:(t: { label: string; parsed: number })=>`${t.label} ¥${t.parsed.toLocaleString()}`})}}});
+}
+// 日別・月別の支出の棒。いちばん多い日（月）だけ赤ペン
+function renderSpendBars_(labels: string[],values: number[],xMaxTicks?: number): void{
+  if(dayChart)dayChart.destroy();
+  dayChart=new Chart((ui.elementById('day-chart') as HTMLCanvasElement).getContext('2d'),{type:'bar',data:{labels,datasets:[{data:values,...ink.inkBars(values.length,ink.maxIndex(values))}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:ink.inkTooltip({label:(t: { parsed: { y: number } })=>`支出 ¥${t.parsed.y.toLocaleString()}`})},scales:ink.inkScales({xMaxTicks})}});
 }
 export function renderChartsMonth_(): void{
   ui.elementById('cat-chart-title').textContent='カテゴリ別支出';
-  ui.elementById('day-chart-title').textContent='日別支出推移';
+  ui.elementById('day-chart-title').textContent='日ごとの支出';
   const ml=monthLedger(ldgListY,ldgListM).filter(l=>l.type==='expense');
   renderCatChart_(ml);
   const dim=new Date(ldgListY,ldgListM+1,0).getDate(),dayMap: Record<number, number>={};
   for(let d=1;d<=dim;d++)dayMap[d]=0;
   ml.forEach(l=>{const d=ds2d(l.date).getDate();dayMap[d]=(dayMap[d]||0)+parseInt(String(l.amount));});
-  if(dayChart)dayChart.destroy();
-  dayChart=new Chart((ui.elementById('day-chart') as HTMLCanvasElement).getContext('2d'),{type:'bar',data:{labels:Object.keys(dayMap).map(d=>d+'日'),datasets:[{data:Object.values(dayMap),backgroundColor:'#185FA590',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:15}},y:{ticks:{callback:(v: number)=>'¥'+v.toLocaleString(),font:{size:10}}}}}});
+  renderSpendBars_(Object.keys(dayMap).map(d=>d+'日'),Object.values(dayMap),8);
 }
 export function renderChartsYear_(): void{
   ui.elementById('cat-chart-title').textContent='カテゴリ別支出（年間）';
-  ui.elementById('day-chart-title').textContent='月別支出推移';
+  ui.elementById('day-chart-title').textContent='月ごとの支出';
   const yl=state.st.ledger.filter(l=>l.type==='expense'&&ds2d(l.date).getFullYear()===ldgListY);
   renderCatChart_(yl);
   const monthMap: Record<number, number>={};for(let m=0;m<12;m++)monthMap[m]=0;
   yl.forEach(l=>{const m=ds2d(l.date).getMonth();monthMap[m]=(monthMap[m]||0)+parseInt(String(l.amount));});
-  if(dayChart)dayChart.destroy();
-  dayChart=new Chart((ui.elementById('day-chart') as HTMLCanvasElement).getContext('2d'),{type:'bar',data:{labels:Object.keys(monthMap).map(m=>(parseInt(m)+1)+'月'),datasets:[{data:Object.values(monthMap),backgroundColor:'#185FA590',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{callback:(v: number)=>'¥'+v.toLocaleString(),font:{size:10}}}}}});
+  renderSpendBars_(Object.keys(monthMap).map(m=>(parseInt(m)+1)+'月'),Object.values(monthMap));
 }
 export function renderCharts(): void{ldgGraphMode==='year'?renderChartsYear_():renderChartsMonth_();renderAnalysis(ldgListY,ldgListM,ldgGraphMode==='month');}
 
@@ -312,6 +300,11 @@ export function bindLedgerControls(): void {
   for (const id of ['ldg-date', 'ldg-repeat']) {
     ui.inputById(id).addEventListener('change', renderLdgRepeat);
   }
+  // 夜のノートに切り替わったら、グラフの色を描き直す（分析の React の部分は、自分で描き直す）
+  onThemeChange(() => {
+    if (ui.elementById('ldg-graph-sec').style.display === 'none') return;
+    if (ldgGraphMode === 'year') renderChartsYear_(); else renderChartsMonth_();
+  });
 }
 
 export const LEGACY_LEDGER_SCREEN = { openLedgerModal, openLdgEdit };
