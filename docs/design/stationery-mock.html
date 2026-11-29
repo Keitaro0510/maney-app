@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>maney 見本 — 文房具・ノート（stationery）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FFFFFF;
+    --grid: #D3E2EE;
+    --ink: #2045A8;
+    --ink-edge: #14307A;
+    --red: #E0283B;
+    --sumi: #2A2E36;
+    --sumi-soft: #6A707C;
+    --fusen: #FFE45C;
+    --tape: #8FD3C9;
+    --mat: #2E6B57;
+    --hand: "Klee One", "Hiragino Mincho ProN", serif;
+    --print: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
+    --cell: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--print);
+    color: var(--sumi);
+    /* 机の上のカッターマット */
+    background-color: var(--mat);
+    background-image:
+      linear-gradient(rgba(255,255,255,.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.10) 1px, transparent 1px);
+    background-size: 40px 40px;
+    padding: 40px 24px 64px;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--fusen); outline-offset: 3px; }
+
+  /* ===== 方眼紙 ===== */
+  .grid-paper {
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: var(--cell) var(--cell);
+    background-position: -1px -1px;
+  }
+
+  /* ===== トークンの表 ===== */
+  .sheet {
+    max-width: 840px;
+    margin: 0 auto 48px;
+    padding: 36px 40px 40px;
+    box-shadow: 0 2px 0 rgba(0,0,0,.12), 0 12px 30px rgba(0,0,0,.25);
+    position: relative;
+  }
+  .sheet::before { /* 綴じ穴の縁 */
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px;
+    background: radial-gradient(circle at 7px 50%, var(--mat) 3.5px, transparent 4px) 0 0 / 14px 36px repeat-y;
+  }
+  .sheet h1 {
+    font-family: var(--hand); font-weight: 600; font-size: 30px; line-height: 36px;
+    margin: 0 0 6px; color: var(--ink);
+  }
+  .sheet .lead { font-size: 14px; line-height: 22px; margin: 0 0 28px; max-width: 46em; color: var(--sumi); }
+  .tok-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px 40px; }
+  .tok h2 {
+    display: inline-block; font-size: 14px; font-weight: 700; margin: 0 0 14px;
+    padding: 3px 14px; background: color-mix(in srgb, var(--tape) 75%, transparent);
+    clip-path: polygon(0 8%, 4% 0, 7% 12%, 11% 2%, 100% 0, 97% 30%, 100% 55%, 96% 80%, 100% 100%, 0 100%, 3% 70%, 0 40%);
+  }
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 12px; }
+  .sw { display: flex; gap: 10px; align-items: center; font-size: 13px; line-height: 18px; }
+  .sw i { /* 丸シールの見本 */
+    flex: none; width: 34px; height: 34px; border-radius: 50%;
+    box-shadow: 0 1px 0 rgba(0,0,0,.18), inset 0 0 0 1px rgba(0,0,0,.08);
+  }
+  .sw b { display: block; font-weight: 700; }
+  .sw code { font-family: var(--print); color: var(--sumi-soft); font-size: 12px; }
+  .type-row { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .type-sample { display: grid; gap: 4px; }
+  .type-sample .s1 { font-family: var(--hand); font-weight: 600; font-size: 30px; color: var(--ink); white-space: nowrap; }
+  .type-sample .s2 { font-family: var(--print); font-weight: 700; font-size: 20px; white-space: nowrap; }
+  .type-sample small { font-size: 12.5px; line-height: 18px; color: var(--sumi); }
+  .type-sample small b { margin-right: 8px; }
+  .btn-demo { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .btn-demo figure { margin: 0; display: grid; gap: 10px; justify-items: start; }
+  .btn-demo figcaption { font-size: 12px; color: var(--sumi-soft); }
+  .aim p { font-family: var(--hand); font-size: 16px; line-height: 27px; margin: 0; }
+  .aim p + p { margin-top: 9px; }
+
+  /* ===== 押せるもの：厚みのあるラベルシール ===== */
+  .sticker {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: var(--print); font-weight: 700; font-size: 15px; line-height: 1;
+    height: 48px; padding: 0 16px; border-radius: 7px;
+    background: var(--paper); color: var(--ink);
+    border: 2px solid var(--ink);
+    box-shadow: 0 4px 0 var(--ink), 0 6px 10px rgba(20,48,122,.18);
+    transform: translateY(0);
+    transition: transform .05s ease-out, box-shadow .05s ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sticker::after { /* ラベルの内枠 */
+    content: ""; position: absolute; inset: 3px; border-radius: 4px;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent);
+    pointer-events: none;
+  }
+  .sticker.ink { background: var(--ink); color: #fff; border-color: var(--ink-edge); box-shadow: 0 4px 0 var(--ink-edge), 0 6px 10px rgba(20,48,122,.28); }
+  .sticker.ink::after { border-color: rgba(255,255,255,.5); }
+  .sticker:active, .sticker.is-pressed {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--ink), 0 1px 2px rgba(20,48,122,.2);
+  }
+  .sticker.ink:active, .sticker.ink.is-pressed { box-shadow: 0 0 0 var(--ink-edge), 0 1px 2px rgba(20,48,122,.3); }
+  .sticker.sumi { color: var(--sumi); border-color: var(--sumi); box-shadow: 0 4px 0 var(--sumi), 0 6px 10px rgba(0,0,0,.14); }
+  .sticker.sumi::after { border-color: rgba(42,46,54,.22); }
+  .sticker.sumi:active { box-shadow: 0 0 0 var(--sumi), 0 1px 2px rgba(0,0,0,.2); }
+
+  @media (prefers-reduced-motion: reduce) { .sticker { transition: none; } }
+
+  /* ===== 電話 ===== */
+  .phones { display: flex; justify-content: center; gap: 48px; flex-wrap: wrap; }
+  .phone-wrap { display: grid; gap: 12px; justify-items: center; }
+  .phone-wrap > p { margin: 0; color: rgba(255,255,255,.85); font-size: 13px; font-weight: 700; }
+  .phone {
+    width: 390px; height: 844px; position: relative; overflow: hidden;
+    border-radius: 46px;
+    box-shadow: 0 0 0 10px #3A3D45, 0 0 0 11px #555a64, 0 24px 50px rgba(0,0,0,.45);
+    display: flex; flex-direction: column;
+  }
+  .screen { flex: 1; overflow: hidden; padding: 46px 18px 0; }
+
+  /* ノートの上の行：タイトルと Date 欄 */
+  .notehead {
+    display: flex; align-items: flex-end; gap: 12px;
+    height: 54px; padding-bottom: 8px; margin-bottom: 14px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .notehead h1 { font-size: 26px; line-height: 1; font-weight: 900; margin: 0; letter-spacing: .04em; }
+  .date-field {
+    margin-left: auto; display: flex; align-items: flex-end; gap: 6px;
+    font-size: 11px; color: var(--sumi-soft); padding-bottom: 1px;
+  }
+  .date-field span {
+    font-family: var(--hand); font-weight: 600; font-size: 16px; color: var(--ink);
+    border-bottom: 1px dotted var(--sumi-soft); padding: 0 4px 1px; line-height: 1.1;
+  }
+  .gear {
+    width: 44px; height: 44px; padding: 0; border-radius: 50%;
+    align-self: center; margin-bottom: -2px;
+  }
+  .gear::after { border-radius: 50%; }
+
+  /* マスコットと吹き出し */
+  .mascot-row { display: flex; align-items: center; gap: 10px; height: 72px; margin-bottom: 6px; }
+  .mascot { width: 64px; height: 64px; flex: none; }
+  .bubble {
+    position: relative; flex: 1;
+    font-family: var(--hand); font-weight: 600; font-size: 15.5px; line-height: 22px;
+    background: var(--paper);
+    padding: 9px 14px;
+    border: 2px solid var(--sumi);
+    border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  }
+  .bubble::before {
+    content: ""; position: absolute; left: -11px; top: 50%; width: 12px; height: 12px;
+    background: var(--paper); border-left: 2px solid var(--sumi); border-bottom: 2px solid var(--sumi);
+    transform: translateY(-50%) rotate(45deg) skew(10deg, 10deg);
+  }
+
+  /* 使えるお金（いちばん思い切るところ） */
+  .money { margin: 0 0 16px; }
+  .money .label { font-size: 13px; font-weight: 700; margin: 0; line-height: 18px; }
+  .amount {
+    display: inline-block; margin: 2px 0 0;
+    font-family: var(--hand); font-weight: 600; color: var(--ink);
+    font-size: 60px; line-height: 64px; letter-spacing: .01em;
+    padding: 0 6px 2px 0;
+    border-bottom: 5px double var(--red); /* 簿記の締め切り線 */
+  }
+  .amount .yen { font-size: 36px; margin-right: 2px; }
+  .redpen {
+    font-family: var(--hand); font-weight: 600; color: var(--red);
+    font-size: 15px; line-height: 22px; margin: 12px 0 0;
+  }
+  .circled { position: relative; padding: 0 3px; margin: 0 2px; display: inline-block; }
+  .circled::before {
+    content: ""; position: absolute; inset: -5px -7px -4px -6px;
+    border: 2px solid var(--red);
+    border-radius: 52% 48% 55% 45% / 58% 50% 50% 42%;
+    transform: rotate(-4deg);
+  }
+  .redpen small { color: var(--sumi-soft); font-size: 12.5px; font-weight: 400; margin-left: 4px; }
+  .leader {
+    display: flex; align-items: baseline; gap: 6px; margin-top: 12px;
+    font-size: 13px; line-height: 22px;
+  }
+  .leader .dots { flex: 1; border-bottom: 2px dotted var(--sumi-soft); transform: translateY(-4px); }
+  .leader b { font-family: var(--hand); font-weight: 600; font-size: 20px; color: var(--sumi); }
+
+  /* タスクの見出し（押せる） */
+  .wide { width: 100%; justify-content: flex-start; padding: 0 14px; height: 50px; gap: 10px; }
+  .wide .chev { margin-left: auto; width: 16px; height: 16px; }
+  .wide .k { font-size: 14px; }
+  .wide .n { font-family: var(--hand); font-weight: 600; font-size: 17px; color: var(--sumi); }
+  .wide .n.late { color: var(--red); }
+  .wide .sep { width: 1.5px; height: 18px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+
+  .actions { display: grid; grid-template-columns: 1.55fr 1fr .72fr; gap: 10px; margin: 18px 0 22px; }
+  .actions .sticker { padding: 0 8px; height: 52px; }
+  .actions .ink { font-size: 16px; }
+  .plus { font-size: 20px; font-weight: 900; margin-right: 1px; }
+
+  /* 付箋：今日のお知らせ（押せない） */
+  .fusen {
+    position: relative; background: var(--fusen);
+    padding: 16px 16px 14px; margin: 0 4px 22px 2px;
+    transform: rotate(-.8deg);
+    box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 8px 10px -8px rgba(0,0,0,.35);
+  }
+  .fusen::after { /* 下のめくれ */
+    content: ""; position: absolute; right: 0; bottom: 0; width: 26px; height: 18px;
+    background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,.08) 50%);
+  }
+  .tape {
+    position: absolute; top: -10px; left: 50%; width: 82px; height: 22px; margin-left: -41px;
+    background: color-mix(in srgb, var(--tape) 72%, transparent);
+    transform: rotate(3deg);
+    clip-path: polygon(0 10%, 3% 0, 6% 14%, 9% 0, 100% 0, 97% 25%, 100% 50%, 96% 75%, 100% 100%, 0 100%, 4% 80%, 0 55%, 3% 30%);
+  }
+  .fusen h3 { font-size: 12.5px; font-weight: 700; margin: 0 0 6px; }
+  .fusen p { margin: 0; font-family: var(--hand); font-weight: 600; font-size: 19px; line-height: 26px; }
+  .fusen p .t { font-size: 15px; margin-right: 6px; }
+  .fusen p .bud { font-size: 15px; margin-left: 8px; }
+
+  /* これからのお金の動き：方眼に書いたリスト */
+  .ledger h3 { font-size: 13px; font-weight: 700; margin: 0 0 6px; line-height: 18px; }
+  .ledger h3 small { font-weight: 500; color: var(--sumi-soft); }
+  .ledger ul { list-style: none; margin: 0; padding: 0; }
+  .ledger li {
+    display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 6px;
+    height: 36px; border-bottom: 1.5px dashed color-mix(in srgb, var(--sumi) 30%, transparent);
+  }
+  .ledger .d { font-family: var(--hand); font-size: 14px; color: var(--sumi-soft); }
+  .dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+  .dot.in { background: var(--tape); }
+  .dot.pay { background: var(--fusen); box-shadow: 0 1px 0 rgba(0,0,0,.2), inset 0 0 0 1px rgba(0,0,0,.08); }
+  .ledger .what { font-family: var(--hand); font-weight: 600; font-size: 16px; }
+  .ledger .what small { font-family: var(--print); font-weight: 500; font-size: 11px; color: var(--sumi-soft); margin-right: 5px; }
+  .ledger .amt { font-family: var(--hand); font-weight: 600; font-size: 18px; color: var(--ink); }
+
+  /* 下のナビ：インデックスシール */
+  .tabs {
+    flex: none; height: 84px; position: relative; z-index: 2;
+    background: var(--paper);
+    border-top: 2px solid var(--sumi);
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 8px 22px;
+  }
+  .tab {
+    display: grid; justify-items: center; align-content: center; gap: 3px;
+    font-size: 10.5px; font-weight: 700; color: var(--sumi);
+    margin-top: 6px; height: 52px; border-radius: 9px;
+  }
+  .tab svg { width: 22px; height: 22px; }
+  .tab:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .tab.on {
+    margin-top: -14px; height: 64px; padding-bottom: 4px;
+    background: var(--ink); color: #fff;
+    border: 2px solid var(--ink-edge); border-bottom: 0;
+    border-radius: 9px 9px 0 0;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.18);
+  }
+
+  /* ===== タスクの画面 ===== */
+  .write-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
+  .write {
+    flex: 1; height: 48px; padding: 0 4px;
+    font-family: var(--hand); font-weight: 600; font-size: 18px; color: var(--sumi);
+    background: transparent; border: 0; border-bottom: 2px solid var(--sumi); border-radius: 0;
+  }
+  .write::placeholder { color: color-mix(in srgb, var(--sumi) 42%, transparent); }
+  .write-row .ink { width: 76px; flex: none; margin-bottom: 4px; }
+  .due { display: flex; align-items: center; gap: 8px; margin-bottom: 22px; }
+  .due > span { font-size: 12.5px; font-weight: 700; margin-right: 2px; }
+  .due .sticker { height: 40px; padding: 0 13px; font-size: 14px; border-radius: 6px; }
+  .due .sticker[aria-pressed="true"] { /* 選んだもの＝押しこまれて、インクが付いた */
+    background: var(--ink); color: #fff; border-color: var(--ink-edge);
+    transform: translateY(4px); box-shadow: 0 0 0 var(--ink-edge);
+  }
+  .due .sticker[aria-pressed="true"]::after { border-color: rgba(255,255,255,.5); }
+
+  .group { margin-bottom: 14px; }
+  .group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+  .mt {
+    display: inline-block; font-size: 13px; font-weight: 700; color: var(--sumi);
+    padding: 4px 16px 4px 12px; margin-left: -18px;
+    background: color-mix(in srgb, var(--tape) 72%, transparent);
+    clip-path: polygon(0 0, 100% 0, 97% 22%, 100% 45%, 96% 70%, 100% 100%, 0 100%);
+  }
+  .mt.late {
+    color: #fff;
+    background: repeating-linear-gradient(-45deg, var(--red) 0 7px, color-mix(in srgb, var(--red) 82%, #fff) 7px 14px);
+  }
+  .count { font-family: var(--hand); font-weight: 600; font-size: 15px; color: var(--sumi-soft); }
+  .row {
+    display: flex; align-items: center; gap: 12px; min-height: 54px;
+    border-bottom: 1.5px dashed color-mix(in srgb, var(--sumi) 30%, transparent);
+  }
+  .box {
+    flex: none; width: 26px; height: 26px; border-radius: 5px; position: relative;
+    background: var(--paper); border: 2px solid var(--sumi);
+    box-shadow: 0 3px 0 var(--sumi);
+    transition: transform .05s, box-shadow .05s;
+  }
+  .box:active { transform: translateY(3px); box-shadow: 0 0 0 var(--sumi); }
+  .box.done { transform: translateY(3px); box-shadow: 0 0 0 var(--sumi); }
+  .box.done svg { position: absolute; left: -2px; top: -12px; width: 34px; height: 34px; }
+  .row-main { flex: 1; min-width: 0; padding: 7px 0; text-align: left; display: flex; align-items: center; gap: 8px; }
+  .row-main > div { flex: 1; }
+  .row-main .title { font-family: var(--hand); font-weight: 600; font-size: 18px; line-height: 24px; display: block; }
+  .row-main .meta { font-size: 12px; line-height: 17px; color: var(--sumi-soft); display: block; }
+  .row-main .meta.late { color: var(--red); font-family: var(--hand); font-weight: 600; font-size: 13.5px; }
+  .row-main .chev { width: 16px; height: 16px; flex: none; color: var(--sumi-soft); }
+  .row.is-done .title { text-decoration: line-through; text-decoration-color: var(--sumi-soft); color: var(--sumi-soft); }
+  .meta .from { display: inline-block; margin-left: 6px; }
+  .meta .from i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--tape); margin-right: 3px; vertical-align: -1px; }
+
+  /* ===== トークンの表：グラフの描き方 ===== */
+  .tok-graph { grid-column: 1 / -1; }
+  .graph-demo { display: grid; grid-template-columns: 324px 1fr; gap: 28px; align-items: start; }
+  .graph-demo .mini { width: 324px; height: 162px; position: relative; box-shadow: 0 0 0 1px var(--grid); }
+  .graph-demo .mini svg { position: absolute; inset: 0; }
+  .graph-demo ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+  .graph-demo li { font-size: 13px; line-height: 20px; padding-left: 18px; position: relative; }
+  .graph-demo li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 8px; height: 2px; background: var(--ink); }
+  .graph-demo li b { font-weight: 700; }
+
+  /* ===== くわしく見る ===== */
+  .back svg { width: 20px; height: 20px; }
+  .notehead .back { margin-right: -2px; }
+  .notehead .back + h1 { white-space: nowrap; letter-spacing: 0; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; }
+  .chart-head .mt { margin: 0 0 0 -18px; }
+  .chart .chart-head { height: 29px; }
+  .cash .chart-head { height: 36px; }
+  .trend { display: block; margin-left: -19px; width: 390px; height: 306px; overflow: visible; }
+  .trend text { font-family: var(--hand); font-weight: 600; }
+  .trend .ylab { font-size: 11.5px; fill: var(--sumi-soft); }
+  .trend .xlab { font-size: 12px; fill: var(--sumi); }
+  .trend .note { font-size: 11.5px; fill: var(--sumi-soft); }
+  .trend .low { font-size: 13px; fill: var(--red); }
+
+  /* 金銭出納帳：行の上の線を方眼の線に重ねる */
+  .cash ul { list-style: none; margin: 0; padding: 0; }
+  .cash li {
+    display: grid; grid-template-columns: 40px 1fr 72px 68px; gap: 6px; align-items: center;
+    height: 36px;
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--sumi) 38%, transparent) 0 4px, transparent 4px 7px) top left / 100% 1px no-repeat;
+  }
+  .cash li.cols {
+    height: 36px; align-items: end; padding-bottom: 5px;
+    font-size: 11px; font-weight: 700; color: var(--sumi-soft);
+    background: linear-gradient(var(--sumi), var(--sumi)) bottom left / 100% 2px no-repeat;
+  }
+  .cash li.cols + li { background: none; }
+  .cash .cols span:nth-child(n+3) { text-align: right; }
+  .cash .d { font-family: var(--hand); font-weight: 600; font-size: 14px; color: var(--sumi-soft); }
+  .cash .d.same { padding-left: 10px; }
+  .cash .what { font-family: var(--hand); font-weight: 600; font-size: 15.5px; white-space: nowrap; overflow: hidden; }
+  .cash .what small { font-family: var(--print); font-weight: 500; font-size: 10.5px; color: var(--sumi-soft); margin-right: 5px; }
+  .cash .amt, .cash .bal { font-family: var(--hand); font-weight: 600; text-align: right; white-space: nowrap; }
+  .cash .amt { font-size: 16px; }
+  .cash .amt.in { color: var(--ink); }
+  .cash .amt.out { color: var(--sumi); }
+  .cash .bal { font-size: 14px; color: var(--sumi-soft); }
+  .cash .bal.strong { color: var(--sumi); font-size: 15px; }
+  .cash .bal.lowest { color: var(--red); }
+  .cash .bal.lowest .circled { margin-right: 4px; }
+  .cash li.month { background: none; }
+  .cash li.month .mt { grid-column: 1 / 3; justify-self: start; }
+  .cash.cont { padding-top: 11px; } /* 上の余白と重ならないよう padding で方眼に合わせる */
+
+  @media (max-width: 900px) {
+    .graph-demo { grid-template-columns: 1fr; }
+    .tok-grid { grid-template-columns: 1fr; }
+    .swatches { grid-template-columns: repeat(2, 1fr); }
+    body { padding: 20px 10px; }
+    .sheet { padding: 28px 22px 28px 30px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== トークンの表 ===== -->
+<section class="sheet grid-paper" aria-labelledby="t-title">
+  <h1 id="t-title">文房具とノートの方向</h1>
+  <p class="lead">方眼のノートにペンで書きこみ、付箋とマステで整理する。押せるものだけが、厚みのあるラベルシールとして紙から浮いている。</p>
+
+  <div class="tok-grid">
+    <div class="tok">
+      <h2>色</h2>
+      <div class="swatches">
+        <div class="sw"><i class="grid-paper" style="background-size:8px 8px"></i><span><b>方眼紙</b><code>#FFFFFF／罫線 #D3E2EE</code></span></div>
+        <div class="sw"><i style="background:#2045A8"></i><span><b>青インク</b><code>#2045A8</code></span></div>
+        <div class="sw"><i style="background:#E0283B"></i><span><b>赤ペン</b><code>#E0283B</code></span></div>
+        <div class="sw"><i style="background:#2A2E36"></i><span><b>墨</b><code>#2A2E36</code></span></div>
+        <div class="sw"><i style="background:#FFE45C"></i><span><b>付箋</b><code>#FFE45C</code></span></div>
+        <div class="sw"><i style="background:#8FD3C9"></i><span><b>マステ</b><code>#8FD3C9</code></span></div>
+      </div>
+    </div>
+
+    <div class="tok">
+      <h2>書体</h2>
+      <div class="type-row">
+        <div class="type-sample"><span class="s1">¥142,511</span><small><b>Klee One</b>　ノートに手で書いた字。金額・吹き出し・タスクの名前</small></div>
+        <div class="type-sample"><span class="s2">支出を記録</span><small><b>Zen Kaku Gothic New</b>　印刷したラベルの字。見出し・ボタン・ナビ</small></div>
+      </div>
+    </div>
+
+    <div class="tok">
+      <h2>ボタンの形</h2>
+      <div class="btn-demo">
+        <figure><button class="sticker ink" type="button"><span class="plus">＋</span>支出を記録</button><figcaption>ふつう（ラベルシールの厚み 4px）</figcaption></figure>
+        <figure><button class="sticker ink is-pressed" type="button"><span class="plus">＋</span>支出を記録</button><figcaption>押した時（紙に貼りつく）</figcaption></figure>
+        <figure><button class="sticker" type="button">予定を追加</button><figcaption>白いシール</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="tok aim">
+      <h2>この方向のねらい</h2>
+      <p>押せるものは、厚みのあるラベルシールだけ。押せない情報は紙に直接書くか付箋に書き、平らに置くので、どこを押せばいいかが形で分かる。</p>
+      <p>いちばん大事な「使えるお金」は青インクで大きく書き、簿記の締めの赤い二重線を引く。手で書いたノートの温かさで、AI が作った感じから離す。</p>
+    </div>
+
+    <div class="tok tok-graph">
+      <h2>グラフの描き方</h2>
+      <div class="graph-demo">
+        <div class="mini grid-paper" aria-hidden="true">
+          <svg viewBox="0 0 324 162" width="324" height="162" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <g stroke="#B4CCE0" stroke-width="1"><path d="M35 35.5H323M35 71.5H323M35 107.5H323"/></g>
+            <path d="M35.5 17V116M35.5 131V143" stroke="#2A2E36" stroke-width="1.5"/>
+            <path d="M35 143.5H323" stroke="#E0283B" stroke-width="2"/>
+            <path d="M27 123.5 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" stroke="#FFFFFF" stroke-width="8"/>
+            <path d="M27 120 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" stroke="#2A2E36" stroke-width="1.2"/>
+            <path d="M27 127 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" stroke="#2A2E36" stroke-width="1.2"/>
+            <path d="M35 71.5H71V35.5H107V89.5H179V104.5H188V62.5H269V44.5H323" stroke="#2045A8" stroke-width="3.6" opacity=".16"/>
+            <path d="M35 71.5H71V35.5H107V89.5H179V104.5H188V62.5H269V44.5H323" stroke="#2045A8" stroke-width="2.4"/>
+            <g fill="#2045A8"><circle cx="71" cy="35.5" r="3"/><circle cx="107" cy="89.5" r="3"/><circle cx="179" cy="104.5" r="3"/><circle cx="188" cy="62.5" r="3"/><circle cx="269" cy="44.5" r="3"/></g>
+            <circle cx="35" cy="71.5" r="3.4" fill="#FFFFFF" stroke="#2045A8" stroke-width="2"/>
+            <ellipse cx="180" cy="104.5" rx="11" ry="8" transform="rotate(-8 180 104.5)" stroke="#E0283B" stroke-width="2"/>
+            <text x="30" y="147.5" text-anchor="end" fill="#E0283B" stroke="none" style="font-family:var(--hand);font-weight:600;font-size:11.5px">¥0</text>
+          </svg>
+        </div>
+        <ul>
+          <li><b>方眼のマス目が目盛り</b>。よこ 1 マス＝5 日、たて 1 マス＝1 万円。数字を書く線（2 マスごと）だけ少し濃くする</li>
+          <li><b>青インクで、定規で引いた階段の線</b>。残高はお金が動いた日にだけ変わるので、斜めにつながない。点はお金が動いた日、白い点は今日</li>
+          <li><b>¥0 は赤ペンの線</b>。¥0 から 12 万までは、学校のグラフと同じ波線で省く</li>
+          <li><b>いちばん低い日は赤ペンで丸</b>をつけ、日付と金額を書き添える。押せる場所はグラフの中に作らない（紙に書いたものだから）</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 2 つの画面 ===== -->
+<div class="phones">
+
+  <!-- (1) ホーム -->
+  <div class="phone-wrap">
+    <p>ホーム</p>
+    <div class="phone grid-paper">
+      <main class="screen">
+        <header class="notehead">
+          <h1>ホーム</h1>
+          <div class="date-field">Date<span>11/24（火）</span></div>
+          <button class="sticker gear" type="button" aria-label="設定">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </header>
+
+        <div class="mascot-row">
+          <button class="mascot" type="button" aria-label="マスコットの動きを選ぶ">
+            <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#2A2E36" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="30" cy="13" r="8.5"/>
+              <path d="M30 21.5 L30.6 42"/>
+              <path d="M30.2 27 L19 37"/>
+              <path d="M30.2 27 L42 18.5"/>
+              <path d="M30.6 42 L21.5 58"/>
+              <path d="M30.6 42 L39.5 58"/>
+              <path d="M16 60.5 h30" stroke="#D3E2EE" stroke-width="2"/>
+            </svg>
+          </button>
+          <p class="bubble">今日は19時から「飲み会」だよ</p>
+        </div>
+
+        <section class="money" aria-label="使えるお金">
+          <p class="label">使えるお金</p>
+          <p class="amount"><span class="yen">¥</span>142,511</p>
+          <p class="redpen">いちばん低くなるのは <span class="circled">1/10</span>（59日後）<small>90日先まで</small></p>
+          <div class="leader"><span>口座の残高（推定）</span><span class="dots"></span><b>¥185,700</b></div>
+        </section>
+
+        <button class="sticker wide" type="button">
+          <span class="k">タスク</span><span class="sep"></span>
+          <span class="n">今日 1件</span>
+          <span class="n late">期限切れ 1件</span>
+          <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </button>
+
+        <div class="actions">
+          <button class="sticker ink" type="button"><span class="plus">＋</span>支出を記録</button>
+          <button class="sticker" type="button">予定を追加</button>
+          <button class="sticker sumi" type="button">ATM</button>
+        </div>
+
+        <aside class="fusen">
+          <span class="tape" aria-hidden="true"></span>
+          <h3>今日のお知らせ</h3>
+          <p><span class="t">19:00〜</span>飲み会<span class="bud">予算 ¥4,000</span></p>
+        </aside>
+
+        <section class="ledger">
+          <h3>これからのお金の動き <small>（2週間）</small></h3>
+          <ul>
+            <li><span class="d">11/25(水)</span><span class="what"><small>入金</small>仕送り</span><span class="amt">+¥30,000</span></li>
+            <li><span class="d">11/25(水)</span><span class="what"><small>給料</small>カフェの給料</span><span class="amt">+¥6,900</span></li>
+          </ul>
+        </section>
+      </main>
+
+      <nav class="tabs" aria-label="画面の切り替え">
+        <button class="tab on" type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>ホーム</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>家計簿</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>シフト</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6"/></svg>タスク</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- (2) タスク -->
+  <div class="phone-wrap">
+    <p>タスク</p>
+    <div class="phone grid-paper">
+      <main class="screen">
+        <header class="notehead">
+          <h1>タスク</h1>
+          <div class="date-field">Date<span>11/24（火）</span></div>
+          <button class="sticker gear" type="button" aria-label="設定">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </header>
+
+        <div class="write-row">
+          <input class="write" type="text" placeholder="やることを書く" aria-label="やること">
+          <button class="sticker ink" type="button">追加</button>
+        </div>
+        <div class="due" role="group" aria-label="期限">
+          <span>期限</span>
+          <button class="sticker" type="button" aria-pressed="true">なし</button>
+          <button class="sticker" type="button" aria-pressed="false">今日</button>
+          <button class="sticker" type="button" aria-pressed="false">明日</button>
+          <button class="sticker" type="button" aria-pressed="false">日付…</button>
+        </div>
+
+        <section class="group">
+          <div class="group-head"><span class="mt late">期限切れ</span><span class="count">1件</span></div>
+          <div class="row">
+            <button class="box" type="button" aria-label="レポートを出すを完了にする"></button>
+            <button class="row-main" type="button"><div><span class="title">レポートを出す</span><span class="meta late">11/10（火）まで・2日すぎています</span></div><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+          </div>
+          <div class="row is-done">
+            <button class="box done" type="button" aria-label="本を返すを未完了に戻す"><svg viewBox="0 0 34 34" fill="none" stroke="#E0283B" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19 L13 27 L30 4"/></svg></button>
+            <button class="row-main" type="button"><div><span class="title">本を返す</span><span class="meta">11/11（水）まで</span></div><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><span class="mt">今日</span><span class="count">1件</span></div>
+          <div class="row">
+            <button class="box" type="button" aria-label="家賃の振込を完了にする"></button>
+            <button class="row-main" type="button"><div><span class="title">家賃の振込</span><span class="meta">今日まで<span class="from"><i></i>口座から</span></span></div><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><span class="mt">2週間以内</span><span class="count">1件</span></div>
+          <div class="row">
+            <button class="box" type="button" aria-label="シフトの希望を出すを完了にする"></button>
+            <button class="row-main" type="button"><div><span class="title">シフトの希望を出す</span><span class="meta">11/20（金）まで</span></div><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><span class="mt">期限なし</span><span class="count">1件</span></div>
+          <div class="row">
+            <button class="box" type="button" aria-label="部屋の片付けを完了にする"></button>
+            <button class="row-main" type="button"><div><span class="title">部屋の片付け</span></div><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="tabs" aria-label="画面の切り替え">
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>ホーム</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>家計簿</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>シフト</button>
+        <button class="tab on" type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6"/></svg>タスク</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- (3) くわしく見る -->
+  <div class="phone-wrap">
+    <p>くわしく見る（ホームから開く）</p>
+    <div class="phone grid-paper">
+      <main class="screen">
+        <header class="notehead">
+          <button class="sticker gear back" type="button" aria-label="ホームに戻る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <h1>くわしく見る</h1>
+          <div class="date-field">Date<span>11/24（火）</span></div>
+        </header>
+
+        <section class="chart" aria-labelledby="c-title">
+          <div class="chart-head"><h2 class="mt" id="c-title">残高の推移（今後90日）</h2></div>
+          <svg class="trend" viewBox="0 0 390 306" width="390" height="306" role="img" fill="none" stroke-linecap="round" stroke-linejoin="round"
+               aria-label="口座の残高の推移。今日11月24日は18万5700円。12月25日に22万8691円まで上がり、1月10日に14万2511円でいちばん低くなる。2月21日は16万4311円。">
+            <!-- 数字を書く線（2マスごと）を少し濃く -->
+            <g stroke="#B4CCE0" stroke-width="1">
+              <path d="M54.5 18.5H378.5M54.5 54.5H378.5M54.5 90.5H378.5M54.5 126.5H378.5M54.5 162.5H378.5M54.5 198.5H378.5M54.5 234.5H378.5"/>
+            </g>
+            <!-- たての軸と ¥0 の線 -->
+            <path d="M54.5 18.5V246M54.5 259V270.5" stroke="#2A2E36" stroke-width="1.5"/>
+            <path d="M54.5 270.5H378.5" stroke="#E0283B" stroke-width="2"/>
+            <path d="M54.5 270.5v6M79.7 270.5v6M191.3 270.5v6M302.9 270.5v6M378.5 270.5v6" stroke="#2A2E36" stroke-width="1.5"/>
+            <!-- ¥0〜12万を波線で省く -->
+            <path d="M45 252.5 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" stroke="#FFFFFF" stroke-width="8"/>
+            <path d="M45 249 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" stroke="#2A2E36" stroke-width="1.2"/>
+            <path d="M45 256 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0" stroke="#2A2E36" stroke-width="1.2"/>
+
+            <!-- 残高：青インクの階段の線（よこ 1マス＝5日、たて 1マス＝1万円） -->
+            <path d="M54.5 116.24H58.1V49.82H65.3V146.98H112.1V151.84H115.7V115.84H166.1V38.86H173.3V128.86H223.7V193.98H227.3V157.98H277.7V86.34H284.9V176.34H335.3V190.74H338.9V154.74H378.5" stroke="#2045A8" stroke-width="3.8" opacity=".16"/>
+            <path d="M54.5 116.24H58.1V49.82H65.3V146.98H112.1V151.84H115.7V115.84H166.1V38.86H173.3V128.86H223.7V193.98H227.3V157.98H277.7V86.34H284.9V176.34H335.3V190.74H338.9V154.74H378.5" stroke="#2045A8" stroke-width="2.4"/>
+            <g fill="#2045A8">
+              <circle cx="58.1" cy="49.82" r="3"/><circle cx="65.3" cy="146.98" r="3"/>
+              <circle cx="112.1" cy="151.84" r="3"/><circle cx="115.7" cy="115.84" r="3"/>
+              <circle cx="166.1" cy="38.86" r="3"/><circle cx="173.3" cy="128.86" r="3"/>
+              <circle cx="223.7" cy="193.98" r="3"/><circle cx="227.3" cy="157.98" r="3"/>
+              <circle cx="277.7" cy="86.34" r="3"/><circle cx="284.9" cy="176.34" r="3"/>
+              <circle cx="335.3" cy="190.74" r="3"/><circle cx="338.9" cy="154.74" r="3"/>
+            </g>
+            <circle cx="54.5" cy="116.24" r="3.6" fill="#FFFFFF" stroke="#2045A8" stroke-width="2"/>
+
+            <!-- いちばん低い日に赤ペンで丸 -->
+            <ellipse cx="224.5" cy="194" rx="10.5" ry="8.5" transform="rotate(-10 224.5 194)" stroke="#E0283B" stroke-width="2"/>
+            <text class="low" x="210" y="203" text-anchor="end">1/10 いちばん低い</text>
+            <text class="low" x="210" y="220" text-anchor="end">¥142,511</text>
+
+            <!-- 目盛りの字 -->
+            <text class="note" x="378.5" y="11" text-anchor="end">よこ1マス 5日　たて1マス 1万円</text>
+            <g class="ylab" text-anchor="end">
+              <text x="49" y="22.5">24万</text><text x="49" y="58.5">22万</text><text x="49" y="94.5">20万</text>
+              <text x="49" y="130.5">18万</text><text x="49" y="166.5">16万</text><text x="49" y="202.5">14万</text>
+              <text x="49" y="238.5">12万</text>
+            </g>
+            <text class="ylab" x="49" y="274.5" text-anchor="end" style="fill:#E0283B">¥0</text>
+            <g class="xlab" text-anchor="middle">
+              <text x="54.5" y="292">今日</text><text x="79.7" y="292" dx="6">12/1</text><text x="191.3" y="292">1/1</text><text x="302.9" y="292">2/1</text>
+            </g>
+            <text class="xlab" x="378.5" y="292" text-anchor="end">2/21</text>
+          </svg>
+        </section>
+
+        <section class="cash" aria-labelledby="l-title">
+          <div class="chart-head"><h2 class="mt" id="l-title">これから90日のお金の動き</h2><span class="count">16件</span></div>
+          <ul>
+            <li class="cols"><span>日付</span><span>内容</span><span>金額</span><span>残高</span></li>
+            <li><span class="d">11/24</span><span class="what">口座の残高（推定）</span><span></span><span class="bal strong">185,700</span></li>
+            <li class="month"><span class="mt">11月</span></li>
+            <li><span class="d">11/25</span><span class="what"><small>入金</small>仕送り</span><span class="amt in">+30,000</span><span class="bal">215,700</span></li>
+            <li><span class="d same">〃</span><span class="what"><small>給料</small>カフェの給料</span><span class="amt in">+6,900</span><span class="bal">222,600</span></li>
+            <li><span class="d">11/27</span><span class="what"><small>引き落とし</small>家賃</span><span class="amt out">−50,000</span><span class="bal">172,600</span></li>
+            <li><span class="d same">〃</span><span class="what"><small>カード</small>Aカード</span><span class="amt out">−3,980</span><span class="bal">168,620</span></li>
+            <li class="month"><span class="mt">12月</span></li>
+          </ul>
+        </section>
+      </main>
+
+      <nav class="tabs" aria-label="画面の切り替え">
+        <button class="tab on" type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>ホーム</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>家計簿</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>シフト</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6"/></svg>タスク</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- (3') くわしく見る：下へ送ったところ -->
+  <div class="phone-wrap">
+    <p>くわしく見る（下へ送ったところ）</p>
+    <div class="phone grid-paper">
+      <main class="screen">
+        <header class="notehead">
+          <button class="sticker gear back" type="button" aria-label="ホームに戻る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <h1>くわしく見る</h1>
+          <div class="date-field">Date<span>11/24（火）</span></div>
+        </header>
+
+        <section class="cash cont" aria-label="これから90日のお金の動き（続き）">
+          <ul>
+            <li class="cols"><span>日付</span><span>内容</span><span>金額</span><span>残高</span></li>
+            <li class="month"><span class="mt">12月</span></li>
+            <li><span class="d">12/10</span><span class="what"><small>カード</small>Bカード</span><span class="amt out">−2,700</span><span class="bal">165,920</span></li>
+            <li><span class="d">12/11</span><span class="what"><small>入金</small>奨学金</span><span class="amt in">+20,000</span><span class="bal">185,920</span></li>
+            <li><span class="d">12/25</span><span class="what"><small>入金</small>仕送り</span><span class="amt in">+30,000</span><span class="bal">215,920</span></li>
+            <li><span class="d same">〃</span><span class="what"><small>給料</small>カフェの給料</span><span class="amt in">+12,771</span><span class="bal">228,691</span></li>
+            <li><span class="d">12/27</span><span class="what"><small>引き落とし</small>家賃</span><span class="amt out">−50,000</span><span class="bal">178,691</span></li>
+            <li class="month"><span class="mt">1月</span></li>
+            <li><span class="d">1/10</span><span class="what"><small>カード</small>Aカード</span><span class="amt out">−36,180</span><span class="bal lowest"><span class="circled">142,511</span></span></li>
+            <li><span class="d">1/11</span><span class="what"><small>入金</small>奨学金</span><span class="amt in">+20,000</span><span class="bal">162,511</span></li>
+            <li><span class="d">1/25</span><span class="what"><small>入金</small>仕送り</span><span class="amt in">+30,000</span><span class="bal">192,511</span></li>
+            <li><span class="d same">〃</span><span class="what"><small>給料</small>カフェの給料</span><span class="amt in">+9,800</span><span class="bal">202,311</span></li>
+            <li><span class="d">1/27</span><span class="what"><small>引き落とし</small>家賃</span><span class="amt out">−50,000</span><span class="bal">152,311</span></li>
+            <li class="month"><span class="mt">2月</span></li>
+            <li><span class="d">2/10</span><span class="what"><small>カード</small>Bカード</span><span class="amt out">−8,000</span><span class="bal">144,311</span></li>
+            <li><span class="d">2/11</span><span class="what"><small>入金</small>奨学金</span><span class="amt in">+20,000</span><span class="bal">164,311</span></li>
+            <li><span class="d">2/21</span><span class="what">ここまで変わらず</span><span></span><span class="bal strong">164,311</span></li>
+          </ul>
+        </section>
+      </main>
+
+      <nav class="tabs" aria-label="画面の切り替え">
+        <button class="tab on" type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>ホーム</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>家計簿</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>シフト</button>
+        <button class="tab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6"/></svg>タスク</button>
+      </nav>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
