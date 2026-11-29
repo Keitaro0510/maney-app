@@ -9,61 +9,71 @@
 </div>
 <!-- 日にち（D40）。新しい予定は、シフトと同じく日付を複数選ぶ（選んだ日ごとに1日の予定ができる）。編集のときだけ、1日の予定は日付、前からある連続の予定は開始日・終了日を出す -->
 <div id="date-multi-wrap" class="fg" style="display: block;">
-<label>日付を選択（複数OK）</label>
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-<span id="plan-cal-lbl" style="font-size: 13px; color: var(--color-text-secondary); font-weight: 500;">2026年11月</span>
-<div style="display: flex; gap: 6px;">
-<button type="button" class="btn sm" data-plan-action="cal-prev" aria-label="前の月">←</button>
-<button type="button" class="btn sm" data-plan-action="cal-next" aria-label="次の月">→</button>
+<label id="plan-cal-label">日付（いくつでも選べます）</label>
+<div class="plan-cal-nav">
+<span id="plan-cal-lbl" class="plan-cal-lbl">2026年11月</span>
+<div class="plan-cal-arrows">
+<button type="button" class="btn sm" data-plan-action="cal-prev" aria-label="前の月">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 6l-6 6 6 6">
+</path>
+</svg>
+</button>
+<button type="button" class="btn sm" data-plan-action="cal-next" aria-label="次の月">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 6l6 6-6 6">
+</path>
+</svg>
+</button>
 </div>
 </div>
-<div id="plan-cal-dow" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 4px;">
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">日</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">月</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">火</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">水</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">木</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">金</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">土</div>
+<div id="plan-cal-dow" class="plan-cal-grid plan-cal-dow" aria-hidden="true">
+<div>日</div>
+<div>月</div>
+<div>火</div>
+<div>水</div>
+<div>木</div>
+<div>金</div>
+<div>土</div>
 </div>
-<div id="plan-cal-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;">
-<button type="button" class="chk-day" aria-label="11月1日" aria-pressed="false" data-plan-action="day" data-date="2026-11-01" data-other="false">1</button>
-<button type="button" class="chk-day" aria-label="11月2日" aria-pressed="false" data-plan-action="day" data-date="2026-11-02" data-other="false">2</button>
-<button type="button" class="chk-day" aria-label="11月3日" aria-pressed="false" data-plan-action="day" data-date="2026-11-03" data-other="false">3</button>
-<button type="button" class="chk-day" aria-label="11月4日" aria-pressed="false" data-plan-action="day" data-date="2026-11-04" data-other="false">4</button>
-<button type="button" class="chk-day" aria-label="11月5日" aria-pressed="false" data-plan-action="day" data-date="2026-11-05" data-other="false">5</button>
-<button type="button" class="chk-day" aria-label="11月6日" aria-pressed="false" data-plan-action="day" data-date="2026-11-06" data-other="false">6</button>
-<button type="button" class="chk-day" aria-label="11月7日" aria-pressed="false" data-plan-action="day" data-date="2026-11-07" data-other="false">7</button>
-<button type="button" class="chk-day" aria-label="11月8日" aria-pressed="false" data-plan-action="day" data-date="2026-11-08" data-other="false">8</button>
-<button type="button" class="chk-day" aria-label="11月9日" aria-pressed="false" data-plan-action="day" data-date="2026-11-09" data-other="false">9</button>
-<button type="button" class="chk-day" aria-label="11月10日" aria-pressed="false" data-plan-action="day" data-date="2026-11-10" data-other="false">10</button>
-<button type="button" class="chk-day" aria-label="11月11日" aria-pressed="false" data-plan-action="day" data-date="2026-11-11" data-other="false">11</button>
-<button type="button" class="chk-day sel" aria-label="11月12日" aria-pressed="true" data-plan-action="day" data-date="2026-11-12" data-other="false">12</button>
-<button type="button" class="chk-day" aria-label="11月13日" aria-pressed="false" data-plan-action="day" data-date="2026-11-13" data-other="false">13</button>
-<button type="button" class="chk-day" aria-label="11月14日" aria-pressed="false" data-plan-action="day" data-date="2026-11-14" data-other="false">14</button>
-<button type="button" class="chk-day" aria-label="11月15日" aria-pressed="false" data-plan-action="day" data-date="2026-11-15" data-other="false">15</button>
-<button type="button" class="chk-day" aria-label="11月16日" aria-pressed="false" data-plan-action="day" data-date="2026-11-16" data-other="false">16</button>
-<button type="button" class="chk-day" aria-label="11月17日" aria-pressed="false" data-plan-action="day" data-date="2026-11-17" data-other="false">17</button>
-<button type="button" class="chk-day" aria-label="11月18日" aria-pressed="false" data-plan-action="day" data-date="2026-11-18" data-other="false">18</button>
-<button type="button" class="chk-day" aria-label="11月19日" aria-pressed="false" data-plan-action="day" data-date="2026-11-19" data-other="false">19</button>
-<button type="button" class="chk-day" aria-label="11月20日" aria-pressed="false" data-plan-action="day" data-date="2026-11-20" data-other="false">20</button>
-<button type="button" class="chk-day" aria-label="11月21日" aria-pressed="false" data-plan-action="day" data-date="2026-11-21" data-other="false">21</button>
-<button type="button" class="chk-day" aria-label="11月22日" aria-pressed="false" data-plan-action="day" data-date="2026-11-22" data-other="false">22</button>
-<button type="button" class="chk-day" aria-label="11月23日" aria-pressed="false" data-plan-action="day" data-date="2026-11-23" data-other="false">23</button>
-<button type="button" class="chk-day" aria-label="11月24日" aria-pressed="false" data-plan-action="day" data-date="2026-11-24" data-other="false">24</button>
-<button type="button" class="chk-day" aria-label="11月25日" aria-pressed="false" data-plan-action="day" data-date="2026-11-25" data-other="false">25</button>
-<button type="button" class="chk-day" aria-label="11月26日" aria-pressed="false" data-plan-action="day" data-date="2026-11-26" data-other="false">26</button>
-<button type="button" class="chk-day" aria-label="11月27日" aria-pressed="false" data-plan-action="day" data-date="2026-11-27" data-other="false">27</button>
-<button type="button" class="chk-day" aria-label="11月28日" aria-pressed="false" data-plan-action="day" data-date="2026-11-28" data-other="false">28</button>
-<button type="button" class="chk-day" aria-label="11月29日" aria-pressed="false" data-plan-action="day" data-date="2026-11-29" data-other="false">29</button>
-<button type="button" class="chk-day" aria-label="11月30日" aria-pressed="false" data-plan-action="day" data-date="2026-11-30" data-other="false">30</button>
-<button type="button" class="chk-day off" aria-label="12月1日" aria-pressed="false" data-plan-action="day" data-date="2026-12-01" data-other="true">1</button>
-<button type="button" class="chk-day off" aria-label="12月2日" aria-pressed="false" data-plan-action="day" data-date="2026-12-02" data-other="true">2</button>
-<button type="button" class="chk-day off" aria-label="12月3日" aria-pressed="false" data-plan-action="day" data-date="2026-12-03" data-other="true">3</button>
-<button type="button" class="chk-day off" aria-label="12月4日" aria-pressed="false" data-plan-action="day" data-date="2026-12-04" data-other="true">4</button>
-<button type="button" class="chk-day off" aria-label="12月5日" aria-pressed="false" data-plan-action="day" data-date="2026-12-05" data-other="true">5</button>
+<div id="plan-cal-grid" class="plan-cal-grid" role="group" aria-labelledby="plan-cal-label">
+<button type="button" class="plan-day" aria-label="11月1日" aria-pressed="false" data-plan-action="day" data-date="2026-11-01" data-other="false">1</button>
+<button type="button" class="plan-day" aria-label="11月2日" aria-pressed="false" data-plan-action="day" data-date="2026-11-02" data-other="false">2</button>
+<button type="button" class="plan-day" aria-label="11月3日" aria-pressed="false" data-plan-action="day" data-date="2026-11-03" data-other="false">3</button>
+<button type="button" class="plan-day" aria-label="11月4日" aria-pressed="false" data-plan-action="day" data-date="2026-11-04" data-other="false">4</button>
+<button type="button" class="plan-day" aria-label="11月5日" aria-pressed="false" data-plan-action="day" data-date="2026-11-05" data-other="false">5</button>
+<button type="button" class="plan-day" aria-label="11月6日" aria-pressed="false" data-plan-action="day" data-date="2026-11-06" data-other="false">6</button>
+<button type="button" class="plan-day" aria-label="11月7日" aria-pressed="false" data-plan-action="day" data-date="2026-11-07" data-other="false">7</button>
+<button type="button" class="plan-day" aria-label="11月8日" aria-pressed="false" data-plan-action="day" data-date="2026-11-08" data-other="false">8</button>
+<button type="button" class="plan-day" aria-label="11月9日" aria-pressed="false" data-plan-action="day" data-date="2026-11-09" data-other="false">9</button>
+<button type="button" class="plan-day" aria-label="11月10日" aria-pressed="false" data-plan-action="day" data-date="2026-11-10" data-other="false">10</button>
+<button type="button" class="plan-day" aria-label="11月11日" aria-pressed="false" data-plan-action="day" data-date="2026-11-11" data-other="false">11</button>
+<button type="button" class="plan-day sel" aria-label="11月12日" aria-pressed="true" data-plan-action="day" data-date="2026-11-12" data-other="false">12</button>
+<button type="button" class="plan-day" aria-label="11月13日" aria-pressed="false" data-plan-action="day" data-date="2026-11-13" data-other="false">13</button>
+<button type="button" class="plan-day" aria-label="11月14日" aria-pressed="false" data-plan-action="day" data-date="2026-11-14" data-other="false">14</button>
+<button type="button" class="plan-day" aria-label="11月15日" aria-pressed="false" data-plan-action="day" data-date="2026-11-15" data-other="false">15</button>
+<button type="button" class="plan-day" aria-label="11月16日" aria-pressed="false" data-plan-action="day" data-date="2026-11-16" data-other="false">16</button>
+<button type="button" class="plan-day" aria-label="11月17日" aria-pressed="false" data-plan-action="day" data-date="2026-11-17" data-other="false">17</button>
+<button type="button" class="plan-day" aria-label="11月18日" aria-pressed="false" data-plan-action="day" data-date="2026-11-18" data-other="false">18</button>
+<button type="button" class="plan-day" aria-label="11月19日" aria-pressed="false" data-plan-action="day" data-date="2026-11-19" data-other="false">19</button>
+<button type="button" class="plan-day" aria-label="11月20日" aria-pressed="false" data-plan-action="day" data-date="2026-11-20" data-other="false">20</button>
+<button type="button" class="plan-day" aria-label="11月21日" aria-pressed="false" data-plan-action="day" data-date="2026-11-21" data-other="false">21</button>
+<button type="button" class="plan-day" aria-label="11月22日" aria-pressed="false" data-plan-action="day" data-date="2026-11-22" data-other="false">22</button>
+<button type="button" class="plan-day" aria-label="11月23日" aria-pressed="false" data-plan-action="day" data-date="2026-11-23" data-other="false">23</button>
+<button type="button" class="plan-day" aria-label="11月24日" aria-pressed="false" data-plan-action="day" data-date="2026-11-24" data-other="false">24</button>
+<button type="button" class="plan-day" aria-label="11月25日" aria-pressed="false" data-plan-action="day" data-date="2026-11-25" data-other="false">25</button>
+<button type="button" class="plan-day" aria-label="11月26日" aria-pressed="false" data-plan-action="day" data-date="2026-11-26" data-other="false">26</button>
+<button type="button" class="plan-day" aria-label="11月27日" aria-pressed="false" data-plan-action="day" data-date="2026-11-27" data-other="false">27</button>
+<button type="button" class="plan-day" aria-label="11月28日" aria-pressed="false" data-plan-action="day" data-date="2026-11-28" data-other="false">28</button>
+<button type="button" class="plan-day" aria-label="11月29日" aria-pressed="false" data-plan-action="day" data-date="2026-11-29" data-other="false">29</button>
+<button type="button" class="plan-day" aria-label="11月30日" aria-pressed="false" data-plan-action="day" data-date="2026-11-30" data-other="false">30</button>
+<button type="button" class="plan-day off" aria-label="12月1日" aria-pressed="false" data-plan-action="day" data-date="2026-12-01" data-other="true">1</button>
+<button type="button" class="plan-day off" aria-label="12月2日" aria-pressed="false" data-plan-action="day" data-date="2026-12-02" data-other="true">2</button>
+<button type="button" class="plan-day off" aria-label="12月3日" aria-pressed="false" data-plan-action="day" data-date="2026-12-03" data-other="true">3</button>
+<button type="button" class="plan-day off" aria-label="12月4日" aria-pressed="false" data-plan-action="day" data-date="2026-12-04" data-other="true">4</button>
+<button type="button" class="plan-day off" aria-label="12月5日" aria-pressed="false" data-plan-action="day" data-date="2026-12-05" data-other="true">5</button>
 </div>
-<div style="font-size: 13px; color: var(--color-text-secondary); margin-top: 8px;">選択中: <span id="plan-sel-count">1日</span>
+<div class="plan-sel">選んだ日<span id="plan-sel-count" class="plan-sel-count">1日</span>
 </div>
 <div class="hint" id="plan-multi-hint" hidden="">
 </div>
@@ -83,27 +93,27 @@
 <input type="date" id="plan-date-end">
 </div>
 </div>
-<div id="range-preview" style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 10px;">
+<div id="range-preview" class="range-preview">
 </div>
 </div>
-<div class="plan-time-card is-all-day" id="plan-time-wrap">
+<div class="plan-time is-all-day" id="plan-time-wrap">
 <div class="plan-time-header">
-<span class="plan-time-title">予定の時間</span>
-<div class="plan-time-toggle" role="group" aria-label="予定の時間設定">
-<button type="button" id="plan-mode-allday" class="active" data-plan-action="all-day" aria-pressed="true">終日</button>
-<button type="button" id="plan-mode-timed" data-plan-action="timed" aria-pressed="false">時刻指定</button>
+<span class="plan-time-title" id="plan-time-title">時間</span>
+<div class="plan-time-toggle" role="group" aria-labelledby="plan-time-title">
+<button type="button" id="plan-mode-allday" class="chip active" data-plan-action="all-day" aria-pressed="true">終日</button>
+<button type="button" id="plan-mode-timed" class="chip" data-plan-action="timed" aria-pressed="false">時刻を決める</button>
 </div>
 </div>
 <input type="checkbox" id="plan-allday" checked="" hidden="">
-<div class="plan-time-inputs" id="plan-time-inputs">
-<label class="plan-time-field">
-<span>開始</span>
+<div class="fgr plan-time-inputs" id="plan-time-inputs">
+<div class="fg">
+<label for="plan-time-start">開始</label>
 <input type="time" id="plan-time-start">
-</label>
-<label class="plan-time-field">
-<span>終了（任意）</span>
+</div>
+<div class="fg">
+<label for="plan-time-end">終了（なくてもよい）</label>
 <input type="time" id="plan-time-end">
-</label>
+</div>
 </div>
 <div class="plan-time-note" id="plan-time-hint">この予定は終日として表示されます。</div>
 </div>
@@ -122,19 +132,19 @@
 <div class="hint" id="plan-pay-hint">現金・口座払いの場合は予定日に残高から引かれます</div>
 </div>
 <div class="fg">
-<label>色</label>
-<div class="color-swatches" id="plan-color-swatches" role="group" aria-label="色">
-<button type="button" class="color-swatch sel" style="background: rgb(224, 96, 128);" data-plan-action="color" data-color="pink" aria-label="ピンク" aria-pressed="true">
+<label id="plan-color-label">色</label>
+<div class="plan-swatches" id="plan-color-swatches" role="group" aria-labelledby="plan-color-label">
+<button type="button" class="plan-swatch sel" style="--pc: #E06080;" data-plan-action="color" data-color="pink" aria-label="ピンク" aria-pressed="true">
 </button>
-<button type="button" class="color-swatch" style="background: rgb(58, 143, 224);" data-plan-action="color" data-color="blue" aria-label="青" aria-pressed="false">
+<button type="button" class="plan-swatch" style="--pc: #3A8FE0;" data-plan-action="color" data-color="blue" aria-label="青" aria-pressed="false">
 </button>
-<button type="button" class="color-swatch" style="background: rgb(92, 160, 32);" data-plan-action="color" data-color="green" aria-label="緑" aria-pressed="false">
+<button type="button" class="plan-swatch" style="--pc: #5CA020;" data-plan-action="color" data-color="green" aria-label="緑" aria-pressed="false">
 </button>
-<button type="button" class="color-swatch" style="background: rgb(224, 144, 48);" data-plan-action="color" data-color="orange" aria-label="オレンジ" aria-pressed="false">
+<button type="button" class="plan-swatch" style="--pc: #E09030;" data-plan-action="color" data-color="orange" aria-label="オレンジ" aria-pressed="false">
 </button>
-<button type="button" class="color-swatch" style="background: rgb(112, 96, 208);" data-plan-action="color" data-color="purple" aria-label="紫" aria-pressed="false">
+<button type="button" class="plan-swatch" style="--pc: #7060D0;" data-plan-action="color" data-color="purple" aria-label="紫" aria-pressed="false">
 </button>
-<button type="button" class="color-swatch" style="background: rgb(32, 144, 112);" data-plan-action="color" data-color="teal" aria-label="青緑" aria-pressed="false">
+<button type="button" class="plan-swatch" style="--pc: #209070;" data-plan-action="color" data-color="teal" aria-label="青緑" aria-pressed="false">
 </button>
 </div>
 </div>
@@ -143,9 +153,9 @@
 <textarea id="plan-memo" placeholder="任意">
 </textarea>
 </div>
-<div style="display: flex; gap: 8px; justify-content: flex-end;">
-<button class="btn" data-plan-action="close">キャンセル</button>
-<button class="btn primary" id="plan-save-btn" data-plan-action="save">追加</button>
+<div class="plan-sheet-actions">
+<button type="button" class="btn" data-plan-action="close">キャンセル</button>
+<button type="button" class="btn primary" id="plan-save-btn" data-plan-action="save">追加</button>
 </div>
 </div>
 </div>
