@@ -1,6 +1,6 @@
 <dialog class="sheet home-more" id="home-more" aria-labelledby="home-more-title" open="">
 <div class="sheet-head">
-<h2 id="home-more-title">くわしく</h2>
+<h2 id="home-more-title">くわしく見る</h2>
 <button type="button" class="icon-btn" id="home-more-close" aria-label="閉じる">
 <svg viewBox="0 0 24 24" aria-hidden="true">
 <path d="M6 6l12 12M18 6L6 18">
@@ -8,171 +8,296 @@
 </svg>
 </button>
 </div>
-<div class="st">残高推移（今後90日）</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); margin-bottom: 8px;">給料・カード・毎月のお金・予定（カード払い以外）を入れた見込み</div>
-<div class="chart-wrap">
-<canvas id="balance-chart">
-</canvas>
+<section class="home-more-sec" aria-labelledby="home-chart-title">
+<h3 class="tape-label bleed" id="home-chart-title">残高の推移（今後90日）</h3>
+<p class="home-more-note">給料・カード・毎月のお金・予定（カード払い以外）を入れた見込み</p>
+<!-- 方眼のマス目を目盛りにした、青インクの階段の線（D45。src/screens/home.ts の renderBalanceChart が SVG で描く） -->
+<div class="home-chart" id="balance-chart">
+<svg class="hc" width="354" height="308" viewBox="0 0 354 308" role="img" aria-labelledby="home-chart-desc">
+<title id="home-chart-desc">口座の残高の推移。今日は185,700円。1月10日に146,511円でいちばん低くなる。2月10日は264,331円。</title>
+<path class="hc-strong" d="M53.5 25.3125H323.5M53.5 61.3125H323.5M53.5 97.3125H323.5M53.5 133.3125H323.5M53.5 169.3125H323.5M53.5 205.3125H323.5M53.5 241.3125H323.5">
+</path>
+<path class="hc-axis" d="M53.5 25.3125V253.3125M53.5 266.3125V277.3125">
+</path>
+<path class="hc-zero" d="M53.5 277.3125H323.5">
+</path>
+<path class="hc-cut" d="M44.5 261.0625 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0">
+</path>
+<path class="hc-wave" d="M44.5 257.5625 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0M44.5 264.5625 q4.5 -3 9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0 t9 0">
+</path>
+<defs>
+<clipPath id="hc-clip-above">
+<rect x="0" y="0" width="354" height="277.3125">
+</rect>
+</clipPath>
+<clipPath id="hc-clip-below">
+<rect x="0" y="277.3125" width="354" height="30.6875">
+</rect>
+</clipPath>
+</defs>
+<path class="hc-bleed" d="M53.5 146.1825H92.5V112.9725H98.5V161.5545H137.5V163.9845H140.5V145.9845H182.5V107.4906H188.5V180.3726H230.5V181.45260000000002H233.5V163.45260000000002H275.5V28.4526H281.5V74.3346H323.5V75.41460000000001H323.5">
+</path>
+<path class="hc-line" clip-path="url(#hc-clip-above)" d="M53.5 146.1825H92.5V112.9725H98.5V161.5545H137.5V163.9845H140.5V145.9845H182.5V107.4906H188.5V180.3726H230.5V181.45260000000002H233.5V163.45260000000002H275.5V28.4526H281.5V74.3346H323.5V75.41460000000001H323.5">
+</path>
+<circle class="hc-dot" cx="92.5" cy="112.9725" r="3">
+</circle>
+<circle class="hc-dot" cx="98.5" cy="161.5545" r="3">
+</circle>
+<circle class="hc-dot" cx="137.5" cy="163.9845" r="3">
+</circle>
+<circle class="hc-dot" cx="140.5" cy="145.9845" r="3">
+</circle>
+<circle class="hc-dot" cx="182.5" cy="107.4906" r="3">
+</circle>
+<circle class="hc-dot" cx="188.5" cy="180.3726" r="3">
+</circle>
+<circle class="hc-dot" cx="230.5" cy="181.45260000000002" r="3">
+</circle>
+<circle class="hc-dot" cx="233.5" cy="163.45260000000002" r="3">
+</circle>
+<circle class="hc-dot" cx="275.5" cy="28.4526" r="3">
+</circle>
+<circle class="hc-dot" cx="281.5" cy="74.3346" r="3">
+</circle>
+<circle class="hc-dot" cx="323.5" cy="75.41460000000001" r="3">
+</circle>
+<circle class="hc-today" cx="53.5" cy="146.1825" r="3.6">
+</circle>
+<ellipse class="hc-low-ring" cx="230.5" cy="181.45260000000002" rx="10.5" ry="8.5" transform="rotate(-10 230.5 181.45260000000002)">
+</ellipse>
+<text class="hc-low" x="215.5" y="205.45260000000002" text-anchor="end">1/10 いちばん低い</text>
+<text class="hc-low" x="215.5" y="222.45260000000002" text-anchor="end">¥146,511</text>
+<text class="hc-note" x="352" y="17.3125" text-anchor="end">よこ1マス 6日　たて1マス 2万円</text>
+<text class="hc-ylab" x="47.5" y="29.3125" text-anchor="end">32万</text>
+<text class="hc-ylab" x="47.5" y="65.3125" text-anchor="end">28万</text>
+<text class="hc-ylab" x="47.5" y="101.3125" text-anchor="end">24万</text>
+<text class="hc-ylab" x="47.5" y="137.3125" text-anchor="end">20万</text>
+<text class="hc-ylab" x="47.5" y="173.3125" text-anchor="end">16万</text>
+<text class="hc-ylab" x="47.5" y="209.3125" text-anchor="end">12万</text>
+<text class="hc-ylab" x="47.5" y="245.3125" text-anchor="end">8万</text>
+<text class="hc-ylab zero" x="47.5" y="281.3125" text-anchor="end">¥0</text>
+<text class="hc-xlab" x="53.5" y="299.3125" text-anchor="start">今日</text>
+<text class="hc-xlab" x="110.5" y="299.3125" text-anchor="middle">12/1</text>
+<text class="hc-xlab" x="203.5" y="299.3125" text-anchor="middle">1/1</text>
+<text class="hc-xlab" x="323.5" y="299.3125" text-anchor="end">2/10</text>
+<path class="hc-axis" d="M53.5 277.3125v6M110.5 277.3125v6M203.5 277.3125v6M323.5 277.3125v6">
+</path>
+</svg>
 </div>
-<div class="graph-legend">
-<div class="legend-item">
-<div class="legend-dot" style="background: rgb(24, 95, 165);">
-</div>口座残高</div>
-<div class="legend-item" style="display: flex; align-items: center; gap: 4px;">
-<div style="width: 16px; height: 2px; border-top: 2px dashed rgba(163, 45, 45, 0.4);">
-</div>¥0ライン</div>
+<div id="balance-warn">
 </div>
-<div id="balance-warn" style="margin-top: 8px;">
+</section>
+<section class="home-more-sec" aria-labelledby="home-forecast-title">
+<div class="home-more-head">
+<h3 class="tape-label bleed" id="home-forecast-title">これから90日のお金の動き</h3>
+<span class="home-count" id="forecast-count">18件</span>
 </div>
-<div class="st" style="margin-top: 18px;">これから90日のお金の動き</div>
-<div id="forecast-content">
-<div class="up-row">
-<span class="up-date">今日</span>
-<span class="up-label">口座の残高（推定）</span>
-<span class="up-bal">¥185,700</span>
-</div>
-<div class="up-row">
-<span class="up-date">11/25(水)</span>
-<span class="badge binc">入金</span>
-<span class="up-label">仕送り</span>
-<span class="up-amount in">+¥30,000</span>
-<span class="up-bal">
+<ul class="cash" id="forecast-content">
+<li class="cash-cols" aria-hidden="true">
+<span>日付</span>
+<span>内容</span>
+<span>金額</span>
+<span>残高</span>
+</li>
+<li class="cash-start">
+<span class="d">11/12</span>
+<span class="what">口座の残高（推定）</span>
+<span>
 </span>
-</div>
-<div class="up-row">
-<span class="up-date">11/25(水)</span>
-<span class="badge binc">給料</span>
-<span class="up-label">カフェの給料</span>
-<span class="up-amount in">+¥6,900</span>
-<span class="up-bal">¥222,600</span>
-</div>
-<div class="up-row">
-<span class="up-date">11/27(金)</span>
-<span class="badge bfixcost">引き落とし</span>
-<span class="up-label">家賃</span>
-<span class="up-amount out">-¥50,000</span>
-<span class="up-bal">
+<span class="bal strong">
+<span class="sr-only">残高 </span>185,700</span>
+</li>
+<li class="cash-month">
+<span class="tape-label">11月</span>
+</li>
+<li>
+<span class="d">11/25</span>
+<span class="what">
+<small>入金</small>仕送り</span>
+<span class="amt in">+30,000</span>
+<span class="bal">
 </span>
-</div>
-<div class="up-row">
-<span class="up-date">11/27(金)</span>
-<span class="badge bcard">カード</span>
-<span class="up-label">Aカードの引き落とし</span>
-<span class="up-amount out">-¥3,980</span>
-<span class="up-bal">¥168,620</span>
-</div>
-<div class="up-row">
-<span class="up-date">12/10(木)</span>
-<span class="badge bcard">カード</span>
-<span class="up-label">Bカードの引き落とし</span>
-<span class="up-amount out">-¥2,700</span>
-<span class="up-bal">¥165,920</span>
-</div>
-<div class="up-row">
-<span class="up-date">12/11(金)</span>
-<span class="badge binc">入金</span>
-<span class="up-label">奨学金</span>
-<span class="up-amount in">+¥20,000</span>
-<span class="up-bal">¥185,920</span>
-</div>
-<div class="up-row">
-<span class="up-date">12/25(金)</span>
-<span class="badge binc">入金</span>
-<span class="up-label">仕送り</span>
-<span class="up-amount in">+¥30,000</span>
-<span class="up-bal">
+</li>
+<li>
+<span class="d same">
+<span aria-hidden="true">〃</span>
+<span class="sr-only">11/25</span>
 </span>
-</div>
-<div class="up-row">
-<span class="up-date">12/25(金)</span>
-<span class="badge binc">給料</span>
-<span class="up-label">カフェの給料</span>
-<span class="up-amount in">+¥12,771</span>
-<span class="up-bal">¥228,691</span>
-</div>
-<div class="up-row">
-<span class="up-date">12/27(日)</span>
-<span class="badge bfixcost">引き落とし</span>
-<span class="up-label">家賃</span>
-<span class="up-amount out">-¥50,000</span>
-<span class="up-bal">
+<span class="what">
+<small>給料</small>カフェの給料</span>
+<span class="amt in">+6,900</span>
+<span class="bal">
+<span class="sr-only">残高 </span>222,600</span>
+</li>
+<li>
+<span class="d">11/27</span>
+<span class="what">
+<small>引き落とし</small>家賃</span>
+<span class="amt out">−50,000</span>
+<span class="bal">
 </span>
-</div>
-<div class="up-row">
-<span class="up-date">12/27(日)</span>
-<span class="badge bcard">カード</span>
-<span class="up-label">Aカードの引き落とし</span>
-<span class="up-amount out">-¥980</span>
-<span class="up-bal">
+</li>
+<li>
+<span class="d same">
+<span aria-hidden="true">〃</span>
+<span class="sr-only">11/27</span>
 </span>
-</div>
-<div class="up-row">
-<span class="up-date">12/27(日)</span>
-<span class="badge bcard">カード</span>
-<span class="up-label">Cカードの引き落とし</span>
-<span class="up-amount out">-¥30,000</span>
-<span class="up-bal">¥147,711</span>
-</div>
-<div class="up-row up-low">
-<span class="up-date">1/10(日)</span>
-<span class="badge bcard">カード</span>
-<span class="up-label">Bカードの引き落とし</span>
-<span class="up-amount out">-¥1,200</span>
-<span class="up-bal">¥146,511</span>
-<span class="badge bpending">最低</span>
-</div>
-<div class="up-row">
-<span class="up-date">1/11(月)</span>
-<span class="badge binc">入金</span>
-<span class="up-label">奨学金</span>
-<span class="up-amount in">+¥20,000</span>
-<span class="up-bal">¥166,511</span>
-</div>
-<div class="up-row">
-<span class="up-date">1/25(月)</span>
-<span class="badge binc">入金</span>
-<span class="up-label">仕送り</span>
-<span class="up-amount in">+¥30,000</span>
-<span class="up-bal">
+<span class="what">
+<small>カード</small>Aカード</span>
+<span class="amt out">−3,980</span>
+<span class="bal">
+<span class="sr-only">残高 </span>168,620</span>
+</li>
+<li class="cash-month">
+<span class="tape-label">12月</span>
+</li>
+<li>
+<span class="d">12/10</span>
+<span class="what">
+<small>カード</small>Bカード</span>
+<span class="amt out">−2,700</span>
+<span class="bal">
+<span class="sr-only">残高 </span>165,920</span>
+</li>
+<li>
+<span class="d">12/11</span>
+<span class="what">
+<small>入金</small>奨学金</span>
+<span class="amt in">+20,000</span>
+<span class="bal">
+<span class="sr-only">残高 </span>185,920</span>
+</li>
+<li>
+<span class="d">12/25</span>
+<span class="what">
+<small>入金</small>仕送り</span>
+<span class="amt in">+30,000</span>
+<span class="bal">
 </span>
-</div>
-<div class="up-row">
-<span class="up-date">1/25(月)</span>
-<span class="badge binc">給料</span>
-<span class="up-label">塾の給料</span>
-<span class="up-amount in">+¥120,000</span>
-<span class="up-bal">¥316,511</span>
-</div>
-<div class="up-row">
-<span class="up-date">1/27(水)</span>
-<span class="badge bfixcost">引き落とし</span>
-<span class="up-label">家賃</span>
-<span class="up-amount out">-¥50,000</span>
-<span class="up-bal">
+</li>
+<li>
+<span class="d same">
+<span aria-hidden="true">〃</span>
+<span class="sr-only">12/25</span>
 </span>
-</div>
-<div class="up-row">
-<span class="up-date">1/27(水)</span>
-<span class="badge bcard">カード</span>
-<span class="up-label">Aカードの引き落とし</span>
-<span class="up-amount out">-¥980</span>
-<span class="up-bal">¥265,531</span>
-</div>
-<div class="up-row">
-<span class="up-date">2/10(水)</span>
-<span class="badge bcard">カード</span>
-<span class="up-label">Bカードの引き落とし</span>
-<span class="up-amount out">-¥1,200</span>
-<span class="up-bal">¥264,331</span>
-</div>
-</div>
-<div class="st" style="margin-top: 18px;">今月の予算の進み</div>
-<div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--color-text-secondary);">
-<span id="h-budlbl">予算 ¥80,000</span>
+<span class="what">
+<small>給料</small>カフェの給料</span>
+<span class="amt in">+12,771</span>
+<span class="bal">
+<span class="sr-only">残高 </span>228,691</span>
+</li>
+<li>
+<span class="d">12/27</span>
+<span class="what">
+<small>引き落とし</small>家賃</span>
+<span class="amt out">−50,000</span>
+<span class="bal">
+</span>
+</li>
+<li>
+<span class="d same">
+<span aria-hidden="true">〃</span>
+<span class="sr-only">12/27</span>
+</span>
+<span class="what">
+<small>カード</small>Aカード</span>
+<span class="amt out">−980</span>
+<span class="bal">
+</span>
+</li>
+<li>
+<span class="d same">
+<span aria-hidden="true">〃</span>
+<span class="sr-only">12/27</span>
+</span>
+<span class="what">
+<small>カード</small>Cカード</span>
+<span class="amt out">−30,000</span>
+<span class="bal">
+<span class="sr-only">残高 </span>147,711</span>
+</li>
+<li class="cash-month">
+<span class="tape-label">1月</span>
+</li>
+<li>
+<span class="d">1/10</span>
+<span class="what">
+<small>カード</small>Bカード</span>
+<span class="amt out">−1,200</span>
+<span class="bal lowest">
+<span class="sr-only">残高 </span>
+<span class="circled">146,511</span>
+<span class="sr-only">（いちばん低い）</span>
+</span>
+</li>
+<li>
+<span class="d">1/11</span>
+<span class="what">
+<small>入金</small>奨学金</span>
+<span class="amt in">+20,000</span>
+<span class="bal">
+<span class="sr-only">残高 </span>166,511</span>
+</li>
+<li>
+<span class="d">1/25</span>
+<span class="what">
+<small>入金</small>仕送り</span>
+<span class="amt in">+30,000</span>
+<span class="bal">
+</span>
+</li>
+<li>
+<span class="d same">
+<span aria-hidden="true">〃</span>
+<span class="sr-only">1/25</span>
+</span>
+<span class="what">
+<small>給料</small>塾の給料</span>
+<span class="amt in">+120,000</span>
+<span class="bal">
+<span class="sr-only">残高 </span>316,511</span>
+</li>
+<li>
+<span class="d">1/27</span>
+<span class="what">
+<small>引き落とし</small>家賃</span>
+<span class="amt out">−50,000</span>
+<span class="bal">
+</span>
+</li>
+<li>
+<span class="d same">
+<span aria-hidden="true">〃</span>
+<span class="sr-only">1/27</span>
+</span>
+<span class="what">
+<small>カード</small>Aカード</span>
+<span class="amt out">−980</span>
+<span class="bal">
+<span class="sr-only">残高 </span>265,531</span>
+</li>
+<li class="cash-month">
+<span class="tape-label">2月</span>
+</li>
+<li>
+<span class="d">2/10</span>
+<span class="what">
+<small>カード</small>Bカード</span>
+<span class="amt out">−1,200</span>
+<span class="bal">
+<span class="sr-only">残高 </span>264,331</span>
+</li>
+</ul>
+</section>
+<section class="home-more-sec" aria-labelledby="home-budget-title">
+<h3 class="tape-label bleed" id="home-budget-title">今月の予算の進み</h3>
+<p class="home-bud">
 <span id="h-budused">支出 ¥8,300</span>
+<span id="h-budlbl">予算 ¥80,000</span>
+</p>
+<div class="pwrap home-bud-bar">
+<div class="pbar" id="h-prog" style="width: 10%;">
 </div>
-<div class="pwrap">
-<div class="pbar" id="h-prog" style="width: 10%; background: rgb(59, 109, 17);">
 </div>
-</div>
+</section>
 </dialog>
