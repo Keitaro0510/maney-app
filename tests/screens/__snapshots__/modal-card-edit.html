@@ -10,9 +10,9 @@
 <div class="fgr">
 <div class="fg">
 <label for="ce-close">締め日</label>
-<div style="display: flex; align-items: center; gap: 8px;">
-<input id="ce-close" type="number" inputmode="numeric" min="1" max="31" style="flex: 1 1 0%;" disabled="">
-<label style="display: flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; margin-bottom: 0px;">
+<div class="set-close-row">
+<input id="ce-close" type="number" inputmode="numeric" min="1" max="31" disabled="">
+<label class="set-eom">
 <input type="checkbox" id="ce-close-eom"> 末日</label>
 </div>
 </div>
@@ -21,7 +21,7 @@
 <input id="ce-bill" type="number" inputmode="numeric" min="1" max="31">
 </div>
 </div>
-<div style="display: flex; gap: 8px; justify-content: flex-end;">
+<div class="set-modal-actions">
 <button class="btn" data-card-action="close-edit">キャンセル</button>
 <button class="btn primary" data-card-action="save-edit">保存</button>
 </div>

@@ -1,24 +1,172 @@
-/* ===== シフトの画面（一覧・今年の収入・シフトのシート・バイト先）（D45）=====
-   この画面の作り直し（#226）は、このファイルだけを触る。共通の部品とトークンは css/base.css・css/parts.css（docs/DESIGN.md）。
-   D45 より前の見た目のルールを、そのまま移してある。古い色（#185FA5 など）は、作り直すときにトークンに置き換える */
+/* ===== シフトの画面（一覧・今年の収入・シフトのシート・バイト先）（D45 の案 A「文房具ノート」。#226）=====
+   この画面の作り直しは、このファイルだけを触る。共通の部品とトークンは css/base.css・css/parts.css（docs/DESIGN.md）。
+   決まり: 押せるもの（日付・色・月送り・「勤務のない月も見る」）だけがシール。金額・日付・バイト先の名前は紙に手書きする。
+   思い切るのは「今年の合計」だけ（青インクで大きく、上に合計の線）。ほかは静かに */
 
 /* シフトは、毎日使う追加と当月の一覧を最初に見せる */
 #sec-shift.active{display:flex;flex-direction:column}
 #sec-shift .page-title{order:0}
-#sec-shift .shift-add{order:1;margin-top:0;margin-bottom:.75rem}
+#sec-shift .shift-add{order:1;margin-top:0;margin-bottom:22px}
 #sec-shift .shift-metrics{order:2}
 #sec-shift .shift-list-card{order:3}
 #sec-shift .shift-secondary{order:10}
 
-.salary-input{min-height:44px}
-/* 給料の実績入力の「勤務のない月」（ふだんはたたむ。#71） */
-.salary-idle summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--color-text-secondary);list-style:none}
-.salary-idle summary::-webkit-details-marker{display:none}
-.salary-idle summary::after{content:'›';font-size:18px;line-height:1;transition:transform .2s ease}
-.salary-idle[open] summary::after{transform:rotate(90deg)}
-.salary-idle summary:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+/* ボタンの「＋」（字より少し太く大きく） */
+.shift-plus{font-size:20px;font-weight:900;line-height:1;margin-right:1px}
+/* まとまりの名前（マステ）。下の中身との間を1マス空ける */
+#sec-shift .shift-h{display:block;width:fit-content;margin-bottom:12px}
+.shift-lead{font-size:var(--fs-sm);color:var(--sumi-soft);line-height:1.6;margin-bottom:6px}
+/* バイト先の色の点（少し大きくして、紙に貼った丸シールのように） */
+#sec-shift .dot{width:12px;height:12px;box-shadow:0 1px 0 rgba(0,0,0,.2)}
+#sec-shift .is-income{color:var(--ink)}
 
-/* ===== シフトカレンダー ===== */
+/* ===== 月ごとのシフトの一覧 ===== */
+.shift-month-head{min-width:0;text-align:center}
+#shift-list-month-label.is-current{color:var(--ink)}
+/* 1行: 日付 | 色の点・バイト先・時間（下に補足） | 金額 | 削除 */
+#shift-list .shift-row{display:grid;grid-template-columns:50px minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.shift-row-date{font-family:var(--hand);font-weight:600;font-size:var(--fs-lg);line-height:1.2;color:var(--sumi)}
+.shift-row-date small{display:block;font-size:11.5px;color:var(--sumi-soft)}
+.shift-row-main{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}
+.shift-row-job{font-family:var(--hand);font-weight:600;font-size:var(--fs-lg);line-height:1.3;overflow-wrap:anywhere}
+.shift-row-time{font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi-soft)}
+/* 補足は項目ごとに折り返す（「交通費 ¥400」の途中で折れないように） */
+.shift-row-note,.job-row-note{display:flex;flex-wrap:wrap;column-gap:10px}
+.shift-row-note span,.job-row-note span{white-space:nowrap}
+.shift-row-note{font-size:11.5px;color:var(--sumi-soft);line-height:1.5;margin-top:1px}
+.shift-row-amt{font-family:var(--hand);font-weight:600;font-size:var(--fs-xl);color:var(--ink);white-space:nowrap}
+
+/* ===== 今年の収入（明細のように、ラベルと金額を点線でつなぐ）===== */
+.income-row{display:flex;align-items:baseline;gap:6px;padding:7px 0}
+.income-l{flex:0 1 auto;font-size:13px;font-weight:700;color:var(--sumi);line-height:1.4}
+.income-dots{flex:1 1 12px;min-width:12px;border-bottom:2px dotted var(--sumi-soft);transform:translateY(-4px)}
+.income-v{flex:none;font-family:var(--hand);font-weight:600;font-size:var(--fs-xl);color:var(--sumi);white-space:nowrap}
+/* 合計: 上に墨の線を引き、青インクで大きく書く（この画面でいちばん大事な数字） */
+.income-row.is-total{margin-top:6px;padding-top:12px;border-top:2px solid var(--sumi)}
+.income-row.is-total .income-v{font-size:34px;line-height:1.1;color:var(--ink)}
+.income-note{font-size:var(--fs-sm);color:var(--sumi-soft);line-height:1.6;margin-top:8px}
+
+/* ===== バイト給料の実績 ===== */
+.salary-job{margin-bottom:14px}
+.salary-job-name{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-family:var(--hand);font-weight:600;font-size:var(--fs-lg)}
+/* 1行: 何月払いか | 勤務の月と見込み | 実績を書く下線の欄 */
+#salary-table .salary-row{display:grid;grid-template-columns:74px minmax(0,1fr) 116px;gap:8px;align-items:center;padding:8px 0;border-bottom:1.5px dashed var(--rule)}
+#salary-table .salary-when{display:flex;flex-direction:column}
+#salary-table .salary-month{font-family:var(--hand);font-weight:600;font-size:var(--fs-lg);line-height:1.3}
+#salary-table .salary-paydate{font-size:11px;color:var(--sumi-soft)}
+#salary-table .salary-est{font-size:12px;color:var(--sumi-soft);line-height:1.55}
+#salary-table .salary-est-v{font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi)}
+#salary-table .salary-field{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+/* 下線の欄に手書きで書く（16px 以上。小さいと iPhone が画面を拡大する） */
+#salary-table .salary-input{
+  display:block;width:100%;min-height:var(--tap);padding:4px;
+  font-family:var(--hand);font-weight:600;font-size:var(--fs-xl);text-align:right;color:var(--ink);
+  background:transparent;border:0;border-bottom:2px solid var(--sumi);border-radius:0;
+  -moz-appearance:textfield;appearance:textfield;
+}
+#salary-table .salary-input::-webkit-inner-spin-button,#salary-table .salary-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#salary-table .salary-input::placeholder{font-size:var(--fs-md);color:color-mix(in srgb, var(--sumi) 42%, transparent)}
+#salary-table .salary-input:focus{outline:none;border-bottom-color:var(--ink);background:var(--ink-tint)}
+#salary-table .salary-done{font-family:var(--hand);font-weight:600;font-size:12px;color:var(--ink)}
+/* 「勤務のない月も見る」（ふだんはたたむ。#71）。押せるので墨のシール */
+.salary-idle{margin-top:10px}
+.salary-idle summary{list-style:none}
+.salary-idle summary::-webkit-details-marker{display:none}
+.salary-idle-chev{flex:none;transition:transform .15s ease}
+.salary-idle[open] .salary-idle-chev{transform:rotate(90deg)}
+.salary-idle[open] summary{margin-bottom:6px}
+
+/* ===== 今月と月別の収入 ===== */
+.year-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.year-item{padding:4px 2px 6px;border-bottom:1.5px dashed var(--rule)}
+.year-item-l{font-size:11.5px;font-weight:700;color:var(--sumi-soft)}
+.year-item-v{font-family:var(--hand);font-weight:600;font-size:var(--fs-2xl);line-height:1.3;color:var(--sumi)}
+/* 月別: 方眼の1マスに1か月。左に墨の軸を引き、青インクで線を引く。実績は塗り、見込みはうすく */
+.month-bar-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-bottom:8px;font-size:11.5px;color:var(--sumi-soft)}
+.month-bar-key{display:inline-block;width:18px;height:9px;margin-left:8px;border:1.5px solid var(--ink);background:color-mix(in srgb, var(--ink) 22%, transparent)}
+.month-bar-key:first-child{margin-left:0}
+.month-bar-key.is-actual{background:var(--ink)}
+.month-bar-row{display:grid;grid-template-columns:32px minmax(0,1fr) 94px;gap:8px;align-items:center;height:var(--cell)}
+.month-bar-label{font-family:var(--hand);font-weight:600;font-size:12.5px;color:var(--sumi-soft);text-align:right}
+.month-bar-bg{height:100%;display:flex;align-items:center;border-left:2px solid var(--sumi)}
+.month-bar{height:10px;background:color-mix(in srgb, var(--ink) 22%, transparent);border:1.5px solid var(--ink);border-left:0}
+.month-bar[style="width:0%"]{border:0}
+.month-bar.is-actual{background:var(--ink)}
+.month-bar-val{font-family:var(--hand);font-weight:600;font-size:12.5px;color:var(--sumi);text-align:right;white-space:nowrap}
+.month-bar-check{margin-left:2px;color:var(--ink)}
+.month-bar-row.is-current .month-bar-label{color:var(--ink)}
+
+/* ===== バイト先 ===== */
+#job-list .job-row{align-items:flex-start}
+.job-row-body{flex:1;min-width:0}
+.job-row-name{display:flex;align-items:center;gap:8px;font-family:var(--hand);font-weight:600;font-size:var(--fs-xl);line-height:1.4;overflow-wrap:anywhere}
+.job-row-note{font-size:12px;color:var(--sumi-soft);line-height:1.6}
+.job-row-actions{display:flex;flex:none;gap:8px;padding-top:2px}
+.job-add-toggle{width:100%;margin-top:14px}
+.job-add-form{margin-top:18px}
+/* シートと追加の欄の下の並び（やめる・保存） */
+.shift-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+
+/* 色の選択肢（バイト先の追加・編集）。色を塗った小さなシール。選んだものは押しこまれ、青インクの輪が付く */
+.color-swatches.job-swatches{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.job-swatches button.color-swatch{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:var(--tap);height:var(--tap);padding:0;
+  background:transparent;border:0;border-radius:0;transform:none;cursor:pointer;
+}
+.job-swatches .color-swatch-chip{
+  width:30px;height:30px;border-radius:6px;
+  border:2px solid var(--sumi);box-shadow:0 var(--lift-sm) 0 var(--sumi);
+  transition:transform .05s ease-out,box-shadow .05s ease-out;
+}
+.job-swatches button.color-swatch:active .color-swatch-chip{transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--sumi)}
+.job-swatches button.color-swatch.sel .color-swatch-chip{transform:translateY(var(--lift-sm));box-shadow:0 0 0 3px var(--paper),0 0 0 5.5px var(--ink)}
+
+/* ===== シフトのシート ===== */
+/* 1日あたりの見込み（付箋。今だけの計算なので、押せない） */
+.shift-preview{margin:4px 2px 18px}
+.shift-preview-sum{font-family:var(--hand);font-weight:600;font-size:15px;line-height:1.6}
+.shift-preview-v{font-size:18px}
+.shift-preview-v.is-total{font-size:var(--fs-2xl)}
+.shift-preview-sub{font-size:12px;margin-top:2px}
+/* 日付を選ぶ（いくつでも）。日付は小さなシール。選んだ日は押しこまれ、青インクが付く */
+.shift-cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px}
+.shift-cal-month{font-family:var(--hand);font-weight:600;font-size:var(--fs-lg)}
+.shift-cal-arrows{display:flex;gap:8px}
+.shift-cal-dow,.shift-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.shift-cal-dow{margin-bottom:4px}
+.shift-cal-dow-cell{font-size:11px;font-weight:700;color:var(--sumi-soft);text-align:center}
+.shift-cal-grid{row-gap:8px}
+#shift-cal-grid .chk-day{
+  min-height:var(--tap);padding:0;
+  font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi);
+  background:var(--paper);
+  border:1.5px solid color-mix(in srgb, var(--sumi) 45%, transparent);border-radius:6px;
+  box-shadow:0 var(--lift-sm) 0 color-mix(in srgb, var(--sumi) 45%, transparent);
+  transition:transform .05s ease-out,box-shadow .05s ease-out;
+}
+#shift-cal-grid .chk-day:active{transform:translateY(var(--lift-sm));box-shadow:none}
+#shift-cal-grid .chk-day.sel{background:var(--ink);color:var(--on-ink);border-color:var(--ink-edge);transform:translateY(var(--lift-sm));box-shadow:none}
+/* ほかの月の日は押しても選べないので、シールにしない（紙にうすく書くだけ） */
+#shift-cal-grid .chk-day.off{opacity:1;color:color-mix(in srgb, var(--sumi) 35%, transparent);background:transparent;border-color:transparent;box-shadow:none;cursor:default;transform:none}
+#shift-cal-grid .chk-day:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.shift-cal-total{margin-top:12px;font-size:13px;font-weight:700;color:var(--sumi)}
+.shift-cal-total-v{font-family:var(--hand);font-weight:600;font-size:var(--fs-lg)}
+.shift-cal-total-v.is-total{font-size:var(--fs-2xl);color:var(--ink)}
+
+@media (prefers-reduced-motion: reduce){
+  #shift-cal-grid .chk-day,.job-swatches .color-swatch-chip,.salary-idle-chev{transition:none}
+}
+
+/* ===== ほかの画面も使う、前からのルール（D45 より前の見た目のまま）=====
+   .salary-row・.salary-month・.salary-est・.salary-input は、設定のカードの引き落とし（src/screens/cards.ts）も使う。シフトの分は上で #salary-table に絞って作り直した。
+   .chk-day と .color-swatch は、予定のシート（src/screens/plans.ts）も使う。シフトの分は上で絞って作り直した。
+   予定のシートの作り直しのときに、上の #shift-cal-grid .chk-day・.job-swatches と同じ見た目にそろえる */
+.salary-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.salary-row:last-child{border-bottom:none}
+.salary-month{font-size:13px;font-weight:600;min-width:60px;flex-shrink:0}
+.salary-est{font-size:12px;color:var(--color-text-secondary);flex:1}
+.salary-input{min-height:44px;width:110px;padding:6px 10px;font-size:13px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);text-align:right}
 .chk-day{
   border:0.5px solid var(--color-border-secondary);
   border-radius:6px;padding:5px 2px;
@@ -29,21 +177,6 @@ button.chk-day{font:inherit;font-size:12px;font-weight:500;background:transparen
 button.chk-day.sel{color:#fff;background:#185FA5}
 button.chk-day:focus-visible{outline:2px solid var(--color-brand);outline-offset:1px}
 .chk-day.off{color:var(--color-text-secondary);opacity:.4}
-
-.salary-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
-.salary-row:last-child{border-bottom:none}
-.salary-month{font-size:13px;font-weight:600;min-width:60px;flex-shrink:0}
-.salary-est{font-size:12px;color:var(--color-text-secondary);flex:1}
-.salary-input{width:110px;padding:6px 10px;font-size:13px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);text-align:right}
-.year-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
-.year-item{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
-.year-item-l{font-size:10px;color:var(--color-text-secondary);margin-bottom:3px;font-weight:500}
-.year-item-v{font-size:17px;font-weight:700}
-.month-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-.month-bar-label{font-size:11px;color:var(--color-text-secondary);width:28px;text-align:right;flex-shrink:0}
-.month-bar-bg{flex:1;height:8px;background:var(--color-background-secondary);border-radius:4px;overflow:hidden}
-.month-bar{height:100%;border-radius:4px}
-.month-bar-val{font-size:11px;color:var(--color-text-secondary);width:72px;text-align:right;flex-shrink:0}
 .color-swatches{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .color-swatch{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent}
 /* 色の選択肢はボタン。見える丸は今と同じ大きさで、押せる所を 44px にする */
@@ -51,5 +184,3 @@ button.color-swatch{width:44px;height:44px;padding:3px;background-clip:content-b
 .color-swatches{gap:2px}
 button.color-swatch.sel{transform:none}
 .color-swatch.sel{border-color:var(--color-text-primary);transform:scale(1.15)}
-
-.job-add-toggle{width:100%}
