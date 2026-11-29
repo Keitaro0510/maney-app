@@ -126,6 +126,9 @@ Auth は、認可の途中で、**`<Site URL><authorization_url_path>?authorizat
 - [x] **OAuth Server**（ベータ）を有効にした。**Authorization Path** を `/` に、**Allow Dynamic OAuth Apps**（動的登録）を有効にした（確認のダイアログ「誰でもクライアントを登録できる公開の入口ができる」を承認。アプリ側は、claude.ai の戻り先以外を拒否して備えている）
 - [x] Edge Function `mcp`（検証用の `hello`・`whoami`。データには触れない）を本番にデプロイした（`verify_jwt = false`。関数が自分でトークンを検証する。バージョン1）
 
+その後の更新:
+- [x] 2026-11-29: 予定にひもづく準備のタスク（D44・Issue #216）入りにした（**バージョン6**）。先に本番の DB に `20261129120000_task_plan_link.sql` を当ててから、Supabase の CLI（`npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls`。`config.toml` の `verify_jwt = false` が使われる）でデプロイした。CLI は、別の端末で `npx supabase login` してから使う（Claude Code の `!` の中ではブラウザのログインができない）。Claude から動かすときは、本番への変更の確認が出るので、ユーザーの許可を取ってから `--yes` を付ける。認証なしで `401` と認証サーバーの案内、コネクタの `list_tasks` が `plan_id`・`plan` を返すことを確かめた
+
 読み取りで確かめたこと:
 - 認可サーバーの案内が、Claude が探すルート直下（`/.well-known/oauth-authorization-server/auth/v1`）で `200` で返る。動的登録の入口が動く（空の登録は「redirect_uris が必要」と検証の応答）
 - `mcp`: 認証なしは `401` と `WWW-Authenticate`、`/oauth-protected-resource` が認可サーバーを案内、壊れたトークンは `401`
