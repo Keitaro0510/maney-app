@@ -50,24 +50,24 @@
 .salary-job{margin-bottom:14px}
 .salary-job-name{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-family:var(--hand);font-weight:600;font-size:var(--fs-lg)}
 /* 1行: 何月払いか | 勤務の月と見込み | 実績を書く下線の欄 */
-.salary-row{display:grid;grid-template-columns:74px minmax(0,1fr) 116px;gap:8px;align-items:center;padding:8px 0;border-bottom:1.5px dashed var(--rule)}
-.salary-when{display:flex;flex-direction:column}
-.salary-month{font-family:var(--hand);font-weight:600;font-size:var(--fs-lg);line-height:1.3}
-.salary-paydate{font-size:11px;color:var(--sumi-soft)}
-.salary-est{font-size:12px;color:var(--sumi-soft);line-height:1.55}
-.salary-est-v{font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi)}
-.salary-field{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+#salary-table .salary-row{display:grid;grid-template-columns:74px minmax(0,1fr) 116px;gap:8px;align-items:center;padding:8px 0;border-bottom:1.5px dashed var(--rule)}
+#salary-table .salary-when{display:flex;flex-direction:column}
+#salary-table .salary-month{font-family:var(--hand);font-weight:600;font-size:var(--fs-lg);line-height:1.3}
+#salary-table .salary-paydate{font-size:11px;color:var(--sumi-soft)}
+#salary-table .salary-est{font-size:12px;color:var(--sumi-soft);line-height:1.55}
+#salary-table .salary-est-v{font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi)}
+#salary-table .salary-field{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
 /* 下線の欄に手書きで書く（16px 以上。小さいと iPhone が画面を拡大する） */
-.salary-input{
+#salary-table .salary-input{
   display:block;width:100%;min-height:var(--tap);padding:4px;
   font-family:var(--hand);font-weight:600;font-size:var(--fs-xl);text-align:right;color:var(--ink);
   background:transparent;border:0;border-bottom:2px solid var(--sumi);border-radius:0;
   -moz-appearance:textfield;appearance:textfield;
 }
-.salary-input::-webkit-inner-spin-button,.salary-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.salary-input::placeholder{font-size:var(--fs-md);color:color-mix(in srgb, var(--sumi) 42%, transparent)}
-.salary-input:focus{outline:none;border-bottom-color:var(--ink);background:var(--ink-tint)}
-.salary-done{font-family:var(--hand);font-weight:600;font-size:12px;color:var(--ink)}
+#salary-table .salary-input::-webkit-inner-spin-button,#salary-table .salary-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#salary-table .salary-input::placeholder{font-size:var(--fs-md);color:color-mix(in srgb, var(--sumi) 42%, transparent)}
+#salary-table .salary-input:focus{outline:none;border-bottom-color:var(--ink);background:var(--ink-tint)}
+#salary-table .salary-done{font-family:var(--hand);font-weight:600;font-size:12px;color:var(--ink)}
 /* 「勤務のない月も見る」（ふだんはたたむ。#71）。押せるので墨のシール */
 .salary-idle{margin-top:10px}
 .salary-idle summary{list-style:none}
@@ -158,9 +158,15 @@
   #shift-cal-grid .chk-day,.job-swatches .color-swatch-chip,.salary-idle-chev{transition:none}
 }
 
-/* ===== 予定のシートも使う、日付と色の選択肢（D45 より前の見た目のまま）=====
+/* ===== ほかの画面も使う、前からのルール（D45 より前の見た目のまま）=====
+   .salary-row・.salary-month・.salary-est・.salary-input は、設定のカードの引き落とし（src/screens/cards.ts）も使う。シフトの分は上で #salary-table に絞って作り直した。
    .chk-day と .color-swatch は、予定のシート（src/screens/plans.ts）も使う。シフトの分は上で絞って作り直した。
    予定のシートの作り直しのときに、上の #shift-cal-grid .chk-day・.job-swatches と同じ見た目にそろえる */
+.salary-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.salary-row:last-child{border-bottom:none}
+.salary-month{font-size:13px;font-weight:600;min-width:60px;flex-shrink:0}
+.salary-est{font-size:12px;color:var(--color-text-secondary);flex:1}
+.salary-input{min-height:44px;width:110px;padding:6px 10px;font-size:13px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);text-align:right}
 .chk-day{
   border:0.5px solid var(--color-border-secondary);
   border-radius:6px;padding:5px 2px;
