@@ -8,8 +8,8 @@ export function estimateAcct(): number {
   return state.server ? money.balanceAt(currentRows(), getToday()) : (parseInt(String(state.st.acctBase)) || 0);
 }
 
-// グラフ用。marks は日ごとの入出金（点を押したときに出す）、lowIndex は残高の最低点（D22）
-export function buildBalanceSeries(): { labels: string[]; balances: number[]; marks: string[][]; lowIndex: number } {
+// グラフ用。dates は日付（今日から）、marks は日ごとの入出金（お金が動いた日に点を打つ）、lowIndex は残高の最低点（D22）
+export function buildBalanceSeries(): { dates: string[]; labels: string[]; balances: number[]; marks: string[][]; lowIndex: number } {
   const rows = currentRows(), today = getToday();
   const series = money.balanceSeries(rows, today, money.SPENDABLE_DAYS);
   const marks: string[][] = series.map(() => []);
@@ -20,6 +20,7 @@ export function buildBalanceSeries(): { labels: string[]; balances: number[]; ma
   }
   const low = money.spendable(rows, today);
   return {
+    dates: series.map(point => point.date),
     labels: series.map((point, i) => {
       const date = ds2d(point.date);
       return i === 0 ? '今日' : `${date.getMonth() + 1}/${date.getDate()}`;
