@@ -9,17 +9,17 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 |---|---|
 | `list_cards` | カードの名前の一覧（払い方でカードを選ぶため） |
 | `list_plans` | 予定の一覧（期間・キーワード。省くと今日から60日先）。変える・消す相手の id を調べる |
-| `list_tasks` | タスクの一覧（済みを含める・期限・キーワード）。省くと、未完了を期限の近い順に |
+| `list_tasks` | タスクの一覧（済みを含める・期限・キーワード・`plan_id` でその予定の準備のタスクだけ）。省くと、未完了を期限の近い順に。ひもづく予定のタイトルと日付も返す |
 | `list_shifts` | バイトのシフトの一覧（バイト先の名前・日付・曜日・開始と終了・休憩・実働時間）。時給は出さない。バイトの予定は「予定」ではなく、シフトのテーブルにある |
 | `list_jobs` | バイト先の名前の一覧（シフトを入れるとき、どのバイト先か確かめる）。時給などは返さない |
 | `add_shift` | シフトを追加（バイト先の名前・日付・出勤・退勤・休憩）。**時給は指定させず、バイト先の今の時給をコピー**（アプリと同じ）。休憩を言っていなければ聞く。同じバイト先・日・時間があれば、入れずに知らせる |
 | `update_shift` | シフトを変える（バイト先・日付・出勤・退勤・休憩）。バイト先を変えたときだけ、時給も新しいバイト先のものにする |
 | `delete_shift` | シフトを削除 |
 | `add_plan` | 予定を追加（日付・終わりの日・時間・予算・払い方 cash／card・カード名・メモ）。同じタイトル・同じ日があれば、入れずに知らせる |
-| `update_plan` | 予定を変える（日付・時間・予算・払い方・タイトル・メモ・済み）。はじめの日だけ変えると、期間の長さを保って終わりの日もずれる。`start_time` に null で終日 |
-| `delete_plan` | 予定を削除 |
-| `add_task` | タスクを追加（期限・メモ・タグ）。同じタイトル・同じ期限の未完了があれば、入れずに知らせる |
-| `update_task` | タスクを変える（タイトル・期限・メモ・タグ）。`due_date` に null で期限なし |
+| `update_plan` | 予定を変える（日付・時間・予算・払い方・タイトル・メモ・済み）。はじめの日だけ変えると、期間の長さを保って終わりの日もずれる。`start_time` に null で終日。済みにしたとき、終わっていない準備のタスクがあれば件数を添える（D44） |
+| `delete_plan` | 予定を削除。準備のタスクがひもづいていれば、`prep_tasks` を省くと**消さずに件数を返す**。Claude がユーザーに「一緒に消す（`delete`）／タスクは残す（`keep`。ひもづけだけ外す）」を聞いてから呼び直す。タスクも同じ1回の保存で直す（D44） |
+| `add_task` | タスクを追加（期限・メモ・タグ・`plan_id`）。`plan_id` に予定の id を渡すと、その予定の準備のタスクになる。何日もある予定は、どの日の id でも初日にひもづく（D44）。同じタイトル・同じ期限の未完了があれば、入れずに知らせる |
+| `update_task` | タスクを変える（タイトル・期限・メモ・タグ・`plan_id`）。`due_date` に null で期限なし。`plan_id` に null でひもづけを外す |
 | `complete_task` | 済みにする（`done: false` で未完了に戻す） |
 | `delete_task` | タスクを削除 |
 | `whoami` | 動作確認。ログイン中のメールを返す |
@@ -38,7 +38,7 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 # 「ローカルで試す」の手順 1〜5 のあと（signing_keys・config.toml・supabase start・functions serve mcp・テストユーザー）
 node scripts/check-mcp-tools.mjs
 ```
-OAuth でトークンを取り、全ツールを順に呼ぶ（追加・重複・誤り・日付変更・時間を消す・済み・アプリが先に変えたあとの更新・削除）。作ったものは、終わりに片付ける。同意画面の代わりに、`getAuthorizationDetails` → `approveAuthorization` の順に呼ぶ（`getAuthorizationDetails` を飛ばすと、承認が `oauth_authorization_not_found` になる）
+OAuth でトークンを取り、全ツールを順に呼ぶ（追加・重複・誤り・日付変更・時間を消す・済み・予定にひもづく準備のタスク（D44）・アプリが先に変えたあとの更新・準備のタスクがある予定の削除・削除）。作ったものは、終わりに片付ける。同意画面の代わりに、`getAuthorizationDetails` → `approveAuthorization` の順に呼ぶ（`getAuthorizationDetails` を飛ばすと、承認が `oauth_authorization_not_found` になる）
 
 ## 仕組み
 

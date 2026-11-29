@@ -19,6 +19,7 @@ export interface TaskRow extends TaskLike {
   memo: string;
   position: number;
   tags?: string[]; // 古い端末の写しにはまだないことがある
+  plan_id?: string | null; // 準備のタスクがひもづく予定（D44）。古い端末の写しにはまだないことがある
 }
 
 /** 入力欄の区切りをそろえ、空欄と重複を除く。 */
@@ -168,3 +169,14 @@ export function homeSummary(tasks: TaskLike[], today: string): { today: number; 
   }
   return { today: todayCount, overdue };
 }
+
+// ---------- 予定にひもづく準備のタスク（D44） ----------
+
+/** その予定の準備のタスク。planIds は、何日もある予定のまとまりの id（src/plans.ts の planGroup）。並べ方は sortTasks と同じ */
+export function prepTasksOf<T extends TaskLike & { plan_id?: string | null }>(tasks: T[], planIds: Iterable<string>): T[] {
+  const ids = new Set(planIds);
+  return sortTasks(tasks.filter(t => !!t.plan_id && ids.has(t.plan_id)));
+}
+
+/** まだ終えていないタスクの件数 */
+export const openCount = (tasks: TaskLike[]): number => tasks.filter(t => !t.completed_at).length;

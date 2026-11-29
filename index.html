@@ -402,6 +402,8 @@
       <button type="button" class="task-chip" data-due="today">今日</button>
       <button type="button" class="task-chip" data-due="tomorrow">明日</button>
     </div></div>
+  <div class="fg"><label for="task-plan">予定の準備にする（なくてもよい）</label><select id="task-plan" class="task-plan-select" aria-describedby="task-plan-hint"></select>
+    <div class="hint" id="task-plan-hint">選ぶと、その予定の詳細に出ます。何日もある予定は、初日の予定にひもづきます</div></div>
   <div class="fg"><label for="task-memo">メモ</label><textarea id="task-memo" rows="3" style="height:auto;font-size:16px"></textarea></div>
   <div class="fg"><label for="task-tags">タグ <span class="task-tags-hint">複数は「、」で区切る</span></label><input id="task-tags" class="task-tags-input" placeholder="仕事、就活など" autocomplete="off"/><div class="task-tag-suggestions" id="task-edit-tag-suggestions"></div></div>
   <div class="task-sheet-actions">
@@ -409,6 +411,21 @@
     <span class="spacer"></span>
     <button type="button" class="ui-btn" data-task-action="close">キャンセル</button>
     <button type="button" class="ui-btn primary" data-task-action="save">保存</button>
+  </div>
+</dialog>
+
+<!-- 準備のタスクがある予定を消す前の確かめ（D44。動きは src/screens/plans.ts） -->
+<dialog class="sheet" id="plan-delete-sheet" aria-labelledby="plan-delete-title" aria-describedby="plan-delete-desc">
+  <div class="sheet-head">
+    <h2 id="plan-delete-title">予定を消す</h2>
+    <button type="button" class="icon-btn" aria-label="閉じる" data-plan-delete="cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p class="plan-delete-desc" id="plan-delete-desc"></p>
+  <ul class="plan-delete-tasks" id="plan-delete-tasks"></ul>
+  <div class="plan-delete-actions">
+    <button type="button" class="ui-btn danger" data-plan-delete="all">一緒に消す</button>
+    <button type="button" class="ui-btn" data-plan-delete="keep">タスクは残す（ひもづけだけ外す）</button>
+    <button type="button" class="ui-btn" data-plan-delete="cancel">キャンセル</button>
   </div>
 </dialog>
 
