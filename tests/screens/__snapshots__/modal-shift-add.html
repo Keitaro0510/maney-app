@@ -28,29 +28,44 @@
 <button type="button" class="pay-chip" data-shift-action="rest" data-minutes="60" aria-pressed="false">60分</button>
 <button type="button" class="pay-chip" data-shift-action="rest" data-minutes="90" aria-pressed="false">90分</button>
 </div>
-<input type="number" id="m-rest" value="0" min="0" step="5" placeholder="例: 60">
+<input type="number" inputmode="numeric" id="m-rest" value="0" min="0" step="5" placeholder="例: 60">
 </div>
-<div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; margin-bottom: 12px; font-size: 13px;">1日: <strong id="m-prev">¥10,400</strong>（深夜:<span id="m-night">0.0h</span>　休憩:<span id="m-rest-lbl">0分</span>）交通費:<strong id="m-transport">¥400</strong> 合計:<strong id="m-prev-total">¥10,800</strong>
+<aside class="fusen flat no-tape shift-preview" aria-label="1日あたりの見込み">
+<p class="fusen-title">1日あたりの見込み</p>
+<p class="shift-preview-sum">給料 <span class="shift-preview-v" id="m-prev">¥10,400</span> ＋ 交通費 <span class="shift-preview-v" id="m-transport">¥400</span> ＝ <span class="shift-preview-v is-total" id="m-prev-total">¥10,800</span>
+</p>
+<p class="shift-preview-sub">深夜 <span id="m-night">0.0h</span>　休憩 <span id="m-rest-lbl">0分</span>
+</p>
+</aside>
+<div class="fg shift-days">
+<label>日付を選ぶ（いくつでも）</label>
+<div class="shift-cal-head">
+<span id="m-month-lbl" class="shift-cal-month">2026年11月</span>
+<div class="shift-cal-arrows">
+<button class="btn sm" data-shift-action="cal-prev" aria-label="前の月">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M15 5l-7 7 7 7">
+</path>
+</svg>
+</button>
+<button class="btn sm" data-shift-action="cal-next" aria-label="次の月">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
 </div>
-<div class="fg">
-<label>日付を選択（複数OK）</label>
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-<span id="m-month-lbl" style="font-size: 13px; color: var(--color-text-secondary); font-weight: 500;">2026年11月</span>
-<div style="display: flex; gap: 6px;">
-<button class="btn sm" data-shift-action="cal-prev">←</button>
-<button class="btn sm" data-shift-action="cal-next">→</button>
 </div>
+<div class="shift-cal-dow" id="shift-cal-dow" aria-hidden="true">
+<div class="shift-cal-dow-cell">日</div>
+<div class="shift-cal-dow-cell">月</div>
+<div class="shift-cal-dow-cell">火</div>
+<div class="shift-cal-dow-cell">水</div>
+<div class="shift-cal-dow-cell">木</div>
+<div class="shift-cal-dow-cell">金</div>
+<div class="shift-cal-dow-cell">土</div>
 </div>
-<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 4px;" id="shift-cal-dow">
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">日</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">月</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">火</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">水</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">木</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">金</div>
-<div style="font-size: 11px; color: var(--color-text-secondary); text-align: center; font-weight: 500;">土</div>
-</div>
-<div id="shift-cal-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;">
+<div class="shift-cal-grid" id="shift-cal-grid">
 <button type="button" class="chk-day" aria-label="11月1日" data-shift-action="day" data-date="2026-11-01" data-other="false" aria-pressed="false">1</button>
 <button type="button" class="chk-day" aria-label="11月2日" data-shift-action="day" data-date="2026-11-02" data-other="false" aria-pressed="false">2</button>
 <button type="button" class="chk-day" aria-label="11月3日" data-shift-action="day" data-date="2026-11-03" data-other="false" aria-pressed="false">3</button>
@@ -87,12 +102,12 @@
 <button type="button" class="chk-day off" aria-label="12月4日" data-shift-action="day" data-date="2026-12-04" data-other="true" aria-pressed="false">4</button>
 <button type="button" class="chk-day off" aria-label="12月5日" data-shift-action="day" data-date="2026-12-05" data-other="true" aria-pressed="false">5</button>
 </div>
-<div style="font-size: 13px; color: var(--color-text-secondary); margin-top: 8px;">選択中: <span id="sel-days-count">0日</span>　合計: <strong id="m-total-all">¥0</strong>
+<p class="shift-cal-total">選んだ日 <span class="shift-cal-total-v" id="sel-days-count">0日</span>　合計 <span class="shift-cal-total-v is-total" id="m-total-all">¥0</span>
+</p>
 </div>
-</div>
-<div style="display: flex; gap: 8px; justify-content: flex-end;">
+<div class="shift-actions">
 <button class="btn" data-shift-action="close-shift">キャンセル</button>
-<button class="btn primary" data-shift-action="save-shift">一括保存</button>
+<button class="btn primary" data-shift-action="save-shift">選んだ日に追加</button>
 </div>
 </div>
 </div>

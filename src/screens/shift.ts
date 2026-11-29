@@ -18,7 +18,7 @@ export function onShiftDayChanged(prev: Date, now: Date): void {
   ({y:shiftCalY,m:shiftCalM}=followMonth({y:shiftCalY,m:shiftCalM},prev,now));
   ({y:shiftListY,m:shiftListM}=followMonth({y:shiftListY,m:shiftListM},prev,now));
 }
-export function openShiftModal(ds?: string): void{ui.elementById('m-job').innerHTML=!state.st.jobs.some(j=>!j._deleted)?'<option value="">先にバイト先を登録</option>':state.st.jobs.filter(j=>!j._deleted).map(j=>`<option value="${ui.escapeHtml(j.name)}">${ui.escapeHtml(j.name)}</option>`).join('');selShiftDays.clear();if(ds){selShiftDays.add(ds);shiftCalY=ds2d(ds).getFullYear();shiftCalM=ds2d(ds).getMonth();}else{shiftCalY=shiftListY;shiftCalM=shiftListM;}ui.inputById('m-start').value='09:00';ui.inputById('m-end').value='17:00';ui.inputById('m-rest').value='0';renderRestChips();ui.elementById('shift-cal-dow').innerHTML=DAYS.map(d=>`<div style="font-size:11px;color:var(--color-text-secondary);text-align:center;font-weight:500">${d}</div>`).join('');updateShiftPreview();renderShiftCal();ui.elementById('shift-mbg').classList.add('open');}
+export function openShiftModal(ds?: string): void{ui.elementById('m-job').innerHTML=!state.st.jobs.some(j=>!j._deleted)?'<option value="">先にバイト先を登録</option>':state.st.jobs.filter(j=>!j._deleted).map(j=>`<option value="${ui.escapeHtml(j.name)}">${ui.escapeHtml(j.name)}</option>`).join('');selShiftDays.clear();if(ds){selShiftDays.add(ds);shiftCalY=ds2d(ds).getFullYear();shiftCalM=ds2d(ds).getMonth();}else{shiftCalY=shiftListY;shiftCalM=shiftListM;}ui.inputById('m-start').value='09:00';ui.inputById('m-end').value='17:00';ui.inputById('m-rest').value='0';renderRestChips();ui.elementById('shift-cal-dow').innerHTML=DAYS.map(d=>`<div class="shift-cal-dow-cell">${d}</div>`).join('');updateShiftPreview();renderShiftCal();ui.elementById('shift-mbg').classList.add('open');}
 export function renderRestChips(): void{const el=ui.elementById('m-rest-chips');if(!el)return;const cur=parseInt(ui.inputById('m-rest').value)||0;const opts=[0,45,60,90];el.innerHTML=opts.map(v=>`<button type="button" class="pay-chip${cur===v?' sel':''}" data-shift-action="rest" data-minutes="${v}">${v===0?'なし':v+'分'}</button>`).join('');}
 export function setRestMin(v: number): void{ui.inputById('m-rest').value=String(v);renderRestChips();updateShiftPreview();}
 // 退勤が出勤より後かを確かめ、違えば入力画面に知らせを出す。日をまたぐシフトは登録しない（給料を計算できないため）
@@ -32,11 +32,35 @@ export function saveShift(): void{const job=ui.selectById('m-job').value,start=u
 export function closeShiftModal(): void{ui.elementById('shift-mbg').classList.remove('open');}
 export function shiftListPrev(): void{const nm=addM(shiftListY,shiftListM,-1);shiftListY=nm.y;shiftListM=nm.m;renderShiftList();}
 export function shiftListNext(): void{const nm=addM(shiftListY,shiftListM,1);shiftListY=nm.y;shiftListM=nm.m;renderShiftList();}
-export function renderShiftList(): void{const y=shiftListY,m=shiftListM;const ms=monthShifts(y,m).sort((a,b)=>a.date.localeCompare(b.date));const isCurrentMonth=(y===gY()&&m===gM());const payM=addM(y,m,1);const totalInc=ms.reduce((a,s)=>a+calcShiftInc(s).total,0);ui.elementById('shift-list-month-label').textContent=`${y}年${m+1}月のシフト`;const jobsInMonth=[...new Set(ms.map(s=>s.job))];const payLabel=jobsInMonth.length?jobsInMonth.map(jn=>{const job=state.st.jobs.find(j=>j.name===jn);return `${jn} ${payM.m+1}月${monthDay(payM.y,payM.m,jobPayDay(job))}日`;}).join('　'):`${payM.m+1}月${monthDay(payM.y,payM.m,parseInt(String(state.st.shiftPayDay))||10)}日払い`;ui.elementById('shift-list-month-sub').textContent=`${ms.length}件　¥${totalInc.toLocaleString()}　→　${payLabel}`;ui.elementById('shift-list-month-label').style.color=isCurrentMonth?'#185FA5':'var(--color-text-primary)';ui.elementById('shift-met-month-label').textContent=`${m+1}月出勤`;ui.elementById('s-days').textContent=ms.length+'日';ui.elementById('s-hours').textContent=ms.reduce((a,s)=>a+calcH(s.start ?? '',s.end ?? '',s.rest),0).toFixed(1)+'h';ui.elementById('s-income').textContent='¥'+totalInc.toLocaleString();if(!ms.length){ui.elementById('shift-list').innerHTML='<div class="empty">この月のシフトなし</div>';return;}ui.elementById('shift-list').innerHTML=ms.map(s=>{const c=jobColorByName(s.job),d=ds2d(s.date),ri=state.st.shifts.indexOf(s),r=calcShiftInc(s);return `<div class="ri"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0"><span style="font-size:13px;color:var(--color-text-secondary)">${d.getMonth()+1}/${d.getDate()}(${DAYS[d.getDay()]})</span><span class="badge" style="background:${c.bg};color:${c.fg}">${ui.escapeHtml(s.job)}</span><div><div style="font-size:13px">${s.start}〜${s.end}</div><div style="font-size:11px;color:var(--color-text-secondary)">${r.restMin>0?`休憩${r.restMin}分 `:''}${r.nightH>0?`深夜${r.nightH.toFixed(1)}h `:''} ${r.transport>0?`交通費¥${r.transport.toLocaleString()}`:''}</div></div></div><div style="display:flex;align-items:center;gap:8px;flex:none"><span style="font-size:14px;font-weight:600;color:#3B6D11">¥${r.total.toLocaleString()}</span><button class="btn sm del" data-shift-action="delete-shift" data-index="${ri}">削除</button></div></div>`;}).join('');}
+export function renderShiftList(): void{
+  const y=shiftListY,m=shiftListM;
+  const ms=monthShifts(y,m).sort((a,b)=>a.date.localeCompare(b.date));
+  const isCurrentMonth=(y===gY()&&m===gM());
+  const payM=addM(y,m,1);
+  const totalInc=ms.reduce((a,s)=>a+calcShiftInc(s).total,0);
+  const label=ui.elementById('shift-list-month-label');
+  label.textContent=`${y}年${m+1}月のシフト`;
+  // 今の月は青インクで書く（色はトークン。夜のノートでも読める。D45）
+  label.classList.toggle('is-current',isCurrentMonth);
+  const jobsInMonth=[...new Set(ms.map(s=>s.job))];
+  const payLabel=jobsInMonth.length?jobsInMonth.map(jn=>{const job=state.st.jobs.find(j=>j.name===jn);return `${jn} ${payM.m+1}月${monthDay(payM.y,payM.m,jobPayDay(job))}日`;}).join('　'):`${payM.m+1}月${monthDay(payM.y,payM.m,parseInt(String(state.st.shiftPayDay))||10)}日`;
+  ui.elementById('shift-list-month-sub').textContent=`${ms.length}件　¥${totalInc.toLocaleString()}　振込 ${payLabel}`;
+  ui.elementById('shift-met-month-label').textContent=`${m+1}月出勤`;
+  ui.elementById('s-days').textContent=ms.length+'日';
+  ui.elementById('s-hours').textContent=ms.reduce((a,s)=>a+calcH(s.start ?? '',s.end ?? '',s.rest),0).toFixed(1)+'h';
+  ui.elementById('s-income').textContent='¥'+totalInc.toLocaleString();
+  if(!ms.length){ui.elementById('shift-list').innerHTML='<div class="empty">この月のシフトはまだありません。「シフトを追加」から書きこめます</div>';return;}
+  // 1行: 日付（手書き）・バイト先（色の点と手書きの名前）と時間・金額（青インク）・削除のシール
+  ui.elementById('shift-list').innerHTML=ms.map(s=>{
+    const c=jobColorByName(s.job),d=ds2d(s.date),ri=state.st.shifts.indexOf(s),r=calcShiftInc(s);
+    const notes=[r.restMin>0?`休憩${r.restMin}分`:'',r.nightH>0?`深夜${r.nightH.toFixed(1)}h`:'',r.transport>0?`交通費¥${r.transport.toLocaleString()}`:''].filter(Boolean).map(t=>`<span>${t}</span>`).join('');
+    return `<div class="ri shift-row"><span class="shift-row-date">${d.getMonth()+1}/${d.getDate()}<small>(${DAYS[d.getDay()]})</small></span><div class="shift-row-body"><div class="shift-row-main"><span class="dot" style="background:${c.dot}" aria-hidden="true"></span><span class="shift-row-job">${ui.escapeHtml(s.job)}</span><span class="shift-row-time">${s.start}〜${s.end}</span></div>${notes?`<div class="shift-row-note">${notes}</div>`:''}</div><span class="shift-row-amt">¥${r.total.toLocaleString()}</span><button class="btn sm del" data-shift-action="delete-shift" data-index="${ri}" aria-label="${d.getMonth()+1}月${d.getDate()}日の${ui.escapeHtml(s.job)}のシフトを削除">削除</button></div>`;
+  }).join('');
+}
 export function renderShiftSection(): void{renderIncome();renderSalaryTable();renderMonthBars();const y=gY(),m=gM(),ms=monthShifts(y,m),totalInc=ms.reduce((a,s)=>a+calcShiftInc(s).total,0),transport=ms.reduce((a,s)=>a+calcShiftInc(s).transport,0);ui.elementById('year-this-month').textContent='¥'+(totalInc-transport).toLocaleString();ui.elementById('year-transport').textContent='¥'+transport.toLocaleString();renderShiftList();renderJobList();}
 export function renderSalaryTable(): void{
   const y=gY(),el=ui.elementById('salary-table');
-  if(!state.st.jobs.length){el.innerHTML='<div class="empty">バイト先を登録するとここに表示されます</div>';return;}
+  if(!state.st.jobs.length){el.innerHTML='<div class="empty">バイト先を登録すると、ここに月ごとの給料が出ます</div>';return;}
   let html='';
   state.st.jobs.forEach(job=>{
     const pay=jobPayDay(job),c=jobColorObj(job);
@@ -56,24 +80,21 @@ export function renderSalaryTable(): void{
       const dispActual=actual?parseInt(String(actual.actualAmount)):null;
       const idle=estimated===0&&!actual;
       if(idle)idleCount++;
+      // 1行: 何月払いか（手書き）・勤務の月と見込み・実績を書く下線の欄
       const row=`<div class="salary-row">
-        <span class="salary-month">${payM}月払い</span>
-        <span class="salary-est">
-          ${shiftY !== y ? shiftY+'年' : ''}${shiftM+1}月分の勤務<br>
-          推定 ¥${estimated.toLocaleString()}<br>
-          <span style="font-size:10px">${y}年${payM}月${pay}日振込</span>
-        </span>
-        <div style="display:flex;align-items:center;gap:6px">
-          <input class="salary-input" type="number" inputmode="numeric" placeholder="実績額"
+        <div class="salary-when"><span class="salary-month">${payM}月払い</span><span class="salary-paydate">${payM}/${pay} 振込</span></div>
+        <div class="salary-est">${shiftY !== y ? shiftY+'年' : ''}${shiftM+1}月分の勤務<br>見込み <span class="salary-est-v">¥${estimated.toLocaleString()}</span></div>
+        <div class="salary-field">
+          <input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" aria-label="${payM}月払いの実績額（${ui.escapeHtml(job.name)}）"
             value="${dispActual||''}"
             data-shift-action="salary" data-job="${ui.escapeHtml(job.name)}" data-pay-year="${y}" data-pay-month="${payM}" data-shift-year="${shiftY}" data-shift-month="${shiftM}"/>
-          ${dispActual?'<span class="act-badge">入力済</span>':''}
+          ${dispActual?'<span class="salary-done">✓ 入力済</span>':''}
         </div>
       </div>`;
       if(idle)idleRows+=row;else rows+=row;
     }
-    const idleHtml=idleCount?`<details class="salary-idle"><summary>勤務のない月も見る（${idleCount}か月）</summary>${idleRows}</details>`:'';
-    html+=`<div style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:6px;margin:10px 0 4px"><div class="dot" style="background:${c.dot}"></div><span style="font-size:13px;font-weight:600">${ui.escapeHtml(job.name)}</span></div>${rows||'<div class="empty">今年はまだ勤務がありません</div>'}${idleHtml}</div>`;
+    const idleHtml=idleCount?`<details class="salary-idle"><summary class="btn sm sumi">勤務のない月も見る（${idleCount}か月）<svg class="salary-idle-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></summary>${idleRows}</details>`:'';
+    html+=`<div class="salary-job"><div class="salary-job-name"><span class="dot" style="background:${c.dot}" aria-hidden="true"></span>${ui.escapeHtml(job.name)}</div>${rows||'<div class="empty">今年はまだ勤務がありません</div>'}${idleHtml}</div>`;
   });
   el.innerHTML=html;
 }
@@ -126,17 +147,30 @@ export function yearEstimatedIncome(): number{
   return total;
 }
 // 今年の収入（D38）。確定申告に使う数字だけ。壁（扶養の限度額）との比べ・「超えています」は出さない
+// 紙に書いた明細のように、ラベルと金額を点線（リーダー）でつなぐ。合計だけ青インクで大きく書く（D45）
 export function renderIncome(): void{
   const s=incomeSummary(yearConfirmedIncome(),yearEstimatedIncome());
-  const row=(label: string,value: number,bold=false): string=>`<div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--color-border-tertiary)"><span style="font-size:13px;color:${bold?'var(--color-text-primary)':'var(--color-text-secondary)'};font-weight:${bold?700:400}">${label}</span><span style="font-size:${bold?22:16}px;font-weight:700">¥${value.toLocaleString()}</span></div>`;
-  ui.elementById('income-content').innerHTML=row('今までに受け取った額',s.received)+row('これから受け取る予定（シフト通り）',s.upcoming)+row('今年の合計（シフト通りなら）',s.total,true)+'<div style="font-size:12px;color:var(--color-text-secondary);margin-top:8px;line-height:1.6">振り込まれた年で数えます。交通費は含みません。バイト以外の給与は、設定に入れた額を足しています。</div>';
+  const row=(label: string,value: number,total=false): string=>`<div class="income-row${total?' is-total':''}"><span class="income-l">${label}</span><span class="income-dots" aria-hidden="true"></span><span class="income-v">¥${value.toLocaleString()}</span></div>`;
+  ui.elementById('income-content').innerHTML=row('今までに受け取った額',s.received)+row('これから受け取る予定（シフト通り）',s.upcoming)+row('今年の合計（シフト通りなら）',s.total,true)+'<p class="income-note">振り込まれた年で数えます。交通費は含みません。バイト以外の給与は、設定に入れた額を足しています。</p>';
 }
-export function renderMonthBars(): void{const y=gY(),vals=Array.from({length:12},(_,m)=>{if(!state.st.jobs.length)return totalShiftIncNoTransport(y,m);return state.st.jobs.reduce((sum,job)=>{const a=getActualSalary(job.name,y,m);return sum+(a?parseInt(String(a.actualAmount)):totalShiftIncNoTransportForJob(job.name,y,m));},0);}),hasActual=Array.from({length:12},(_,m)=>state.st.jobs.length?state.st.jobs.some(job=>getActualSalary(job.name,y,m)):false);const maxV=Math.max(...vals,1);let html='';for(let m=0;m<12;m++){const v=vals[m],pct=Math.round(v/maxV*100),isCurrent=m===gM(),actual=hasActual[m];html+=`<div class="month-bar-row"><span class="month-bar-label" style="${isCurrent?'color:var(--color-text-primary);font-weight:600':''}">${m+1}月</span><div class="month-bar-bg"><div class="month-bar" style="width:${pct}%;background:${actual?'#3B6D11':isCurrent?'#185FA5':'#185FA540'}"></div></div><span class="month-bar-val">${v>0?(actual?'¥'+v.toLocaleString()+'✓':'¥'+v.toLocaleString()):'-'}</span></div>`;}ui.elementById('month-bars').innerHTML=html;}
+// 月別の収入。方眼の上に青インクで線を引く。振り込まれた額（実績）は塗り、シフトからの見込みはうすく（D45）
+export function renderMonthBars(): void{const y=gY(),vals=Array.from({length:12},(_,m)=>{if(!state.st.jobs.length)return totalShiftIncNoTransport(y,m);return state.st.jobs.reduce((sum,job)=>{const a=getActualSalary(job.name,y,m);return sum+(a?parseInt(String(a.actualAmount)):totalShiftIncNoTransportForJob(job.name,y,m));},0);}),hasActual=Array.from({length:12},(_,m)=>state.st.jobs.length?state.st.jobs.some(job=>getActualSalary(job.name,y,m)):false);const maxV=Math.max(...vals,1);let html='';for(let m=0;m<12;m++){const v=vals[m],pct=Math.round(v/maxV*100),isCurrent=m===gM(),actual=hasActual[m];html+=`<div class="month-bar-row${isCurrent?' is-current':''}"><span class="month-bar-label">${m+1}月</span><div class="month-bar-bg"><div class="month-bar${actual?' is-actual':''}" style="width:${pct}%"></div></div><span class="month-bar-val">${v>0?'¥'+v.toLocaleString()+(actual?'<span class="month-bar-check" aria-hidden="true">✓</span><span class="sr-only">（振り込まれた額）</span>':''):'-'}</span></div>`;}ui.elementById('month-bars').innerHTML=html;}
 let jobAddColorSel: string | null = null;
 export function ensureJobAddColor(): void{if(!jobAddColorSel)jobAddColorSel=PLAN_COLORS[state.st.jobs.length%PLAN_COLORS.length].key;renderJobAddColorSwatches();}
-export function renderJobAddColorSwatches(): void{const el=ui.elementById('job-color-swatches');if(!el)return;el.innerHTML=PLAN_COLORS.map(c=>`<button type="button" class="color-swatch${jobAddColorSel===c.key?' sel':''}" style="background:${c.dot}" data-shift-action="add-color" data-color="${c.key}" aria-label="${COLOR_NAMES[c.key]}"></button>`).join('');}
+// 色の選択肢は、色を塗った小さなシール（押すと沈む）。見た目は css/screens/shift.css の .job-swatches
+const jobSwatches=(sel: string | null, action: string): string=>PLAN_COLORS.map(c=>`<button type="button" class="color-swatch${sel===c.key?' sel':''}" data-shift-action="${action}" data-color="${c.key}" aria-label="${COLOR_NAMES[c.key]}"><span class="color-swatch-chip" style="background:${c.dot}" aria-hidden="true"></span></button>`).join('');
+export function renderJobAddColorSwatches(): void{const el=ui.elementById('job-color-swatches');if(!el)return;el.innerHTML=jobSwatches(jobAddColorSel,'add-color');}
 export function selJobAddColor(key: string): void{jobAddColorSel=key;renderJobAddColorSwatches();}
-export function renderJobList(): void{ensureJobAddColor();const el=ui.elementById('job-list');el.innerHTML=!state.st.jobs.some(j=>!j._deleted)?'<div class="empty">バイト先未登録</div>':state.st.jobs.map((j,i)=>{if(j._deleted)return'';const c=jobColorObj(j);return `<div class="ri"><div style="display:flex;align-items:center;gap:8px"><div class="dot" style="background:${c.dot}"></div><div><div style="font-size:14px">${ui.escapeHtml(j.name)}</div><div style="font-size:11px;color:var(--color-text-secondary)">時給 ¥${j.wage} / 深夜 ${j.nightStart||'22:00'}〜+${j.nightRate||25}% / 交通費 ¥${(j.transport||0)*2}/回</div><div style="font-size:11px;color:var(--color-text-secondary)">締め日 ${(parseInt(String(j.closeDay))||31)>=28?'月末':(parseInt(String(j.closeDay))||31)+'日'} / 給料日 翌月${jobPayDay(j)}日</div></div></div><div style="display:flex;gap:6px"><button class="btn sm edit" data-shift-action="edit-job" data-index="${i}">編集</button><button class="btn sm del" data-shift-action="delete-job" data-index="${i}">削除</button></div></div>`;}).join('');}
+export function renderJobList(): void{
+  ensureJobAddColor();
+  const el=ui.elementById('job-list');
+  if(!state.st.jobs.some(j=>!j._deleted)){el.innerHTML='<div class="empty">バイト先はまだありません。「バイト先を追加」から書きこめます</div>';return;}
+  el.innerHTML=state.st.jobs.map((j,i)=>{
+    if(j._deleted)return'';
+    const c=jobColorObj(j),close=parseInt(String(j.closeDay))||31;
+    return `<div class="ri job-row"><div class="job-row-body"><div class="job-row-name"><span class="dot" style="background:${c.dot}" aria-hidden="true"></span>${ui.escapeHtml(j.name)}</div><div class="job-row-note"><span>時給 ¥${(j.wage ?? 0).toLocaleString()}</span><span>深夜 ${j.nightStart||'22:00'}〜 +${j.nightRate||25}%</span><span>交通費 ¥${((j.transport||0)*2).toLocaleString()}/回</span><span>締め日 ${close>=28?'月末':close+'日'}</span><span>給料日 翌月${jobPayDay(j)}日</span></div></div><div class="job-row-actions"><button class="btn sm edit" data-shift-action="edit-job" data-index="${i}" aria-label="${ui.escapeHtml(j.name)}を編集">編集</button><button class="btn sm del" data-shift-action="delete-job" data-index="${i}" aria-label="${ui.escapeHtml(j.name)}を削除">削除</button></div></div>`;
+  }).join('');
+}
 export function addJob(): void{const name=ui.inputById('job-name').value.trim(),wage=parseInt(ui.inputById('job-wage').value)||0;if(!name||!wage)return;const nightStart=ui.inputById('job-night-start').value||'22:00',nightRate=parseInt(ui.inputById('job-night-rate').value)||25,transport=parseInt(ui.inputById('job-transport').value)||0,closeDayVal=parseInt(ui.inputById('job-close-day').value)||parseInt(String(state.st.shiftCloseDay))||31,payDayVal=parseInt(ui.inputById('job-pay-day').value)||parseInt(String(state.st.shiftPayDay))||10,color=jobAddColorSel||PLAN_COLORS[state.st.jobs.length%PLAN_COLORS.length].key;state.st.jobs.push({name,wage,nightStart,nightRate,transport,closeDay:closeDayVal,payDay:payDayVal,color});save();ui.inputById('job-name').value='';ui.inputById('job-wage').value='';ui.inputById('job-transport').value='';ui.inputById('job-close-day').value='';ui.inputById('job-pay-day').value='';jobAddColorSel=null;renderJobList();renderShiftSection();renderCal();toggleJobAdd(false);ui.toast(`「${name}」を追加しました`);}
 // 「バイト先を追加」の欄を開く・閉じる（open を省くと、開いていれば閉じる）
 export function toggleJobAdd(open?: boolean): void{
@@ -148,7 +182,7 @@ export function toggleJobAdd(open?: boolean): void{
 let jobEditIdx=-1,jobEditColorSel='blue';
 export function openJobEdit(i: number): void{jobEditIdx=i;const j=state.st.jobs[i];ui.inputById('je-name').value=j.name;ui.inputById('je-wage').value=String(j.wage ?? '');ui.inputById('je-night-start').value=j.nightStart||'22:00';ui.inputById('je-night-rate').value=String(j.nightRate||25);ui.inputById('je-transport').value=String(j.transport||'');ui.inputById('je-close-day').value=String(j.closeDay||state.st.shiftCloseDay||31);ui.inputById('je-pay-day').value=String(j.payDay||state.st.shiftPayDay||10);jobEditColorSel=jobColorObj(j).key;renderJobEditColorSwatches();ui.elementById('job-edit-mbg').classList.add('open');}
 export function closeJobEdit(): void{ui.elementById('job-edit-mbg').classList.remove('open');}
-export function renderJobEditColorSwatches(): void{ui.elementById('je-color-swatches').innerHTML=PLAN_COLORS.map(c=>`<button type="button" class="color-swatch${jobEditColorSel===c.key?' sel':''}" style="background:${c.dot}" data-shift-action="edit-color" data-color="${c.key}" aria-label="${COLOR_NAMES[c.key]}"></button>`).join('');}
+export function renderJobEditColorSwatches(): void{ui.elementById('je-color-swatches').innerHTML=jobSwatches(jobEditColorSel,'edit-color');}
 export function selJobEditColor(key: string): void{jobEditColorSel=key;renderJobEditColorSwatches();}
 export function saveJobEdit(): void{const name=ui.inputById('je-name').value.trim(),wage=parseInt(ui.inputById('je-wage').value)||0;if(!name||!wage||jobEditIdx<0)return;const oldName=state.st.jobs[jobEditIdx].name;const nightStart=ui.inputById('je-night-start').value||'22:00',nightRate=parseInt(ui.inputById('je-night-rate').value)||25,transport=parseInt(ui.inputById('je-transport').value)||0,closeDayVal=parseInt(ui.inputById('je-close-day').value)||parseInt(String(state.st.shiftCloseDay))||31,payDayVal=parseInt(ui.inputById('je-pay-day').value)||parseInt(String(state.st.shiftPayDay))||10;state.st.jobs[jobEditIdx]={_id:state.st.jobs[jobEditIdx]._id,name,wage,nightStart,nightRate,transport,closeDay:closeDayVal,payDay:payDayVal,color:jobEditColorSel};if(oldName!==name){state.st.shifts.forEach(s=>{if(s.job===oldName)s.job=name;});state.st.actualInputs.forEach(a=>{if(a.type==='shift'&&a.job===oldName){a.job=name;a.salaryKey=a.salaryKey.replace(`${oldName}|`,`${name}|`);}});}save();closeJobEdit();renderJobList();renderShiftSection();renderCal();renderHome();}
 export function delJob(i: number): void{state.st.jobs[i]._deleted=true;/* 削除済みにする */save();renderJobList();}
