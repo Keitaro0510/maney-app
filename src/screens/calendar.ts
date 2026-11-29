@@ -5,16 +5,16 @@ import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS }
 import { followMonth } from '../clock.ts';
 import * as MoneyUI from '../ui.ts';
 import * as MoneyTasks from '../tasks.ts';
-import { taskRows } from './tasks.ts';
+import { taskRows, planRows, openTaskSheet, openNewTaskSheet, onTasksChanged } from './tasks.ts';
 import { monthShifts, jobPayDay, jobCloseDayNum, getActualSalary, totalShiftIncForJob, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
-import { getPlansForDay, planTimeOnDay, hm2min } from '../plans.ts';
+import { getPlansForDay, planTimeOnDay, hm2min, planGroup } from '../plans.ts';
 import { getLedgerForDay, ledgerPayLabel } from '../ledger.ts';
 import { cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
 import { jobColorByName, planColor } from '../palette.ts';
 import { renderHome } from './home.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
-import { openPlanModal, openPlanEdit } from './plans.ts';
+import { openPlanModal, openPlanEdit, deletePlan } from './plans.ts';
 import { openShiftModal } from './shift.ts';
 import { openLedgerModal, openLdgEdit, delLedger } from './ledger.ts';
 import type { StShift } from '../compat.ts';
@@ -187,6 +187,22 @@ function dayCellHtml(ds: string,y2: number,m2: number,day: number,other: boolean
   return `<div class="cday${other?' otherm':''}${isT?' today':''}${selected?' selected':''}" data-day="${ds}" role="button" tabindex="0" aria-label="${y2}年${m2+1}月${day}日の詳細を表示${taskLabel}" aria-expanded="${selected}" aria-controls="day-detail" aria-describedby="cal-detail-hint"><div class="cday-top"><div class="dnum" style="color:${dnumColor}">${day}</div>${taskMark}</div>${pills}</div>`;
 }
 
+// 予定の準備のタスク（D44）。何日もある予定は、まとまりのどの日にも、初日にひもづくタスクを出す。
+// タスクを押すと編集の画面（完了はタスクのタブで。D10）。下のボタンで、この予定の準備のタスクを足す
+function prepHtml(planId: string | undefined,title: string,dot: string,planList: ReturnType<typeof planRows>,allTasks: ReturnType<typeof taskRows>): string{
+  if(!planId)return '';
+  const group=planGroup(planList,planId);
+  const prep=MoneyTasks.prepTasksOf(allTasks,group.length?group.map(g=>g.id):[planId]);
+  const left=MoneyTasks.openCount(prep),today=getToday();
+  const head=prep.length?`<div class="plan-prep-head"><span>準備のタスク</span><span class="plan-prep-count${left?'':' all-done'}">${left?`残り ${left} 件`:'すべて済み'}</span></div>`:'';
+  const items=prep.map(tk=>{
+    const name=MoneyUI.escapeHtml(tk.title),due=MoneyTasks.dueLabel(tk.due_date,today,!!tk.completed_at);
+    const late=!tk.completed_at&&tk.due_date&&tk.due_date<today;
+    return `<button type="button" class="plan-prep-task${tk.completed_at?' done':''}" data-cal-action="open-task" data-task-id="${tk.id}" aria-label="準備のタスク「${name}」${tk.completed_at?'（済み）':''}を開く"><span class="plan-prep-mark" aria-hidden="true"></span><span class="plan-prep-name">${name}</span>${due?`<span class="plan-prep-due${late?' late':''}">${MoneyUI.escapeHtml(due)}</span>`:''}<span class="plan-prep-more" aria-hidden="true">›</span></button>`;
+  }).join('');
+  return `<div class="plan-prep" style="--plan-thread:${dot}">${head}${items}<button type="button" class="plan-prep-add" data-cal-action="add-prep" data-plan-id="${planId}" aria-label="「${title}」の準備のタスクを足す"><span aria-hidden="true">＋</span>準備のタスクを足す</button></div>`;
+}
+
 // 指定日のイベントを、今までの追加順で集める。
 type DayItem = { sort: number; html: string };
 function buildDay(ds: string): DayItem[]{
@@ -231,6 +247,7 @@ function buildDay(ds: string): DayItem[]{
     push(-1,'',`<div class="ri"><div><span class="badge bfixcost">${MoneyUI.escapeHtml(fc.name)}</span><div style="font-size:11px;color:var(--color-text-secondary)">毎月・${MoneyUI.escapeHtml(monthlyPayLabel(fc))}</div></div><span style="font-size:14px;font-weight:600;color:${fc.kind==='income'?'#3B6D11':'#C45000'}">${fc.kind==='income'?'+':'-'}¥${fc.amount.toLocaleString()}</span></div>`);
   });
   wdList.forEach(w=>push(-1,'',`<div class="ri"><span class="badge bwd">ATM引き出し</span><span style="font-size:14px;font-weight:600;color:#3C3489">-¥${parseInt(String(w.amount)).toLocaleString()}</span></div>`));
+  const planList=planRows(),allTasks=taskRows();
   plans.forEach(p=>{
     const pidx=state.st.plans.indexOf(p),c=planColor(p.color);
     const isMultiDay=p.dateEnd&&p.dateEnd!==p.date;
@@ -242,7 +259,7 @@ function buildDay(ds: string): DayItem[]{
     // 「済み」のチェック（D2）: 済みにした予定は、予算を見込みの支出に入れない。列の名前は done のまま（D11 で見直す）
     // 名前とメモは、自由に入れた文字なのでエスケープする
     const title=MoneyUI.escapeHtml(p.title);
-    push(t.min,timeLabel,`<div class="ri" style="${p.done?'opacity:.5':''}"><div style="display:flex;align-items:center;gap:4px"><label class="plan-done" title="済みにすると、予算を見込みの支出に入れません"><input type="checkbox" ${p.done?'checked':''} aria-label="「${title}」を済みにする（予算に含めない）" ${record} data-cal-action="toggle-plan"></label><div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><div style="width:10px;height:10px;border-radius:50%;background:${c.dot};flex-shrink:0"></div><span style="font-size:14px${p.done?';text-decoration:line-through':''}">${title}</span>${p.done?'<span class="plan-done-badge">済み・予算に含めない</span>':''}${isMultiDay?`<span style="font-size:10px;color:${c.fg};background:${c.bg};padding:1px 6px;border-radius:100px">${ds2d(p.dateStart || p.date).getDate()}〜${ds2d(p.dateEnd || p.date).getDate()}日</span>`:''}</div>${p.memo?`<div style="font-size:12px;color:var(--color-text-secondary)">${MoneyUI.escapeHtml(p.memo)}</div>`:''}</div></div><div style="display:flex;align-items:center;gap:6px">${(p.budget||0)>0?`<span style="font-size:13px;font-weight:600;color:${c.fg}">-¥${(p.budget||0).toLocaleString()}</span>`:''}${actionsHtml}</div></div>`);
+    push(t.min,timeLabel,`<div class="ri plan-ri"><div class="plan-ri-main" style="${p.done?'opacity:.5':''}"><div style="display:flex;align-items:center;gap:4px"><label class="plan-done" title="済みにすると、予算を見込みの支出に入れません"><input type="checkbox" ${p.done?'checked':''} aria-label="「${title}」を済みにする（予算に含めない）" ${record} data-cal-action="toggle-plan"></label><div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><div style="width:10px;height:10px;border-radius:50%;background:${c.dot};flex-shrink:0"></div><span style="font-size:14px${p.done?';text-decoration:line-through':''}">${title}</span>${p.done?'<span class="plan-done-badge">済み・予算に含めない</span>':''}${isMultiDay?`<span style="font-size:10px;color:${c.fg};background:${c.bg};padding:1px 6px;border-radius:100px">${ds2d(p.dateStart || p.date).getDate()}〜${ds2d(p.dateEnd || p.date).getDate()}日</span>`:''}</div>${p.memo?`<div style="font-size:12px;color:var(--color-text-secondary)">${MoneyUI.escapeHtml(p.memo)}</div>`:''}</div></div><div style="display:flex;align-items:center;gap:6px">${(p.budget||0)>0?`<span style="font-size:13px;font-weight:600;color:${c.fg}">-¥${(p.budget||0).toLocaleString()}</span>`:''}${actionsHtml}</div></div>${prepHtml(p._id,title,c.dot,planList,allTasks)}</div>`);
   });
   shifts.forEach(s=>{
     const c=jobColorByName(s.job),r=calcShiftInc(s);
@@ -336,12 +353,26 @@ export async function nextM(): Promise<void>{await calShift(1);}
 export function refreshDayViews(): void{
   if(selDay && MoneyUI.elementById('day-detail').style.display==='block') dayClick(selDay);
 }
-export function togglePlanDone(idx: number): void{state.st.plans[idx].done=!state.st.plans[idx].done;save();renderCal();refreshDayViews();renderHome();}
-export function deletePlan(idx: number): void{state.st.plans.splice(idx,1);save();renderCal();refreshDayViews();renderHome();}
+export function togglePlanDone(idx: number): void{
+  const p=state.st.plans[idx];
+  p.done=!p.done;save();renderCal();refreshDayViews();renderHome();
+  // 済みにしたとき、終わっていない準備のタスクがあれば知らせる（D44。止めはしない）
+  if(p.done&&p._id){
+    const group=planGroup(planRows(),p._id);
+    const left=MoneyTasks.openCount(MoneyTasks.prepTasksOf(taskRows(),group.length?group.map(g=>g.id):[p._id]));
+    if(left)MoneyUI.toast(`「${p.title}」の準備のタスクが、まだ ${left} 件終わっていません`,{ms:7000});
+  }
+}
 
 
 /** カレンダー上部の固定ボタンを登録する。 */
 export function bindCalendarControls(): void {
+  // 予定の詳細から準備のタスクを足した・変えたら、日の詳細とセルのタスクの件数を描き直す
+  onTasksChanged(() => {
+    if (!MoneyUI.elementById('sec-cal').classList.contains('active')) return;
+    void renderCal();
+    refreshDayViews();
+  });
   document.querySelectorAll<HTMLButtonElement>('.cal-nav button').forEach((button, i) => {
     button.addEventListener('click', () => { void (i === 0 ? prevM() : nextM()); });
   });
@@ -359,13 +390,15 @@ export function bindCalendarControls(): void {
       else if (name === 'add-shift') openShiftModal(ds);
       else if (name === 'add-ledger') openLedgerModal(ds);
       else if (name === 'close-detail') closeDayDetail();
+      else if (name === 'open-task') openTaskSheet(action.dataset.taskId || null, action);
+      else if (name === 'add-prep') openNewTaskSheet({ planId: action.dataset.planId || null, opener: action });
       else if (name === 'edit-plan' || name === 'delete-plan' || name === 'edit-ledger' || name === 'delete-ledger') {
         const kind = action.dataset.calKind;
         const index = Number(action.dataset.index);
         const id = action.dataset.id;
         if ((kind !== 'plans' && kind !== 'ledger') || !Number.isInteger(index) || !id || !sameRecord(kind, index, id)) return;
         if (name === 'edit-plan') openPlanEdit(index);
-        else if (name === 'delete-plan') deletePlan(index);
+        else if (name === 'delete-plan') deletePlan(index, action);
         else if (name === 'edit-ledger') openLdgEdit(index);
         else delLedger(index);
       }

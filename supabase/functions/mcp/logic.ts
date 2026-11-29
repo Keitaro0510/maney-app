@@ -158,31 +158,74 @@ export function findDuplicatePlan(existing: Row[], title: string, start_date: st
   return existing.find(p => norm(String(p.title)) === t && String(p.start_date) === start_date) ?? null;
 }
 
+// ---------------- 何日もある予定のまとまり（準備のタスクのひもづけ先。D44） ----------------
+// アプリの src/plans.ts の planGroup と同じ判定（tests/plan-group.test.mjs が、同じ答えになるかを確かめる）
+
+const byPosition = (a: Row, b: Row): number => ((Number(a.position) || 0) - (Number(b.position) || 0)) || String(a.id).localeCompare(String(b.id));
+
+/** その予定を含む「何日もある予定」のまとまりを、日付の順に返す（ない予定なら空）。
+ *  同じタイトル（前後の空白は無視）で日付が続いている1日の予定を1つと見なす。とびとびの日は別々。開始日〜終了日の1行は、その行だけ */
+export function planGroupOf(plans: Row[], id: string): Row[] {
+  const target = plans.find(p => p.id === id);
+  if (!target) return [];
+  if (target.start_date !== target.end_date) return [target];
+  const title = String(target.title).trim();
+  const byDate = new Map<string, Row>();
+  for (const p of [...plans].sort(byPosition)) {
+    if (p.start_date === p.end_date && String(p.title).trim() === title && !byDate.has(String(p.start_date))) byDate.set(String(p.start_date), p);
+  }
+  const out = [target];
+  for (let d = addDays(String(target.start_date), -1); byDate.has(d); d = addDays(d, -1)) out.unshift(byDate.get(d)!);
+  for (let d = addDays(String(target.start_date), 1); byDate.has(d); d = addDays(d, 1)) out.push(byDate.get(d)!);
+  return out;
+}
+
+/** 準備のタスクの数え方: まとまりのどれかにひもづく、まだ終えていないタスクの件数 */
+export function openPrepCount(tasks: Row[], planIds: string[]): number {
+  return tasks.filter(t => !t.completed_at && planIds.includes(String(t.plan_id))).length;
+}
+
+/** 予定を消すときに、ひもづいたタスクを同じ1回の保存で直す変更（予定の削除より前に送る）。
+ *  delete: 一緒に消す／keep: タスクは残して、ひもづけだけ外す */
+export function prepChangesForPlanDelete(linked: Row[], mode: 'delete' | 'keep'): Row[] {
+  return linked.map(t => mode === 'delete'
+    ? { table: 'tasks', action: 'delete', id: t.id, base: t.updated_at }
+    : { table: 'tasks', action: 'update', id: t.id, base: t.updated_at, row: { plan_id: null } });
+}
+
 // ---------------- タスク ----------------
 
 export type TaskInput = { title: string; due_date?: string | null; memo?: string; tags?: string[] };
-export type TaskPatch = Partial<TaskInput>;
+/** plan_id はひもづける予定（まとまりの初日に直したもの）。null で外す */
+export type TaskPatch = Partial<TaskInput> & { plan_id?: string | null };
 
-export function buildNewTask(input: TaskInput, position: number): Result<Row> {
+/** 新しいタスクの行。planId: 準備のタスクにする予定（まとまりの初日。D44） */
+export function buildNewTask(input: TaskInput, position: number, planId: string | null = null): Result<Row> {
   const title = input.title.trim();
   if (!title) return fail('タイトルが空です');
   const due = input.due_date ?? null;
   if (due !== null && !isValidDate(due)) return fail(`期限が正しくありません（${due}）。YYYY-MM-DD の形で、実在する日にしてください`);
   const tags = normalizeTags(input.tags ?? []);
   if (!tags.ok) return tags;
-  return ok({ title, due_date: due, memo: (input.memo ?? '').trim(), tags: tags.value, position, completed_at: null });
+  return ok({ title, due_date: due, memo: (input.memo ?? '').trim(), tags: tags.value, position, completed_at: null, plan_id: planId });
 }
 
 /** タスクを変える。変えた列だけを返す。期限に null を渡すと、期限なしにする */
 export function buildTaskUpdate(current: Row, patch: TaskPatch): Result<{ changes: Row; merged: Row }> {
-  const cur = { title: String(current.title), due_date: (current.due_date as string | null) ?? null, memo: String(current.memo ?? ''), tags: ((current.tags as string[] | null) ?? []) };
+  const cur = {
+    title: String(current.title), due_date: (current.due_date as string | null) ?? null, memo: String(current.memo ?? ''), tags: ((current.tags as string[] | null) ?? []),
+    plan_id: (current.plan_id as string | null) ?? null,
+  };
   const title = patch.title !== undefined ? patch.title.trim() : cur.title;
   if (!title) return fail('タイトルが空です');
   const due = patch.due_date !== undefined ? patch.due_date : cur.due_date;
   if (due !== null && !isValidDate(due)) return fail(`期限が正しくありません（${due}）。YYYY-MM-DD の形で、実在する日にしてください`);
   const tags = patch.tags !== undefined ? normalizeTags(patch.tags) : ok(cur.tags);
   if (!tags.ok) return tags;
-  const merged: Row = { title, due_date: due, memo: patch.memo !== undefined ? patch.memo.trim() : cur.memo, tags: tags.value };
+  const merged: Row = {
+    title, due_date: due, memo: patch.memo !== undefined ? patch.memo.trim() : cur.memo, tags: tags.value,
+    plan_id: patch.plan_id !== undefined ? patch.plan_id : cur.plan_id,
+  };
   const changes: Row = {};
   for (const k of Object.keys(merged)) {
     const a = JSON.stringify(merged[k]), b = JSON.stringify((cur as Row)[k]);
@@ -209,8 +252,13 @@ export function formatPlan(row: Row, cards: CardRef[]): Row {
   };
 }
 
-export function formatTask(row: Row): Row {
-  return { id: row.id, title: row.title, due_date: row.due_date ?? null, done: !!row.completed_at, completed_at: row.completed_at ?? null, memo: row.memo, tags: row.tags ?? [], updated_at: row.updated_at };
+/** タスクを、Claude が読みやすい形にする。plans を渡すと、ひもづく予定のタイトルと日付も付ける（D44） */
+export function formatTask(row: Row, plans: Row[] = []): Row {
+  const plan = row.plan_id ? plans.find(p => p.id === row.plan_id) : undefined;
+  return {
+    id: row.id, title: row.title, due_date: row.due_date ?? null, done: !!row.completed_at, completed_at: row.completed_at ?? null, memo: row.memo, tags: row.tags ?? [],
+    plan_id: row.plan_id ?? null, plan: plan ? { title: plan.title, start_date: plan.start_date } : null, updated_at: row.updated_at,
+  };
 }
 
 /** 予定の1行の説明（確認用）: 2026-11-20（金）19時〜20時30分「飲み会」予算 ¥4,000・カード「楽天」 */
@@ -226,7 +274,9 @@ export function describePlan(p: Row): string {
 
 export function describeTask(t: Row): string {
   const due = t.due_date ? `期限 ${t.due_date}（${weekdayOf(String(t.due_date))}）` : '期限なし';
-  return `「${t.title}」${due}${t.done ? '（済み）' : ''}`;
+  const plan = t.plan as { title?: unknown; start_date?: unknown } | null | undefined;
+  const prep = plan ? `・予定「${plan.title}」（${plan.start_date}）の準備` : '';
+  return `「${t.title}」${due}${prep}${t.done ? '（済み）' : ''}`;
 }
 
 /** apply_op の結果が競合・移行の番号の違いなどのとき、その旨の文面にする。成功なら null */

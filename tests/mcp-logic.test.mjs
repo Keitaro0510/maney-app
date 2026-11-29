@@ -140,7 +140,7 @@ test('findDuplicatePlan・findDuplicateTask: 同じタイトル（全角半角�
 });
 
 test('buildNewTask・buildTaskUpdate: 追加・変更（期限は null で消せる）・誤り', () => {
-  assert.deepEqual(ok(buildNewTask({ title: ' レポート ' }, 3)), { title: 'レポート', due_date: null, memo: '', tags: [], position: 3, completed_at: null });
+  assert.deepEqual(ok(buildNewTask({ title: ' レポート ' }, 3)), { title: 'レポート', due_date: null, memo: '', tags: [], position: 3, completed_at: null, plan_id: null });
   assert.deepEqual(ok(buildNewTask({ title: 'x', due_date: '2026-11-25', memo: 'm', tags: ['就活', '就活'] }, 0)).tags, ['就活']);
   bad(buildNewTask({ title: ' ' }, 0), /タイトルが空/);
   bad(buildNewTask({ title: 'x', due_date: '2026-02-30' }, 0), /期限が正しくありません/);
@@ -269,4 +269,49 @@ test('findDuplicateShift: 同じバイト先・日・時間（秒は無視）。
   assert.equal(findDuplicateShift([CUR_SHIFT], 'j1', '2026-12-15', '17:00', '21:00'), null);
   assert.equal(findDuplicateShift([CUR_SHIFT], 'j2', '2026-12-15', '17:00', '22:00'), null);
   assert.equal(findDuplicateShift([CUR_SHIFT], 'j1', '2026-12-16', '17:00', '22:00'), null);
+});
+
+// ---------- 予定にひもづく準備のタスク（D44） ----------
+import { openPrepCount, prepChangesForPlanDelete } from '../supabase/functions/mcp/logic.ts';
+
+test('buildNewTask: 予定の id を渡すと、準備のタスクになる（渡さなければ、ひもづけなし）', () => {
+  assert.equal(ok(buildNewTask({ title: '宿を予約する' }, 3, 'plan-1')).plan_id, 'plan-1');
+  assert.equal(ok(buildNewTask({ title: 'レポート' }, 3)).plan_id, null);
+});
+
+test('buildTaskUpdate: plan_id を変える・外す。渡さなければ、今のひもづけのまま', () => {
+  const cur = { title: '宿を予約する', due_date: null, memo: '', tags: [], plan_id: 'plan-1' };
+  assert.deepEqual(ok(buildTaskUpdate(cur, { plan_id: 'plan-2' })).changes, { plan_id: 'plan-2' });
+  assert.deepEqual(ok(buildTaskUpdate(cur, { plan_id: null })).changes, { plan_id: null });
+  assert.deepEqual(ok(buildTaskUpdate(cur, { title: '宿を探す' })).changes, { title: '宿を探す' });
+  assert.deepEqual(ok(buildTaskUpdate(cur, { plan_id: 'plan-1' })).changes, {});
+  assert.deepEqual(ok(buildTaskUpdate({ ...cur, plan_id: undefined }, { title: 'x' })).merged.plan_id, null, '古い行（plan_id なし）は、ひもづけなし');
+});
+
+test('formatTask・describeTask: ひもづく予定のタイトルと日付を出す', () => {
+  const plans = [{ id: 'plan-1', title: '旅行', start_date: '2026-12-01' }];
+  const t = formatTask({ id: 't', title: '宿を予約する', due_date: '2026-11-25', memo: '', tags: [], plan_id: 'plan-1' }, plans);
+  assert.equal(t.plan_id, 'plan-1');
+  assert.deepEqual(t.plan, { title: '旅行', start_date: '2026-12-01' });
+  assert.match(describeTask(t), /^「宿を予約する」期限 2026-11-25（水）・予定「旅行」（2026-12-01）の準備$/);
+  const free = formatTask({ id: 'u', title: 'レポート', memo: '' });
+  assert.equal(free.plan_id, null);
+  assert.equal(free.plan, null);
+  assert.equal(describeTask(free), '「レポート」期限なし');
+});
+
+test('openPrepCount・prepChangesForPlanDelete: 予定を消すときに、同じ保存でタスクを直す変更', () => {
+  const linked = [
+    { id: 'a', plan_id: 'p1', completed_at: null, updated_at: 'T1' },
+    { id: 'b', plan_id: 'p2', completed_at: '2026-11-01T00:00:00Z', updated_at: 'T2' },
+    { id: 'c', plan_id: 'p9', completed_at: null, updated_at: 'T3' },
+  ];
+  assert.equal(openPrepCount(linked, ['p1', 'p2']), 1);
+  assert.deepEqual(prepChangesForPlanDelete(linked.slice(0, 2), 'delete'), [
+    { table: 'tasks', action: 'delete', id: 'a', base: 'T1' },
+    { table: 'tasks', action: 'delete', id: 'b', base: 'T2' },
+  ]);
+  assert.deepEqual(prepChangesForPlanDelete(linked.slice(0, 1), 'keep'), [
+    { table: 'tasks', action: 'update', id: 'a', base: 'T1', row: { plan_id: null } },
+  ]);
 });
