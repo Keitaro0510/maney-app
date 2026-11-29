@@ -1,10 +1,9 @@
-// 棒人間の骨組みと動き（src/mascot-rig.ts）・着せ替え（src/mascot-outfit.ts）。D42。実行: node --test "tests/*.test.mjs"
+// 棒人間の骨組みと動き（src/mascot-rig.ts）。D42。実行: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  POSE_KEYS, STAND, SLEEP, FLOOR, BONE, CLIPS, NIGHT_CLIPS, figureOf, linesPath, clipPose, basePose, blendPose, envelope, EASE,
+  POSE_KEYS, STAND, SLEEP, FLOOR, BONE, CLIPS, NIGHT_CLIPS, figureOf, linesPath, clipPose, keyPose, basePose, blendPose, envelope, EASE,
 } from '../src/mascot-rig.ts'; // Node が型を消して読む（D17）
-import { ITEMS, NO_OUTFIT, parseOutfit } from '../src/mascot-outfit.ts';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} と ${b}`);
 const lowest = g => Math.max(g.footL.y, g.footR.y, g.kneeL.y, g.kneeR.y, g.pelvis.y);
@@ -117,15 +116,15 @@ test('動き: 散歩は、行って向きを変え（flip が 0 を通って -1 
   assert.ok(Math.max(...a) - Math.min(...a) > 600); // ぐるぐる回している
 });
 
-test('着せ替え: parseOutfit は、知っている小物だけ通す。壊れた値・知らない id は、何も付けない', () => {
-  assert.deepEqual(parseOutfit(undefined), NO_OUTFIT);
-  assert.deepEqual(parseOutfit('x'), NO_OUTFIT);
-  assert.deepEqual(parseOutfit({ head: 'cap', neck: 'scarf', top: 'blue', shoes: 'brown' }), { head: 'cap', neck: 'scarf', top: 'blue', shoes: 'brown' });
-  assert.deepEqual(parseOutfit({ head: 'ufo', neck: 3, top: '__proto__', shoes: 'toString', extra: 1 }), NO_OUTFIT);
-});
-
-test('着せ替え: 頭・首の小物は絵（SVG）を、服・靴は色を持つ。none はどの枠にもある', () => {
-  for (const slot of Object.keys(NO_OUTFIT)) assert.ok('none' in ITEMS[slot], slot);
-  for (const [id, item] of Object.entries(ITEMS.head).concat(Object.entries(ITEMS.neck))) if (id !== 'none') assert.match(item.svg, /^</, id);
-  for (const slot of ['top', 'shoes']) for (const [id, item] of Object.entries(ITEMS[slot])) if (id !== 'none') assert.match(item.color, /^#[0-9A-Fa-f]{6}$/, `${slot} ${id}`);
+test('keyPose: 決めの姿勢は、基本の姿勢から離れている（どの動きでも）。万歳は両手が頭より上、ジャンプは浮くかしゃがむ', () => {
+  for (const [name, clip] of Object.entries(CLIPS)) {
+    const p = keyPose(clip, STAND);
+    const moved = POSE_KEYS.some(k => k !== 'flip' && Math.abs(p[k] - STAND[k]) > 5);
+    assert.ok(moved, name);
+    for (const k of POSE_KEYS) assert.ok(Number.isFinite(p[k]), `${name} ${k}`);
+  }
+  const g = figureOf(keyPose(CLIPS.banzai, STAND));
+  assert.ok(g.handL.y < g.head.y && g.handR.y < g.head.y);
+  const hop = keyPose(CLIPS.hop, STAND);
+  assert.ok(hop.lift > 5 || hop.kL > 40);
 });

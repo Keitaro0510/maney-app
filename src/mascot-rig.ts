@@ -159,6 +159,26 @@ export function clipPose(clip: Clip, t: number, base: Pose): Pose {
   return out;
 }
 
+/**
+ * 動き clip の「決めの姿勢」。基本の姿勢 base から、いちばん離れる時刻の姿勢（間を samples に分けて探す）。
+ * シートのボタンの絵と、動きを減らす設定のとき（動かさずに、決めの姿勢だけ見せる）に使う
+ */
+export function keyPose(clip: Clip, base: Pose, samples = 48): Pose {
+  let best = base, bestDist = -1;
+  for (let i = 1; i < samples; i++) {
+    const p = clipPose(clip, (clip.duration * i) / samples, base);
+    let dist = 0;
+    for (const key of POSE_KEYS) {
+      if (key === 'flip' || key === 'x') continue; // 向きと横の位置は、姿勢の違いに数えない
+      const d = p[key] - base[key];
+      // 角度は 360 度で一回りなので、回しきった腕（体操）は元と同じ。いちばん近い向きの差で比べる
+      dist += key === 'lift' ? Math.abs(d) * 4 : Math.abs(((d % 360) + 540) % 360 - 180);
+    }
+    if (dist > bestDist) { bestDist = dist; best = p; }
+  }
+  return { ...best, flip: best.flip < 0 ? -1 : 1 }; // 振り向く途中（細く見える）にしない
+}
+
 // ---- 基本の姿勢（動いていないとき）----
 /** 気分ごとの姿勢。表情の代わりに、体で表す */
 const MOOD_POSE: Record<Mood, Pose> = {

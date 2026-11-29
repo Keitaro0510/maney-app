@@ -66,19 +66,15 @@
   <!-- いちばん大事な数字（D11・D22）: この先90日の残高の最低点（使えるお金）。足りないときはマイナスのまま。数えるのは src/money.ts -->
   <!-- マスコットの棒人間（D33・D42）。表情（姿勢）とセリフは src/mascot.ts、骨組みと動きは src/mascot-rig.ts。絵は SVG で、動かすのは src/mascot-motion.ts -->
   <div class="mascot" id="home-mascot" hidden>
-    <!-- 動き（D41・D42）: 呼吸・つつくと反応・ときどき小ワザ・記録でコインのお祝い・夜は座って眠る（Zzz）・記録が7日続くと王冠。小物は着せ替え -->
+    <!-- 動き（D41・D42）: 呼吸・押すと動きを選ぶシート（src/react/mascot-sheet.tsx）・ときどき小ワザ・記録でコインのお祝い・夜は座って眠る（Zzz）・記録が7日続くと王冠 -->
     <div class="mascot-stage">
-      <button type="button" class="mascot-btn" id="home-mascot-btn" aria-label="棒人間をつつく">
+      <button type="button" class="mascot-btn" id="home-mascot-btn" aria-label="棒人間の動きを選ぶ" aria-haspopup="dialog">
         <svg class="mascot-fig" viewBox="0 0 64 70" width="64" height="70" aria-hidden="true" focusable="false">
           <ellipse id="mf-shadow" cx="32" cy="66.8" rx="11" ry="2.2"/>
           <g id="mf-body">
             <path id="mf-lines" class="mf-line"/>
-            <path id="mf-top" class="mf-top" hidden/>
-            <circle id="mf-shoe-l" class="mf-shoe" r="3" hidden/>
-            <circle id="mf-shoe-r" class="mf-shoe" r="3" hidden/>
             <circle id="mf-head" class="mf-line" r="6.5"/>
-            <g id="mf-neck-grp"><g id="mf-neck-acc"></g></g>
-            <g id="mf-head-grp"><g id="mf-head-acc"></g><g id="home-mascot-crown" hidden></g></g>
+            <g id="mf-head-grp"><g id="home-mascot-crown" hidden></g></g>
           </g>
         </svg>
         <span class="mascot-zzz" id="home-mascot-zzz" aria-hidden="true" hidden><i>z</i><i>z</i><i>Z</i></span>
