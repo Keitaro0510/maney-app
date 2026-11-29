@@ -14,7 +14,7 @@ type PlanDateMode='multi'|'single'|'range'; // multi=新しい予定（日付を
 let planEditIdx=-1, planDateMode: PlanDateMode='multi', planColorSel='pink';
 const selPlanDays=new Set<string>();
 let planCalY=0, planCalM=0;
-export function renderColorSwatches(): void{ui.elementById('plan-color-swatches').innerHTML=PLAN_COLORS.map(c=>`<button type="button" class="color-swatch${planColorSel===c.key?' sel':''}" style="background:${c.dot}" data-plan-action="color" data-color="${c.key}" aria-label="${COLOR_NAMES[c.key]}"></button>`).join('');}
+export function renderColorSwatches(): void{ui.elementById('plan-color-swatches').innerHTML=PLAN_COLORS.map(c=>`<button type="button" class="plan-swatch${planColorSel===c.key?' sel':''}" style="--pc:${c.dot}" data-plan-action="color" data-color="${c.key}" aria-label="${COLOR_NAMES[c.key]}" aria-pressed="${planColorSel===c.key}"></button>`).join('');}
 export function selPlanColor(key: string): void{planColorSel=key;renderColorSwatches();}
 export function setDateMode(mode: PlanDateMode): void{planDateMode=mode;ui.elementById('date-multi-wrap').style.display=mode==='multi'?'block':'none';ui.elementById('date-single-wrap').style.display=mode==='single'?'block':'none';ui.elementById('date-range-wrap').style.display=mode==='range'?'block':'none';}
 
@@ -29,7 +29,7 @@ export function renderPlanCal(): void{
     else if(i>=first+dim){day=i-first-dim+1;m2=planCalM+1;if(m2>11){m2=0;y2++;}other=true;}
     else day=i-first+1;
     const ds=toDS(y2,m2,day);
-    html+=`<button type="button" class="chk-day${other?' off':''}${selPlanDays.has(ds)?' sel':''}" aria-label="${m2+1}月${day}日" aria-pressed="${selPlanDays.has(ds)}" data-plan-action="day" data-date="${ds}" data-other="${other}">${day}</button>`;
+    html+=`<button type="button" class="plan-day${other?' off':''}${selPlanDays.has(ds)?' sel':''}" aria-label="${m2+1}月${day}日" aria-pressed="${selPlanDays.has(ds)}" data-plan-action="day" data-date="${ds}" data-other="${other}">${day}</button>`;
   }
   ui.elementById('plan-cal-grid').innerHTML=html;
   updatePlanMultiHint();
@@ -95,7 +95,7 @@ export function openPlanModal(ds?: string): void{
   // 日付は複数選べる（日の詳細から開いたときは、その日を選んだ状態で）
   selPlanDays.clear();selPlanDays.add(ds||getToday());
   const base=ds2d(ds||getToday());planCalY=base.getFullYear();planCalM=base.getMonth();
-  ui.elementById('plan-cal-dow').innerHTML=DAYS.map(d=>`<div style="font-size:11px;color:var(--color-text-secondary);text-align:center;font-weight:500">${d}</div>`).join('');
+  ui.elementById('plan-cal-dow').innerHTML=DAYS.map(d=>`<div>${d}</div>`).join('');
   setDateMode('multi');renderPlanCal();
   // 新規予定はデフォルト終日
   ui.inputById('plan-allday').checked=true;
