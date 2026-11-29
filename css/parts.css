@@ -1,0 +1,369 @@
+/* ===== 共通の部品（D45 の案 A「文房具ノート」）=====
+   どの画面も使う。画面ごとの作り直しでは、このファイルは触らない（足りない部品は土台に足す）。
+   決まり: 押せるものだけが、厚みのあるラベルシール（押すと沈む）。押せない情報は、紙に直接書くか付箋に書く。
+   使い方とクラスの一覧は docs/DESIGN.md */
+
+/* ========== 画面の上の見出し（ノートの上の行）========== */
+.page-title{
+  display:flex;align-items:flex-end;gap:12px;
+  height:54px;padding:0 56px 8px 0;margin-bottom:16px;
+  border-bottom:2px solid var(--ink);
+  font-family:var(--print);font-weight:900;font-size:var(--fs-title);line-height:1;letter-spacing:.04em;
+  color:var(--sumi);
+}
+/* 右上の歯車（D10）。見出しの行の右に置き、ページと一緒に流れる（固定すると中身に重なるため。#71）。
+   広い画面では、中身の幅（640px）の右端にそろえる */
+.top-actions{
+  position:absolute;z-index:200;
+  top:calc(var(--safe-top) + 17px);
+  right:max(var(--page-pad), calc((100vw - 640px) / 2 + var(--page-pad)));
+}
+.top-actions[hidden]{display:none}
+
+/* ========== 下のナビ（インデックスシール）==========
+   選んでいる画面のタブだけが、青インクのシールとして上に飛び出す */
+.bottom-nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:100;
+  height:calc(64px + var(--safe-bottom));
+  padding:0 8px var(--safe-bottom);
+  display:flex;align-items:flex-start;gap:4px; /* タブは同じ幅（.nav-item の flex:1）。grid にすると、縦に長い全体の写真で幅が縮むことがある */
+  background:var(--paper);
+  border-top:2px solid var(--sumi);
+}
+.nav-item{
+  flex:1 1 0;min-width:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  height:52px;min-height:var(--tap);margin-top:6px;padding:0 2px;
+  border:0;border-radius:9px;background:transparent;cursor:pointer;user-select:none;
+  font-family:var(--print);font-size:10.5px;font-weight:700;line-height:1.1;color:var(--sumi);
+  white-space:nowrap;
+}
+.nav-item svg{width:22px;height:22px;flex:none}
+.nav-item:active{background:var(--ink-tint)}
+.nav-item.active{
+  margin-top:-14px;height:72px;padding-bottom:8px;
+  background:var(--ink);color:var(--on-ink);
+  border:2px solid var(--ink-edge);border-bottom:0;border-radius:9px 9px 0 0;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);
+}
+.nav-item:focus-visible{outline-offset:-4px}
+
+/* ========== ラベルシールのボタン ==========
+   .btn と .ui-btn と .sticker は同じ見た目（.btn・.ui-btn は前からの名前。新しく書くときは .sticker）。
+   ふつう = 白いシール（青インクのふち） / .primary（.ink） = 青インクのシール / .sumi = 墨のシール / .danger（.del） = 赤ペンのシール */
+.btn,.ui-btn,.sticker{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:48px;min-width:var(--tap);padding:0 16px;
+  font-family:var(--print);font-weight:700;font-size:15px;line-height:1.2;text-align:center;
+  color:var(--ink);background:var(--paper);
+  border:2px solid var(--ink);border-radius:var(--r-sticker);
+  box-shadow:0 var(--lift) 0 var(--ink),0 6px 10px var(--lift-shadow);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transform:translateY(0);
+  transition:transform .05s ease-out,box-shadow .05s ease-out;
+}
+/* ラベルの内枠（印刷した枠線） */
+.btn::after,.ui-btn::after,.sticker::after{
+  content:"";position:absolute;inset:3px;border-radius:4px;pointer-events:none;
+  border:1.5px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+.btn.primary,.ui-btn.primary,.sticker.ink,.sticker.primary{
+  background:var(--ink);color:var(--on-ink);border-color:var(--ink-edge);
+  box-shadow:0 var(--lift) 0 var(--ink-edge),0 6px 10px var(--lift-shadow);
+}
+.btn.primary::after,.ui-btn.primary::after,.sticker.ink::after,.sticker.primary::after{border-color:color-mix(in srgb, var(--on-ink) 50%, transparent)}
+.btn.sumi,.ui-btn.sumi,.sticker.sumi{color:var(--sumi);border-color:var(--sumi);box-shadow:0 var(--lift) 0 var(--sumi),0 6px 10px var(--lift-shadow)}
+.btn.del,.btn.danger,.ui-btn.danger,.sticker.danger{color:var(--red);border-color:var(--red);box-shadow:0 var(--lift) 0 var(--red),0 6px 10px var(--lift-shadow)}
+/* 押した（紙に貼りつく）。.is-pressed は見本・説明用 */
+.btn:active,.ui-btn:active,.sticker:active,.is-pressed:is(.btn,.ui-btn,.sticker){
+  transform:translateY(var(--lift));
+  box-shadow:0 0 0 var(--ink),0 1px 2px var(--lift-shadow);
+}
+.btn.primary:active,.ui-btn.primary:active,.sticker.ink:active,.sticker.primary:active{box-shadow:0 0 0 var(--ink-edge),0 1px 2px var(--lift-shadow)}
+.btn.sumi:active,.ui-btn.sumi:active,.sticker.sumi:active{box-shadow:0 0 0 var(--sumi),0 1px 2px var(--lift-shadow)}
+.btn.del:active,.btn.danger:active,.ui-btn.danger:active,.sticker.danger:active{box-shadow:0 0 0 var(--red),0 1px 2px var(--lift-shadow)}
+/* 押せない（はがれかけのシール: 厚みがなく、点線のふち） */
+.btn:disabled,.ui-btn:disabled,.sticker:disabled{
+  opacity:.5;cursor:default;transform:none;
+  border-style:dashed;box-shadow:none;
+}
+/* 大きさ */
+.btn.sm,.ui-btn.sm,.sticker.sm{min-height:var(--tap);padding:0 11px;font-size:13px;white-space:nowrap}
+.btn.full,.sticker.full{display:flex;width:100%;min-height:52px;margin-top:8px;padding:0 16px}
+.btn[hidden],.ui-btn[hidden],.sticker[hidden]{display:none}
+
+/* アイコンだけのボタン（丸いシール。44px）。読み上げ用の名前（aria-label）を必ず付ける */
+.icon-btn{
+  position:relative;flex:none;width:var(--tap);height:var(--tap);padding:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  color:var(--ink);background:var(--paper);
+  border:2px solid var(--ink);border-radius:50%;
+  box-shadow:0 var(--lift-sm) 0 var(--ink);
+  cursor:pointer;transition:transform .05s ease-out,box-shadow .05s ease-out;
+}
+.icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn:active{transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--ink)}
+/* 今いる画面のボタン（設定を開いているときの歯車）。押しこまれて、インクが付いた */
+.icon-btn.active,.icon-btn[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink-edge);transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--ink-edge)}
+
+/* ========== 選ぶもの（小さいラベルシール）==========
+   支出／収入・カテゴリ・払い方などの選択肢。選んだもの（.sel・[aria-pressed=true]）は、押しこまれてインクが付く */
+.chip,.pay-chip{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  min-height:var(--tap);padding:0 13px;
+  font-family:var(--print);font-weight:700;font-size:13.5px;line-height:1.2;
+  color:var(--ink);background:var(--paper);
+  border:2px solid var(--ink);border-radius:6px;
+  box-shadow:0 var(--lift-sm) 0 var(--ink);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform .05s ease-out,box-shadow .05s ease-out;
+}
+.chip:active,.pay-chip:active{transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--ink)}
+.chip.sel,.pay-chip.sel,.chip[aria-pressed="true"],.pay-chip[aria-pressed="true"]{
+  background:var(--ink);color:var(--on-ink);border-color:var(--ink-edge);
+  transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--ink-edge);
+}
+.pay-chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+
+/* ========== マステの見出し ==========
+   まとまりの名前（「期限切れ」「今日」「11月」）。押せない。.bleed で画面の左端からはみ出して貼る。.late は赤ペンのしま */
+.tape-label{
+  display:inline-block;padding:4px 16px 4px 12px;
+  font-family:var(--print);font-weight:700;font-size:13px;line-height:1.4;color:var(--on-tape);
+  background:color-mix(in srgb, var(--tape) 72%, transparent);
+  clip-path:polygon(0 0, 100% 0, 97% 22%, 100% 45%, 96% 70%, 100% 100%, 0 100%);
+}
+.tape-label.bleed{margin-left:calc(var(--page-pad) * -1);padding-left:var(--page-pad)}
+.tape-label.late{
+  color:var(--on-red);
+  background:repeating-linear-gradient(-45deg, var(--red) 0 7px, color-mix(in srgb, var(--red) 86%, var(--paper)) 7px 14px);
+}
+
+/* ========== 付箋（押せない、今日のお知らせなど）==========
+   少し傾けて貼り、上をマステで留める。.flat は傾けない（長い文）。.no-tape はマステなし */
+.fusen{
+  position:relative;
+  padding:16px 16px 14px;margin:14px 4px 22px 2px;
+  background:var(--fusen);color:var(--on-fusen);
+  transform:rotate(-.8deg);
+  box-shadow:0 1px 1px rgba(0,0,0,.08),0 8px 10px -8px rgba(0,0,0,.35);
+}
+.fusen::before{ /* 上で留めるマステ */
+  content:"";position:absolute;top:-10px;left:50%;width:82px;height:22px;margin-left:-41px;
+  background:color-mix(in srgb, var(--tape) 72%, transparent);
+  transform:rotate(3deg);
+  clip-path:polygon(0 10%, 3% 0, 6% 14%, 9% 0, 100% 0, 97% 25%, 100% 50%, 96% 75%, 100% 100%, 0 100%, 4% 80%, 0 55%, 3% 30%);
+}
+.fusen::after{ /* 右下のめくれ */
+  content:"";position:absolute;right:0;bottom:0;width:26px;height:18px;
+  background:linear-gradient(135deg, transparent 50%, rgba(0,0,0,.08) 50%);
+}
+.fusen.flat{transform:none}
+.fusen.no-tape::before{display:none}
+.fusen-title{font-family:var(--print);font-weight:700;font-size:var(--fs-sm);margin:0 0 6px}
+
+/* ========== 手書きの文字・赤ペン ==========
+   .hand = ノートに手で書いた字（金額・日付・名前・吹き出し）。.redpen = 赤ペンの書きこみ。.circled = 赤ペンの丸で囲む */
+.hand{font-family:var(--hand);font-weight:600}
+.ink-text{color:var(--ink)}
+.redpen{font-family:var(--hand);font-weight:600;color:var(--red)}
+.circled{position:relative;display:inline-block;padding:0 3px;margin:0 2px}
+.circled::before{
+  content:"";position:absolute;inset:-5px -7px -4px -6px;pointer-events:none;
+  border:2px solid var(--red);
+  border-radius:52% 48% 55% 45% / 58% 50% 50% 42%;
+  transform:rotate(-4deg);
+}
+
+/* ========== 紙に直接書いたまとまり ==========
+   .card は箱にしない（白いカードを積まない）。紙の上のまとまりとして、間を空けるだけ */
+.card{background:none;border:0;border-radius:0;padding:0;margin-bottom:26px;box-shadow:none}
+.st{font-family:var(--print);font-size:13px;font-weight:700;color:var(--sumi);margin-bottom:6px;line-height:1.4}
+/* 1行（点線で区切る） */
+.ri{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1.5px dashed var(--rule)}
+.ri:last-child{border-bottom:none}
+.ri-note{flex:1;min-width:0;text-align:right;font-size:13px;color:var(--sumi-soft);line-height:1.4}
+.empty{font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi-soft);padding:8px 0}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+/* 数字のまとまり（シフト・家計簿の上の3つ） */
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.met{padding:4px 2px 6px;border-bottom:1.5px dashed var(--rule)}
+.met-l{font-size:11.5px;font-weight:700;color:var(--sumi-soft);margin-bottom:1px}
+.met-v{font-family:var(--hand);font-weight:600;font-size:var(--fs-xl);line-height:1.3}
+/* 月送り（← 11月 →） */
+.month-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.month-nav-label{font-family:var(--print);font-size:var(--fs-lg);font-weight:700}
+.month-nav-sub{font-size:11.5px;color:var(--sumi-soft);margin-top:1px}
+/* 印（種類のラベル）。小さなマステの切れはし */
+.badge{font-family:var(--print);font-size:11px;padding:2px 7px;border-radius:3px;font-weight:700;white-space:nowrap}
+.bs0{background:#E6F1FB;color:#185FA5}.bs1{background:#EAF3DE;color:#3B6D11}
+.bs2{background:#FBEAF0;color:#993556}.bs3{background:#FAEEDA;color:#BA7517}
+.bs4{background:#EEEDFE;color:#3C3489}.bexp{background:#FCEBEB;color:#A32D2D}
+.binc{background:#EAF3DE;color:#3B6D11}.bcard{background:#FAEEDA;color:#BA7517}
+.bfixed{background:#FCEBEB;color:#A32D2D}.bpending{background:#FAEEDA;color:#BA7517}
+.bwd{background:#EEEDFE;color:#3C3489}.bplan{background:#FBEAF0;color:#993556}
+.bfixcost{background:#FFF0E0;color:#C45000}
+.btask{background:#E8F0FE;color:#185FA5;flex:none}
+.act-badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:3px;background:#EAF3DE;color:#3B6D11;margin-left:6px;font-weight:700}
+/* グラフの置き場所（描き方は docs/DESIGN.md のグラフ） */
+.chart-wrap{position:relative;width:100%;height:200px}
+.pwrap{height:8px;background:var(--paper-2);border-radius:4px;overflow:hidden;margin:8px 0}
+.pbar{height:100%;border-radius:4px;transition:width .3s}
+
+/* ========== 下線の入力欄 ==========
+   紙に下線を引き、その上に手書きで書く。.fg の中の入力欄と、.write を付けた入力欄。
+   16px より小さいと、iPhone で入力のときに画面が拡大される */
+.fg{margin-bottom:14px}
+.fg label{display:block;font-family:var(--print);font-size:var(--fs-sm);font-weight:700;color:var(--sumi);margin-bottom:0}
+.fg input:not([type=checkbox]):not([type=radio]),.fg select,.fg textarea,.write{
+  display:block;width:100%;min-height:var(--tap);padding:6px 4px;
+  font-family:var(--hand);font-weight:600;font-size:var(--fs-xl);line-height:1.4;color:var(--sumi);
+  background-color:transparent;
+  border:0;border-bottom:2px solid var(--sumi);border-radius:0;
+  appearance:none;-webkit-appearance:none;
+}
+.fg input::placeholder,.fg textarea::placeholder,.write::placeholder{color:color-mix(in srgb, var(--sumi) 42%, transparent)}
+.fg input:not([type=checkbox]):not([type=radio]):focus,.fg select:focus,.fg textarea:focus,.write:focus{
+  outline:none;border-bottom-color:var(--ink);background-color:var(--ink-tint);
+}
+/* 選ぶ欄は、選べると分かるように右に「∨」 */
+.fg select,select.write{
+  padding-right:30px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2E36' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 6px center;background-size:16px;
+}
+@media (prefers-color-scheme: dark){
+  .fg select,select.write{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E8ECF4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+}
+/* 何行も書く欄は、罫線のノートにする */
+.fg textarea{
+  height:84px;resize:none;line-height:28px;padding-top:0;
+  background-image:linear-gradient(transparent 27px, var(--rule) 27px, var(--rule) 28px);
+  background-size:100% 28px;
+}
+.fg .hint{font-size:11.5px;color:var(--sumi-soft);margin-top:4px}
+.fgr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+/* 入力のまちがいの知らせ（赤ペンで書きこむ。hidden の間は出さない） */
+.form-err{margin:-4px 0 12px;padding:4px 10px;border-left:3px solid var(--red);font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--red);line-height:1.5}
+.form-err[hidden]{display:none}
+
+/* ========== チェックの箱 ==========
+   押すと沈む小さなシール。済んだら、赤ペンでチェックを書く（はみ出してよい）。
+   .check-row（タスクの1行。src/ui.ts の checkRow）の中で使うほか、.check-box.is-done だけでも使える */
+.check-row{display:flex;align-items:center;gap:6px;min-height:54px;border-bottom:1.5px dashed var(--rule)}
+.check-row .check{position:relative;width:var(--tap);height:var(--tap);flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.check-row .check input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.check-box{
+  position:relative;flex:none;width:26px;height:26px;border-radius:5px;
+  background:var(--paper);border:2px solid var(--sumi);
+  box-shadow:0 var(--lift-sm) 0 var(--sumi);
+  transition:transform .05s ease-out,box-shadow .05s ease-out;
+}
+.check-row .check:active .check-box{transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--sumi)}
+.check-row input:checked+.check-box,.check-box.is-done{transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--sumi)}
+.check-row input:checked+.check-box::after,.check-box.is-done::after{
+  content:"";position:absolute;left:-2px;top:-12px;width:34px;height:34px;pointer-events:none;
+  background:var(--red);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 19 L13 27 L30 4'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 19 L13 27 L30 4'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.check-row input:focus-visible+.check-box{outline:3px solid var(--ink);outline-offset:3px}
+.check-body{flex:1;min-width:0;padding:7px 0}
+.check-title{font-family:var(--hand);font-weight:600;font-size:17px;line-height:1.4;overflow-wrap:anywhere}
+.check-sub{font-size:12px;line-height:1.45;color:var(--sumi-soft);margin-top:1px}
+.check-row.done .check-title{text-decoration:line-through;text-decoration-color:var(--sumi-soft);color:var(--sumi-soft)}
+.check-row.done .check-sub{opacity:.75}
+
+/* ========== シート・ダイアログの土台 ==========
+   下からせり上がる、方眼紙の1枚。上の真ん中をマステで留める。
+   <dialog class="sheet">（新しい作り。後ろを触れない・Esc で閉じる）と、.mbg > .modal（前からの作り）の2つ */
+dialog.sheet,.modal{
+  width:100%;max-width:640px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  color:var(--sumi);
+  background-color:var(--paper);background-image:var(--grid-bg);background-size:var(--cell) var(--cell);background-position:-1px -1px;
+  border:0;border-top:2px solid var(--sumi);border-radius:var(--r-sheet) var(--r-sheet) 0 0;
+  box-shadow:0 -10px 30px rgba(0,0,0,.18);
+}
+dialog.sheet{margin:auto auto 0;padding:18px var(--page-pad) calc(20px + var(--safe-bottom))}
+dialog.sheet::backdrop{background:var(--scrim)}
+.mbg{position:fixed;inset:0;z-index:300;display:none;align-items:flex-end;justify-content:center;background:var(--scrim)}
+.mbg.open{display:flex}
+.modal{padding:14px var(--page-pad) calc(20px + var(--safe-bottom))}
+/* 上で留めるマステ（.modal の上のつまみ） */
+.modal-handle{
+  width:72px;height:18px;margin:-6px auto 14px;
+  background:color-mix(in srgb, var(--tape) 72%, transparent);
+  clip-path:polygon(0 10%, 4% 0, 8% 14%, 12% 0, 100% 0, 96% 30%, 100% 60%, 96% 100%, 0 100%, 4% 70%, 0 40%);
+}
+.modal h3,.sheet-head h2{font-family:var(--print);font-size:19px;font-weight:900;letter-spacing:.02em;line-height:1.3}
+.modal h3{margin-bottom:14px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+
+/* ========== 短い知らせ（「元に戻す」など）==========
+   画面の下に数秒だけ出す、小さな付箋 */
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%) rotate(-.5deg);
+  bottom:calc(84px + var(--safe-bottom));
+  width:calc(100% - 32px);max-width:480px;z-index:400;
+  display:none;align-items:center;justify-content:space-between;gap:12px;
+  padding:6px 8px 6px 16px;
+  background:var(--fusen);color:var(--on-fusen);
+  box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 14px -8px rgba(0,0,0,.4);
+  font-family:var(--hand);font-weight:600;font-size:15px;
+}
+.toast.show{display:flex}
+.toast-msg{padding:10px 0}
+.toast .toast-action{flex:none;min-height:var(--tap);font-size:14px}
+
+/* ========== 同期の知らせ（保存の失敗・別の端末との競合）========== */
+.sync-banner{position:fixed;left:0;right:0;bottom:calc(80px + var(--safe-bottom));max-width:640px;margin:0 auto;padding:0 var(--page-pad);z-index:150;display:none}
+.sync-banner.show{display:block}
+.sync-banner-box{background:var(--paper);border:2px solid var(--red);border-radius:var(--r-sticker);padding:12px 14px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.sync-banner-msg{font-size:13.5px;line-height:1.55;white-space:pre-line}
+.sync-banner-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+/* 送信待ちの件数（送れていない変更があるときだけ出す）。左上に貼った付箋の切れはし */
+.sync-pill{
+  position:fixed;top:0;left:0;z-index:200;
+  margin:calc(var(--safe-top) + 6px) 10px 0;padding:3px 10px;
+  background:var(--fusen);color:var(--on-fusen);
+  font-size:11px;font-weight:700;
+  box-shadow:0 2px 4px rgba(0,0,0,.18);transform:rotate(-2deg);
+}
+.sync-pill[hidden]{display:none}
+
+/* ========== ログイン・Claude につなぐ許可（Issue #190・D37）==========
+   方眼紙の上に、マステで留めた1枚 */
+#login-screen{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:2rem;background-color:var(--paper);background-image:var(--grid-bg);background-size:var(--cell) var(--cell)}
+.login-box{
+  position:relative;width:100%;max-width:360px;padding:2.5rem 2rem 2rem;text-align:center;
+  background:var(--paper);border:2px solid var(--sumi);border-radius:4px;
+  box-shadow:0 2px 0 rgba(0,0,0,.08),0 12px 26px rgba(0,0,0,.14);
+}
+.login-box::before{
+  content:"";position:absolute;top:-11px;left:50%;width:90px;height:22px;margin-left:-45px;
+  background:color-mix(in srgb, var(--tape) 72%, transparent);transform:rotate(-2deg);
+  clip-path:polygon(0 10%, 3% 0, 6% 14%, 9% 0, 100% 0, 97% 25%, 100% 50%, 96% 75%, 100% 100%, 0 100%, 4% 80%, 0 55%, 3% 30%);
+}
+.login-icon{font-size:44px;margin-bottom:.75rem}
+.login-title{font-family:var(--print);font-size:24px;font-weight:900;letter-spacing:.04em;margin-bottom:8px}
+.login-sub{font-family:var(--hand);font-weight:600;font-size:14.5px;color:var(--sumi);margin-bottom:1.75rem;line-height:1.7}
+/* Google のボタンは、Google の決まりの見た目のまま（白い地・Google のロゴ） */
+.btn-google{
+  width:100%;min-height:48px;padding:12px;border-radius:8px;
+  background:#fff;color:#333;border:1.5px solid #ccc;
+  font-size:15px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;
+}
+.login-note{font-size:11.5px;color:var(--sumi-soft);margin-top:1.25rem;line-height:1.6}
+/* <dialog> の showModal なので、画面の最前面（あとから開いたものが前）に出る */
+#oauth-consent{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:2rem;color:var(--sumi);background-color:var(--paper);background-image:var(--grid-bg);background-size:var(--cell) var(--cell)}
+#oauth-consent[open]{display:flex;align-items:center;justify-content:center}
+#oauth-consent::backdrop{background:transparent}
+#oauth-consent .login-sub{margin-bottom:1.5rem}
+.oauth-consent-btn{display:flex;width:100%;margin-top:10px}
+
+/* 動きを減らす設定の人には、沈む動きも止める */
+@media (prefers-reduced-motion: reduce){
+  .btn,.ui-btn,.sticker,.icon-btn,.chip,.pay-chip,.check-box{transition:none}
+}

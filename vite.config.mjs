@@ -41,6 +41,19 @@ function copyStaticFiles() {
   };
 }
 
+// 書体（D45。src/fonts.ts）: @fontsource の CSS から、古い形式（.woff）の指定を外し、woff2 だけを出す。
+// iOS（12 以降）も woff2 を読めるので、出すファイルの数が半分になる。小分けの書体は、ビルドで assets/ に指紋付きで出る
+function woff2Only() {
+  return {
+    name: 'fontsource-woff2-only',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/@fontsource[\\/][^?]+\.css(\?|$)/.test(id)) return null;
+      return code.replace(/,\s*url\([^)]+\.woff\)\s*format\(['"]woff['"]\)/g, '');
+    },
+  };
+}
+
 export default defineConfig(({ command }) => {
   const supa = supaTarget(command);
   return {
@@ -79,6 +92,6 @@ export default defineConfig(({ command }) => {
   // 手元で開く場所。祝日を読む Google のキーは 127.0.0.1:8765 だけを許しているので、それに合わせる
   server: { host: '127.0.0.1', port: 8765, strictPort: true },
   preview: { host: '127.0.0.1', port: 8765, strictPort: true },
-  plugins: [react(), copyStaticFiles()],
+  plugins: [woff2Only(), react(), copyStaticFiles()],
   };
 });

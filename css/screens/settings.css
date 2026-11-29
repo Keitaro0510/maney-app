@@ -1,0 +1,43 @@
+/* ===== 設定の画面（口座・カード・カテゴリ・ATM の履歴の置き場・共有・通知・書き出し・アカウント）（D45）=====
+   この画面の作り直し（#227）は、このファイルだけを触る。共通の部品とトークンは css/base.css・css/parts.css（docs/DESIGN.md）。
+   D45 より前の見た目のルールを、そのまま移してある。古い色（#185FA5 など）は、作り直すときにトークンに置き換える */
+
+/* ===== 設定のいちばん下のアカウント（D10）===== */
+.account-email{font-size:13px;color:var(--color-text-secondary);margin-bottom:10px;overflow-wrap:anywhere}
+/* ===== データの書き出し・読み込み（D13。js/backup-ui.js）===== */
+.backup-note{font-size:13px;color:var(--color-text-secondary);margin-bottom:10px;line-height:1.6}
+.backup-actions{display:flex;gap:8px;flex-wrap:wrap}
+.backup-err{font-size:13px;color:var(--color-danger);margin-top:8px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.import-file{font-size:13px;color:var(--color-text-secondary);line-height:1.7;margin-bottom:10px;overflow-wrap:anywhere}
+.import-counts{width:100%;border-collapse:collapse;font-size:14px}
+.import-counts th,.import-counts td{padding:6px 4px;border-bottom:0.5px solid var(--color-border-tertiary);text-align:right;font-weight:400}
+.import-counts thead th{font-size:12px;color:var(--color-text-secondary)}
+.import-counts th[scope=row]{text-align:left}
+.import-counts tr.less td:nth-child(2){color:var(--color-danger);font-weight:700}
+.import-warn{font-size:13px;line-height:1.6;margin-top:12px;padding:10px 12px;border-radius:var(--border-radius-md);background:var(--color-background-secondary)}
+.import-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+
+.bill-row{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.bill-row:last-child{border-bottom:none}
+.bill-label{font-size:11px;color:var(--color-text-secondary);margin-top:3px}
+.bill-amount{font-size:16px;font-weight:700;white-space:nowrap;margin-left:8px}
+.cycle-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:12px;color:var(--color-text-secondary);margin-bottom:12px;line-height:1.8}
+.info-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 14px;font-size:12px;color:var(--color-text-secondary);line-height:1.8;margin-bottom:12px}
+
+.cat-tag{display:inline-flex;align-items:center;min-height:44px;padding:0 0 0 14px;border-radius:100px;font-size:13px;border:0.5px solid var(--color-border-secondary);margin:3px}
+/* 消すボタン（×）。見える × は小さいまま、押せる所を 44px にする（#71） */
+.cat-tag-del{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:transparent;cursor:pointer;color:var(--color-text-secondary);font:inherit;font-size:17px;line-height:1;-webkit-tap-highlight-color:transparent}
+.cat-tag-del:active{background:var(--color-background-secondary)}
+.cat-tag-del:focus-visible{outline:2px solid var(--color-brand);outline-offset:-2px}
+
+.share-note{font-size:12px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:12px}
+.share-code-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.share-code{flex:1;min-width:0;font-size:15px;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
+.share-list{margin-top:12px}
+.share-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:0.5px solid var(--color-border-tertiary)}
+.share-who{min-width:0;font-size:14px;overflow-wrap:anywhere}
+.share-sub{font-size:12px;color:var(--color-text-secondary)}
+.share-btns{display:flex;gap:6px;flex-shrink:0}
+.share-empty{font-size:13px;color:var(--color-text-secondary)}
+
+.backup-actions[hidden]{display:none}

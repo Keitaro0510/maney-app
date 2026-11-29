@@ -1,0 +1,109 @@
+/* ===== 家計簿の画面（一覧・分析・毎月のお金・記録のシート・ATM）（D45）=====
+   この画面の作り直し（#225）は、このファイルだけを触る。共通の部品とトークンは css/base.css・css/parts.css（docs/DESIGN.md）。
+   D45 より前の見た目のルールを、そのまま移してある。古い色（#185FA5 など）は、作り直すときにトークンに置き換える */
+
+/* ===== タブ切り替え（ページ内） ===== */
+.tab2{display:flex;gap:2px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:3px;margin-bottom:1rem}
+.tb2{flex:1;min-height:44px;padding:7px 0;text-align:center;font:inherit;font-size:13px;border:0;border-radius:7px;background:transparent;cursor:pointer;color:var(--color-text-secondary);font-weight:500}
+.tb2.active{background:var(--color-background-primary);color:var(--color-text-primary);font-weight:600;border:0.5px solid var(--color-border-tertiary)}
+.tb2:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+/* ===== 家計簿 日付グループ ===== */
+.ldg-day-group{margin-bottom:8px}
+.ldg-day-header{
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:44px;padding:8px 12px;
+  background:var(--color-background-primary);
+  border:0.5px solid var(--color-border-tertiary);
+  border-radius:var(--border-radius-md);
+  cursor:pointer;
+  user-select:none;
+}
+.ldg-day-header:active{opacity:.7}
+.ldg-day-header:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+.ldg-day-header-left{display:flex;align-items:center;gap:10px}
+.ldg-day-date{font-size:14px;font-weight:600;min-width:60px}
+.ldg-day-summary{font-size:12px;color:var(--color-text-secondary)}
+.ldg-day-total{font-size:14px;font-weight:600}
+.ldg-day-arrow{font-size:12px;color:var(--color-text-secondary);transition:transform .2s}
+.ldg-day-arrow.open{transform:rotate(180deg)}
+.ldg-day-detail{
+  display:none;
+  background:var(--color-background-primary);
+  border:0.5px solid var(--color-border-tertiary);
+  border-top:none;
+  border-radius:0 0 var(--border-radius-md) var(--border-radius-md);
+  padding:0 12px;
+}
+.ldg-day-detail.open{display:block}
+
+/* ===== 毎月のお金（D14。画面の動きは js/monthly-ui.js）===== */
+.monthly-lead{font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;line-height:1.6}
+.monthly-section{padding:4px 14px}
+.monthly-section-title{font-size:13px;font-weight:700;color:var(--color-text-secondary);padding:10px 0 2px}
+.monthly-row{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;border:none;border-bottom:0.5px solid var(--color-border-tertiary);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.monthly-row:last-child{border-bottom:none}
+.monthly-row:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+.monthly-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.monthly-name{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.monthly-sub{font-size:12px;color:var(--color-text-secondary);margin-top:2px}
+.monthly-amount{font-weight:700;white-space:nowrap}
+.monthly-amount.in,.monthly-info-amount.in{color:#3B6D11}
+.monthly-amount.out,.monthly-info-amount.out{color:#C45000}
+.monthly-ended .monthly-amount{color:var(--color-text-secondary)}
+.monthly-ended summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:700;color:var(--color-text-secondary)}
+.monthly-note{font-size:12px;color:var(--color-text-secondary);padding-bottom:4px}
+.monthly-empty{font-size:13px;color:var(--color-text-secondary);line-height:1.6}
+.monthly-empty-title{font-size:15px;font-weight:700;color:var(--color-text-primary);margin-bottom:4px}
+.monthly-info{font-size:13px;color:var(--color-text-secondary);line-height:1.7}
+.monthly-info-amount{font-size:22px;font-weight:700}
+.monthly-state{font-size:13px;margin-top:8px;padding:8px 10px;border-radius:var(--border-radius-md);background:var(--color-background-secondary)}
+.monthly-part{border-top:0.5px solid var(--color-border-tertiary);padding-top:12px;margin-top:14px}
+.monthly-part h3{font-size:14px;font-weight:700;margin-bottom:8px}
+.monthly-hint{font-size:12px;color:var(--color-text-secondary);margin-top:6px;line-height:1.5}
+.monthly-amount-form{display:flex;gap:8px}
+.monthly-amount-form input{flex:1;min-width:0;min-height:44px;padding:0 12px;font:inherit;font-size:16px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary)}
+.monthly-stop-btns{display:flex;gap:8px;flex-wrap:wrap}
+/* 収支を記録の「毎月くり返す」（D14） */
+.ldg-repeat{display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0 8px;font-size:14px;font-weight:600;cursor:pointer}
+.ldg-repeat input{width:22px;height:22px;accent-color:var(--color-brand);margin:0}
+.ldg-repeat-hint{font-size:12px;color:var(--color-brand);background:var(--color-brand-soft);border-radius:var(--border-radius-md);padding:8px 10px;margin-bottom:12px;line-height:1.5}
+
+.cat-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+
+/* ===== テンキー ===== */
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.numkey{
+  padding:16px;border:0.5px solid var(--color-border-secondary);
+  border-radius:var(--border-radius-md);background:var(--color-background-secondary);
+  font-size:22px;cursor:pointer;text-align:center;color:var(--color-text-primary);
+  font-weight:500;
+}
+.amount-display{
+  font-size:40px;font-weight:700;text-align:center;
+  padding:16px 0 12px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:8px;
+  letter-spacing:-1px;
+}
+
+.wd-hist-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:13px}
+.wd-hist-item:last-child{border-bottom:none}
+
+/* 分析のゲージ（D28）。弧が0から伸びる。動きを減らす設定の人には、止めて見せる */
+
+/* 分析の支出カレンダー（D28）。使った額が多い日ほど濃い赤。出るときに、日付が順にふわっと現れる */
+.heat-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.heat-dow{text-align:center;font-size:11px;color:var(--color-text-secondary);padding-bottom:2px}
+.heat-cell{min-height:44px;border:0;border-radius:8px;font:inherit;font-size:12px;color:var(--color-text-primary);background:var(--color-background-secondary);cursor:pointer;animation:heat-in .35s ease backwards;animation-delay:calc(var(--i,0) * 12ms)}
+.heat-cell.heat-1{background:rgba(163,45,45,.18)}
+.heat-cell.heat-2{background:rgba(163,45,45,.38)}
+.heat-cell.heat-3{background:rgba(163,45,45,.65);color:#fff}
+.heat-cell.heat-4{background:rgba(163,45,45,.9);color:#fff}
+.heat-cell.sel{outline:2px solid #185FA5;outline-offset:1px}
+@keyframes heat-in{from{opacity:0;transform:scale(.6)}}
+.heat-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:11px;color:var(--color-text-secondary);margin-top:8px}
+.heat-legend .heat-cell{min-height:0;width:14px;height:14px;border-radius:4px;animation:none;cursor:default}
+@media (prefers-reduced-motion:reduce){.heat-cell{animation:none}}
+
+/* 分析の「支出を労働時間に」（D28）。棒が左から伸びる */
+.wh-bar{height:100%;background:#185FA5;border-radius:4px;transform-origin:left;transition:width .5s ease;animation:wh-in .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 80ms)}
+@keyframes wh-in{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.wh-bar{transition:none;animation:none}}

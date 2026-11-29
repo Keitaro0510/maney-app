@@ -89,7 +89,7 @@ function showLoginScreen(): void {
 function hideLoginScreen(user: User): void {
   elementById('login-screen').style.display = 'none';
   document.querySelector<HTMLElement>('.app')!.style.display = 'block';
-  document.querySelector<HTMLElement>('.bottom-nav')!.style.display = 'flex';
+  document.querySelector<HTMLElement>('.bottom-nav')!.style.display = ''; // 並べ方は CSS（css/parts.css の .bottom-nav。D45）
   elementById('top-actions').hidden = false;
   elementById('account-email').textContent = user.email || '';
 }

@@ -1,0 +1,55 @@
+/* ===== シフトの画面（一覧・今年の収入・シフトのシート・バイト先）（D45）=====
+   この画面の作り直し（#226）は、このファイルだけを触る。共通の部品とトークンは css/base.css・css/parts.css（docs/DESIGN.md）。
+   D45 より前の見た目のルールを、そのまま移してある。古い色（#185FA5 など）は、作り直すときにトークンに置き換える */
+
+/* シフトは、毎日使う追加と当月の一覧を最初に見せる */
+#sec-shift.active{display:flex;flex-direction:column}
+#sec-shift .page-title{order:0}
+#sec-shift .shift-add{order:1;margin-top:0;margin-bottom:.75rem}
+#sec-shift .shift-metrics{order:2}
+#sec-shift .shift-list-card{order:3}
+#sec-shift .shift-secondary{order:10}
+
+.salary-input{min-height:44px}
+/* 給料の実績入力の「勤務のない月」（ふだんはたたむ。#71） */
+.salary-idle summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--color-text-secondary);list-style:none}
+.salary-idle summary::-webkit-details-marker{display:none}
+.salary-idle summary::after{content:'›';font-size:18px;line-height:1;transition:transform .2s ease}
+.salary-idle[open] summary::after{transform:rotate(90deg)}
+.salary-idle summary:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+
+/* ===== シフトカレンダー ===== */
+.chk-day{
+  border:0.5px solid var(--color-border-secondary);
+  border-radius:6px;padding:5px 2px;
+  text-align:center;cursor:pointer;font-size:12px;user-select:none;font-weight:500;
+}
+.chk-day.sel{background:#185FA5;color:#fff;border-color:#185FA5}
+button.chk-day{font:inherit;font-size:12px;font-weight:500;background:transparent;color:var(--color-text-primary);min-height:44px;-webkit-tap-highlight-color:transparent}
+button.chk-day.sel{color:#fff;background:#185FA5}
+button.chk-day:focus-visible{outline:2px solid var(--color-brand);outline-offset:1px}
+.chk-day.off{color:var(--color-text-secondary);opacity:.4}
+
+.salary-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.salary-row:last-child{border-bottom:none}
+.salary-month{font-size:13px;font-weight:600;min-width:60px;flex-shrink:0}
+.salary-est{font-size:12px;color:var(--color-text-secondary);flex:1}
+.salary-input{width:110px;padding:6px 10px;font-size:13px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);text-align:right}
+.year-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.year-item{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
+.year-item-l{font-size:10px;color:var(--color-text-secondary);margin-bottom:3px;font-weight:500}
+.year-item-v{font-size:17px;font-weight:700}
+.month-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.month-bar-label{font-size:11px;color:var(--color-text-secondary);width:28px;text-align:right;flex-shrink:0}
+.month-bar-bg{flex:1;height:8px;background:var(--color-background-secondary);border-radius:4px;overflow:hidden}
+.month-bar{height:100%;border-radius:4px}
+.month-bar-val{font-size:11px;color:var(--color-text-secondary);width:72px;text-align:right;flex-shrink:0}
+.color-swatches{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.color-swatch{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent}
+/* 色の選択肢はボタン。見える丸は今と同じ大きさで、押せる所を 44px にする */
+button.color-swatch{width:44px;height:44px;padding:3px;background-clip:content-box;-webkit-tap-highlight-color:transparent}
+.color-swatches{gap:2px}
+button.color-swatch.sel{transform:none}
+.color-swatch.sel{border-color:var(--color-text-primary);transform:scale(1.15)}
+
+.job-add-toggle{width:100%}

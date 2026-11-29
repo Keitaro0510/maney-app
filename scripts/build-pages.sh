@@ -38,13 +38,18 @@ if ! grep -q 'rel="manifest" href="manifest.json"' "$OUT/index.html"; then
   echo "index.html の manifest の場所が変わっています（vite-ignore を確かめる）" >&2
   exit 1
 fi
-# 見た目は Vite を通さず、名前を変えずに指す
-for ref in 'rel="stylesheet" href="css/app.css"'; do
+# 見た目は Vite を通さず、名前を変えずに指す。css/ の CSS はどれも index.html が読む（D45。土台・部品・画面ごと。足したら index.html と sw.js の ASSETS にも足す）
+for css in $(cd "$OUT" && find css -name '*.css' | sort); do
+  ref="rel=\"stylesheet\" href=\"$css\""
   if ! grep -q "$ref" "$OUT/index.html"; then
-    echo "index.html に $ref がありません（vite-ignore を確かめる）" >&2
+    echo "index.html に $ref がありません（読み込みを足すか、vite-ignore を確かめる）" >&2
     exit 1
   fi
 done
+grep -q 'rel="stylesheet" href="css/base.css"' "$OUT/index.html" || fail "index.html が css/base.css を読んでいません"
+# 書体（D45）は woff2 だけを出す（vite.config.mjs の woff2Only）
+if [ -n "$(find "$OUT/assets" -name '*.woff' -print -quit)" ]; then fail "古い形式の書体（.woff）が出ています（vite.config.mjs の woff2Only を確かめる）"; fi
+[ -n "$(find "$OUT/assets" -name '*.woff2' -print -quit)" ] || fail "書体（.woff2）が出ていません（src/fonts.ts を確かめる）"
 # 接続先（D19）。本番の出力に、ローカル用のログインとローカルの接続先が入っていないか。本番の接続先を指しているか
 if [ "$MANEY_TARGET" = prod ]; then
   ! grep -rq "data-maney-local-login" "$OUT" || fail "本番の出力に、ローカル用のログインの入口が入っています（src/main.ts の条件を確かめる）"
