@@ -225,7 +225,7 @@ function renderSpendBars_(labels: string[],values: number[],xMaxTicks?: number):
   dayChart=new Chart((ui.elementById('day-chart') as HTMLCanvasElement).getContext('2d'),{type:'bar',data:{labels,datasets:[{data:values,...ink.inkBars(values.length,ink.maxIndex(values))}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:ink.inkTooltip({label:(t: { parsed: { y: number } })=>`支出 ¥${t.parsed.y.toLocaleString()}`})},scales:ink.inkScales({xMaxTicks})}});
 }
 export function renderChartsMonth_(): void{
-  ui.elementById('cat-chart-title').textContent='カテゴリ別の支出';
+  ui.elementById('cat-chart-title').textContent='カテゴリ別支出';
   ui.elementById('day-chart-title').textContent='日ごとの支出';
   const ml=monthLedger(ldgListY,ldgListM).filter(l=>l.type==='expense');
   renderCatChart_(ml);
@@ -235,7 +235,7 @@ export function renderChartsMonth_(): void{
   renderSpendBars_(Object.keys(dayMap).map(d=>d+'日'),Object.values(dayMap),8);
 }
 export function renderChartsYear_(): void{
-  ui.elementById('cat-chart-title').textContent='カテゴリ別の支出（1年）';
+  ui.elementById('cat-chart-title').textContent='カテゴリ別支出（年間）';
   ui.elementById('day-chart-title').textContent='月ごとの支出';
   const yl=state.st.ledger.filter(l=>l.type==='expense'&&ds2d(l.date).getFullYear()===ldgListY);
   renderCatChart_(yl);
