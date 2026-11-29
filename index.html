@@ -94,30 +94,30 @@
     </div>
     <div class="mascot-bubble" id="home-mascot-text" role="status"></div>
   </div>
-  <div class="acct-box home-main">
-    <div class="acct-lbl">使えるお金</div>
-    <div class="acct-val" id="home-spendable">¥0</div>
-    <div class="home-main-sub" id="home-spendable-sub"></div>
-    <div class="home-main-balance"><span>口座の残高（推定）</span><span id="home-balance">¥0</span></div>
-    <div class="home-main-note">現金の支出は、ATM で引き出したときに口座から引いています</div>
-  </div>
-  <!-- タスクの1行（D10）。今日・期限切れがあるときだけ出す。押すと、開いたときと同じ一覧を開く -->
-  <button type="button" class="home-tasks" id="home-tasks" hidden></button>
+  <!-- 使えるお金（いちばん大事な数字）。紙に青インクで大きく書き、簿記の締めの赤い二重線を引く（D45）。足りないときは赤ペン（.short） -->
+  <section class="home-main" aria-labelledby="home-spendable-label">
+    <h2 class="home-main-label" id="home-spendable-label">使えるお金</h2>
+    <p class="home-main-amount" id="home-spendable">¥0</p>
+    <p class="home-main-sub" id="home-spendable-sub"></p>
+    <p class="home-main-balance"><span>口座の残高（推定）</span><span class="home-leader" aria-hidden="true"></span><span id="home-balance">¥0</span></p>
+    <p class="home-main-note">現金の支出は、ATM で引き出したときに口座から引いています</p>
+  </section>
+  <!-- タスクの1行（D10）。今日・期限切れがあるときだけ出す。押すと、開いたときと同じ一覧を開く。中身は src/screens/tasks.ts の renderHomeTasks -->
+  <button type="button" class="btn home-tasks" id="home-tasks" hidden></button>
   <div class="home-actions">
-    <button class="btn primary quick-ledger" id="home-add-ledger"><span aria-hidden="true">＋</span> 支出を記録</button>
+    <button class="btn primary quick-ledger" id="home-add-ledger"><span class="home-plus" aria-hidden="true">＋</span>支出を記録</button>
     <button class="btn quick-plan" id="home-add-plan">予定を追加</button>
-    <button class="btn quick-wd" id="home-open-atm">ATM</button>
+    <button class="btn sumi quick-wd" id="home-open-atm">ATM</button>
   </div>
-  <!-- 今日のお知らせ（引き落とし日・給料日・締め日・今日のシフトと予定） -->
+  <!-- 今日のお知らせ（引き落とし日・給料日・締め日・今日のシフトと予定）。付箋に書く -->
   <div id="alerts-home"></div>
   <!-- これからのお金の動き（D11: 2週間の給料・引き落とし・予定など。src/money.ts の upcoming） -->
-  <div class="card">
-    <div class="st">これからのお金の動き（2週間）</div>
-    <div id="home-upcoming"></div>
-  </div>
-  <!-- くわしく（ふだんはたたむ。開いたときに描く） -->
+  <section class="card home-upcoming" aria-labelledby="home-upcoming-title">
+    <h2 class="st" id="home-upcoming-title">これからのお金の動き <span class="home-st-note">（2週間）</span></h2>
+    <ul class="up-list" id="home-upcoming"></ul>
+  </section>
   <!-- くわしく（D11）: 押すと下から画面が出る。中身は #home-more（#71） -->
-  <button type="button" class="home-tasks home-more-btn" id="home-more-btn" aria-haspopup="dialog">
+  <button type="button" class="btn home-tasks home-more-btn" id="home-more-btn" aria-haspopup="dialog">
     <span class="home-more-copy"><span class="home-more-title">くわしく見る</span><span class="home-more-hint">残高の推移・90日のお金の動き・予算</span></span>
     <span class="home-tasks-more" aria-hidden="true">›</span>
   </button>
@@ -397,25 +397,28 @@
   </button>
 </nav>
 
-<!-- ホームの「くわしく」（D11・#71）: 残高の推移・今月の収支見通し・予算の進み -->
+<!-- ホームの「くわしく見る」（D11・#71）: 残高の推移・これから90日のお金の動き・今月の予算の進み。見た目は D45（方眼のグラフと金銭出納帳） -->
 <dialog class="sheet home-more" id="home-more" aria-labelledby="home-more-title">
   <div class="sheet-head">
-    <h2 id="home-more-title">くわしく</h2>
+    <h2 id="home-more-title">くわしく見る</h2>
     <button type="button" class="icon-btn" id="home-more-close" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="st">残高推移（今後90日）</div>
-  <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:8px">給料・カード・毎月のお金・予定（カード払い以外）を入れた見込み</div>
-  <div class="chart-wrap"><canvas id="balance-chart"></canvas></div>
-  <div class="graph-legend">
-    <div class="legend-item"><div class="legend-dot" style="background:#185FA5"></div>口座残高</div>
-    <div class="legend-item" style="display:flex;align-items:center;gap:4px"><div style="width:16px;height:2px;border-top:2px dashed rgba(163,45,45,0.4)"></div>¥0ライン</div>
-  </div>
-  <div id="balance-warn" style="margin-top:8px"></div>
-  <div class="st" style="margin-top:18px">これから90日のお金の動き</div>
-  <div id="forecast-content"></div>
-  <div class="st" style="margin-top:18px">今月の予算の進み</div>
-  <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--color-text-secondary)"><span id="h-budlbl">予算 ¥0</span><span id="h-budused"></span></div>
-  <div class="pwrap"><div class="pbar" id="h-prog" style="width:0%;background:#3B6D11"></div></div>
+  <section class="home-more-sec" aria-labelledby="home-chart-title">
+    <h3 class="tape-label bleed" id="home-chart-title">残高の推移（今後90日）</h3>
+    <p class="home-more-note">給料・カード・毎月のお金・予定（カード払い以外）を入れた見込み</p>
+    <!-- 方眼のマス目を目盛りにした、青インクの階段の線（D45。src/screens/home.ts の renderBalanceChart が SVG で描く） -->
+    <div class="home-chart" id="balance-chart"></div>
+    <div id="balance-warn"></div>
+  </section>
+  <section class="home-more-sec" aria-labelledby="home-forecast-title">
+    <div class="home-more-head"><h3 class="tape-label bleed" id="home-forecast-title">これから90日のお金の動き</h3><span class="home-count" id="forecast-count"></span></div>
+    <ul class="cash" id="forecast-content"></ul>
+  </section>
+  <section class="home-more-sec" aria-labelledby="home-budget-title">
+    <h3 class="tape-label bleed" id="home-budget-title">今月の予算の進み</h3>
+    <p class="home-bud"><span id="h-budused"></span><span id="h-budlbl">予算 ¥0</span></p>
+    <div class="pwrap home-bud-bar"><div class="pbar" id="h-prog"></div></div>
+  </section>
 </dialog>
 
 <!-- タスクの編集（D3） -->
