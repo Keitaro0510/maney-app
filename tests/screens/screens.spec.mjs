@@ -787,8 +787,11 @@ test('予定の準備のタスク: 詳細から足す・何日もある予定は
   await page.locator('#task-sheet [data-task-action="save"]').click();
   await expect(detail.locator('.plan-prep-task')).toHaveText([/寝袋を借りる/, /しおりを読む/]);
   await expect(detail.locator('.plan-prep-count')).toHaveText('残り 2 件');
-  // 写真は予定の1件だけ（ほかのテストが足すカードなどが同じ日に出ても、変わらないように）
-  await expect(detail.locator('.plan-ri').filter({ hasText: '合宿' })).toHaveScreenshot('cal-plan-prep.png');
+  // 写真は予定の1件だけ（ほかのテストが足すカードなどが同じ日に出ても、変わらないように）。
+  // 下のナビに隠れないように、画面のまん中まで動かしてから撮る
+  const planItem = detail.locator('.plan-ri').filter({ hasText: '合宿' });
+  await planItem.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await expect(planItem).toHaveScreenshot('cal-plan-prep.png');
 
   // まとまりのどの日にも出る（最後の日）。押すと、そのタスクの編集の画面
   await page.locator('#cal-body .cday[data-day="2026-11-28"]').click();
