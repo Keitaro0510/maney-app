@@ -1,9 +1,10 @@
 <div id="sec-set" class="sec active">
 <div class="page-title">設定</div>
-<div class="card">
-<div class="st">口座・残高設定</div>
+<!-- まとまりの名前はマステ（D45）。中は紙に直接書き、押せるものだけシールにする -->
+<section class="card set-part">
+<h2 class="tape-label bleed">口座と予算</h2>
 <div class="fg">
-<label for="set-bal">口座残高（今日時点）</label>
+<label for="set-bal">口座残高（基準日の時点）</label>
 <input id="set-bal" type="number" inputmode="numeric" placeholder="150000">
 </div>
 <div class="fg">
@@ -14,10 +15,10 @@
 <label for="set-bud">月の目標予算 (¥)</label>
 <input id="set-bud" type="number" inputmode="numeric" placeholder="80000">
 </div>
-</div>
-<div class="card">
-<div class="st">バイト給料サイクル（新規バイト先の初期値）</div>
-<div style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 10px;">締め日・給料日はバイト先ごとに個別設定できます（シフトタブのバイト先追加/編集）。ここでは新しいバイト先を追加するときの初期値を設定します。</div>
+</section>
+<section class="card set-part">
+<h2 class="tape-label bleed">バイトの給料日（新しいバイト先の初期値）</h2>
+<p class="set-note">締め日・給料日は、バイト先ごとに変えられます（シフトのタブで、バイト先を追加・編集）。ここでは、新しくバイト先を足すときの初期値を決めます。</p>
 <div class="fgr">
 <div class="fg">
 <label for="set-close">締め日</label>
@@ -34,22 +35,23 @@
 </div>
 </div>
 <div class="info-box" id="shift-cycle-preview">締め日: 月末　→　翌月10日に口座に入金</div>
-</div>
-<div class="card">
-<div class="st">今年の収入の設定</div>
+</section>
+<section class="card set-part">
+<h2 class="tape-label bleed">今年の収入</h2>
 <div class="fg">
 <label for="set-other-inc">今年の確定収入（バイト以外の給与）</label>
 <input id="set-other-inc" type="number" inputmode="numeric" placeholder="0">
 </div>
-</div>
-<div class="card">
-<div class="st">毎月のお金（固定費・毎月の収入）</div>
-<div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 10px; line-height: 1.6;">家計簿のタブの「毎月のお金」に移りました。支出・収入を記録するときに「毎月くり返す」を選んでも入れられます。</div>
+</section>
+<section class="card set-part">
+<h2 class="tape-label bleed">毎月のお金（固定費・毎月の収入）</h2>
+<p class="set-note">家計簿のタブの「毎月のお金」に移りました。支出・収入を記録するときに「毎月くり返す」を選んでも入れられます。</p>
 <button class="btn" id="settings-open-monthly">毎月のお金を開く</button>
-</div>
-<div class="card">
-<div class="st">支出カテゴリ</div>
-<div id="cat-exp-tags" style="margin-bottom: 12px;">
+</section>
+<section class="card set-part">
+<h2 class="tape-label bleed">カテゴリ</h2>
+<h3 class="st">支出</h3>
+<div id="cat-exp-tags" class="cat-tags">
 <span class="cat-tag">食費<button type="button" class="cat-tag-del" aria-label="「食費」を消す" data-cat-index="0">×</button>
 </span>
 <span class="cat-tag">交通費<button type="button" class="cat-tag-del" aria-label="「交通費」を消す" data-cat-index="1">×</button>
@@ -57,25 +59,25 @@
 <span class="cat-tag">その他<button type="button" class="cat-tag-del" aria-label="「その他」を消す" data-cat-index="2">×</button>
 </span>
 </div>
-<div style="display: flex; gap: 8px;">
-<input id="new-cat-exp" placeholder="新しいカテゴリ名" style="flex: 1 1 0%; padding: 10px 12px; font-size: 15px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary);">
-<button class="btn primary" id="add-cat-exp">追加</button>
+<div class="set-add-row">
+<input id="new-cat-exp" class="write" placeholder="新しいカテゴリ名" aria-label="新しい支出のカテゴリ名">
+<button class="btn" id="add-cat-exp">追加</button>
 </div>
-<div class="st" style="margin-top: 14px;">収入カテゴリ</div>
-<div id="cat-inc-tags" style="margin-bottom: 12px;">
+<h3 class="st set-sub">収入</h3>
+<div id="cat-inc-tags" class="cat-tags">
 <span class="cat-tag">給与<button type="button" class="cat-tag-del" aria-label="「給与」を消す" data-cat-index="0">×</button>
 </span>
 <span class="cat-tag">その他<button type="button" class="cat-tag-del" aria-label="「その他」を消す" data-cat-index="1">×</button>
 </span>
 </div>
-<div style="display: flex; gap: 8px;">
-<input id="new-cat-inc" placeholder="新しいカテゴリ名" style="flex: 1 1 0%; padding: 10px 12px; font-size: 15px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary);">
-<button class="btn primary" id="add-cat-inc">追加</button>
+<div class="set-add-row">
+<input id="new-cat-inc" class="write" placeholder="新しいカテゴリ名" aria-label="新しい収入のカテゴリ名">
+<button class="btn" id="add-cat-inc">追加</button>
 </div>
-</div>
-<!-- カードタブ（設定内） -->
-<div class="card">
-<div class="st">クレジットカード</div>
+</section>
+<!-- クレジットカード（src/screens/cards.ts） -->
+<section class="card set-part">
+<h2 class="tape-label bleed">クレジットカード</h2>
 <div class="fg">
 <label for="cn-name">カード名</label>
 <input id="cn-name" placeholder="楽天カード、エポスカードなど">
@@ -83,9 +85,9 @@
 <div class="fgr">
 <div class="fg">
 <label for="cn-close">締め日</label>
-<div style="display: flex; align-items: center; gap: 8px;">
-<input id="cn-close" type="number" inputmode="numeric" min="1" max="31" placeholder="15" style="flex: 1 1 0%;">
-<label style="display: flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; margin-bottom: 0px;">
+<div class="set-close-row">
+<input id="cn-close" type="number" inputmode="numeric" min="1" max="31" placeholder="15">
+<label class="set-eom">
 <input type="checkbox" id="cn-close-eom"> 末日</label>
 </div>
 </div>
@@ -96,24 +98,24 @@
 </div>
 <div id="cn-cycle-preview" class="cycle-box" style="display: none;">
 </div>
-<button class="btn primary" id="add-card">追加</button>
-<div id="card-list-sec" style="margin-top: 10px;">
-<div style="border-top: 0.5px solid var(--color-border-tertiary); padding-top: 10px; margin-top: 10px;">
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-<span style="font-size: 15px; font-weight: 600;">Aカード</span>
-<div style="display: flex; gap: 6px;">
+<button class="btn" id="add-card">カードを追加</button>
+<div id="card-list-sec" class="card-list">
+<div class="card-item">
+<div class="card-item-head">
+<span class="card-item-name">Aカード</span>
+<div class="card-item-btns">
 <button class="btn sm edit" data-card-action="edit" data-index="0">編集</button>
 <button class="btn sm del" data-card-action="delete" data-index="0">削除</button>
 </div>
 </div>
-<div class="fgr" style="margin-bottom: 10px;">
+<div class="card-days">
 <div>
-<div style="font-size: 11px; color: var(--color-text-secondary);">締め日</div>
-<div style="font-size: 14px; font-weight: 600;">毎月末日</div>
+<div class="card-days-l">締め日</div>
+<div class="card-days-v">毎月末日</div>
 </div>
 <div>
-<div style="font-size: 11px; color: var(--color-text-secondary);">引き落とし日</div>
-<div style="font-size: 14px; font-weight: 600;">毎月27日</div>
+<div class="card-days-l">引き落とし日</div>
+<div class="card-days-v">毎月27日</div>
 </div>
 </div>
 <div class="bill-row">
@@ -122,93 +124,86 @@
 <div class="bill-label">2026年11月27日 口座引き落とし</div>
 <div class="bill-label">10/1〜10/31 の利用分</div>
 </div>
-<div class="bill-amount" style="color: rgb(163, 45, 45);">¥3,980</div>
+<div class="bill-amount">¥3,980</div>
 </div>
-<div class="bill-row">
+<div class="bill-row pending">
 <div>
 <span class="badge bpending">集計中</span>
 <div class="bill-label">2026年12月27日 引き落とし予定</div>
 <div class="bill-label">11/1〜11/30 の利用分</div>
 </div>
-<div class="bill-amount" style="color: rgb(186, 117, 23);">¥980</div>
+<div class="bill-amount">¥980</div>
 </div>
-<div style="margin-top: 10px;">
-<div style="font-size: 12px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 8px;">引き落とし実績入力</div>
-<div class="salary-row">
-<span class="salary-month">2026/6月</span>
-<span class="salary-est">推定 ¥980<br>
-<span style="font-size: 10px;">6月27日引き落とし</span>
+<div class="bill-hist">
+<h4 class="st">引き落とし実績の入力</h4>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/6月</span>
+<span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">6月27日引き落とし</span>
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="5" data-estimated="980">
-</div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/7月</span>
-<span class="salary-est">推定 ¥980<br>
-<span style="font-size: 10px;">7月27日引き落とし</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年6月の引き落としの実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="5" data-estimated="980">
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="6" data-estimated="980">
 </div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/8月</span>
-<span class="salary-est">推定 ¥980<br>
-<span style="font-size: 10px;">8月27日引き落とし</span>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/7月</span>
+<span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">7月27日引き落とし</span>
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="7" data-estimated="980">
-</div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/9月</span>
-<span class="salary-est">推定 ¥980<br>
-<span style="font-size: 10px;">9月27日引き落とし</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年7月の引き落としの実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="6" data-estimated="980">
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="8" data-estimated="980">
 </div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/10月</span>
-<span class="salary-est">推定 ¥980<br>
-<span style="font-size: 10px;">10月27日引き落とし</span>
-<br>
-<span style="font-size: 10px;">家計簿との差 +¥3,120</span>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/8月</span>
+<span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">8月27日引き落とし</span>
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="4100" data-card-action="bill-change" data-index="0" data-year="2026" data-month="9" data-estimated="980">
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年8月の引き落としの実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="7" data-estimated="980">
+</span>
+</div>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/9月</span>
+<span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">9月27日引き落とし</span>
+</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年9月の引き落としの実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="8" data-estimated="980">
+</span>
+</div>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/10月</span>
+<span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">10月27日引き落とし</span>
+<span class="bill-hist-diff">家計簿との差 +¥3,120</span>
+</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年10月の引き落としの実績額" value="4100" data-card-action="bill-change" data-index="0" data-year="2026" data-month="9" data-estimated="980">
 <span class="act-badge">入力済</span>
-</div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/11月</span>
-<span class="salary-est">推定 ¥3,980<br>
-<span style="font-size: 10px;">11月27日引き落とし（確定待ち）</span>
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="10" data-estimated="3980">
+</div>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/11月</span>
+<span class="bill-hist-est">推定 ¥3,980<span class="bill-hist-sub">11月27日引き落とし（確定待ち）</span>
+</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年11月の引き落としの実績額" value="" data-card-action="bill-change" data-index="0" data-year="2026" data-month="10" data-estimated="3980">
+</span>
 </div>
 </div>
 </div>
-</div>
-<div style="border-top: 0.5px solid var(--color-border-tertiary); padding-top: 10px; margin-top: 10px;">
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-<span style="font-size: 15px; font-weight: 600;">Bカード</span>
-<div style="display: flex; gap: 6px;">
+<div class="card-item">
+<div class="card-item-head">
+<span class="card-item-name">Bカード</span>
+<div class="card-item-btns">
 <button class="btn sm edit" data-card-action="edit" data-index="1">編集</button>
 <button class="btn sm del" data-card-action="delete" data-index="1">削除</button>
 </div>
 </div>
-<div class="fgr" style="margin-bottom: 10px;">
+<div class="card-days">
 <div>
-<div style="font-size: 11px; color: var(--color-text-secondary);">締め日</div>
-<div style="font-size: 14px; font-weight: 600;">毎月15日</div>
+<div class="card-days-l">締め日</div>
+<div class="card-days-v">毎月15日</div>
 </div>
 <div>
-<div style="font-size: 11px; color: var(--color-text-secondary);">引き落とし日</div>
-<div style="font-size: 14px; font-weight: 600;">毎月10日</div>
+<div class="card-days-l">引き落とし日</div>
+<div class="card-days-v">毎月10日</div>
 </div>
 </div>
 <div class="bill-row">
@@ -218,81 +213,74 @@
 <div class="bill-label">2026年11月10日 口座引き落とし</div>
 <div class="bill-label">9/16〜10/15 の利用分</div>
 </div>
-<div class="bill-amount" style="color: rgb(163, 45, 45);">¥2,700</div>
+<div class="bill-amount">¥2,700</div>
 </div>
-<div class="bill-row">
+<div class="bill-row pending">
 <div>
 <span class="badge bpending">集計中</span>
 <div class="bill-label">2026年12月10日 引き落とし予定</div>
 <div class="bill-label">10/16〜11/15 の利用分</div>
 </div>
-<div class="bill-amount" style="color: rgb(186, 117, 23);">¥2,700</div>
+<div class="bill-amount">¥2,700</div>
 </div>
-<div style="margin-top: 10px;">
-<div style="font-size: 12px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 8px;">引き落とし実績入力</div>
-<div class="salary-row">
-<span class="salary-month">2026/6月</span>
-<span class="salary-est">推定 ¥1,200<br>
-<span style="font-size: 10px;">6月10日引き落とし</span>
+<div class="bill-hist">
+<h4 class="st">引き落とし実績の入力</h4>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/6月</span>
+<span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">6月10日引き落とし</span>
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="5" data-estimated="1200">
-</div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/7月</span>
-<span class="salary-est">推定 ¥1,200<br>
-<span style="font-size: 10px;">7月10日引き落とし</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年6月の引き落としの実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="5" data-estimated="1200">
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="6" data-estimated="1200">
 </div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/8月</span>
-<span class="salary-est">推定 ¥1,200<br>
-<span style="font-size: 10px;">8月10日引き落とし</span>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/7月</span>
+<span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">7月10日引き落とし</span>
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="7" data-estimated="1200">
-</div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/9月</span>
-<span class="salary-est">推定 ¥1,200<br>
-<span style="font-size: 10px;">9月10日引き落とし</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年7月の引き落としの実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="6" data-estimated="1200">
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="8" data-estimated="1200">
 </div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/10月</span>
-<span class="salary-est">推定 ¥1,200<br>
-<span style="font-size: 10px;">10月10日引き落とし</span>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/8月</span>
+<span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">8月10日引き落とし</span>
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="9" data-estimated="1200">
-</div>
-</div>
-<div class="salary-row">
-<span class="salary-month">2026/11月</span>
-<span class="salary-est">推定 ¥2,400<br>
-<span style="font-size: 10px;">11月10日引き落とし</span>
-<br>
-<span style="font-size: 10px;">家計簿との差 +¥300</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年8月の引き落としの実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="7" data-estimated="1200">
 </span>
-<div style="display: flex; align-items: center; gap: 6px;">
-<input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" value="2700" data-card-action="bill-change" data-index="1" data-year="2026" data-month="10" data-estimated="2400">
+</div>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/9月</span>
+<span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">9月10日引き落とし</span>
+</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年9月の引き落としの実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="8" data-estimated="1200">
+</span>
+</div>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/10月</span>
+<span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">10月10日引き落とし</span>
+</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年10月の引き落としの実績額" value="" data-card-action="bill-change" data-index="1" data-year="2026" data-month="9" data-estimated="1200">
+</span>
+</div>
+<div class="bill-hist-row">
+<span class="bill-hist-month">2026/11月</span>
+<span class="bill-hist-est">推定 ¥2,400<span class="bill-hist-sub">11月10日引き落とし</span>
+<span class="bill-hist-diff">家計簿との差 +¥300</span>
+</span>
+<span class="bill-hist-input">
+<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年11月の引き落としの実績額" value="2700" data-card-action="bill-change" data-index="1" data-year="2026" data-month="10" data-estimated="2400">
 <span class="act-badge">入力済</span>
+</span>
 </div>
 </div>
 </div>
 </div>
-</div>
-</div>
-<div class="card" style="margin-top: 10px;">
-<div class="st">ATM引き出し履歴</div>
+</section>
+<section class="card set-part">
+<h2 class="tape-label bleed">ATM引き出し履歴</h2>
 <div id="wd-hist">
 <div class="wd-hist-item">
 <span style="color: var(--color-text-secondary);">2026-11-09</span>
@@ -309,11 +297,11 @@
 </div>
 </div>
 </div>
-</div>
+</section>
 <!-- データの書き出し・読み込み（D13。src/screens/backup.ts） -->
-<div class="card">
-<div class="st">データの書き出し・読み込み</div>
-<div class="backup-note">すべてのデータを JSON のファイルに書き出します。何かあったときに、このファイルを読み込むと、書き出したときの状態に戻せます。</div>
+<section class="card set-part">
+<h2 class="tape-label bleed">データの書き出し・読み込み</h2>
+<p class="backup-note">すべてのデータを JSON のファイルに書き出します。何かあったときに、このファイルを読み込むと、書き出したときの状態に戻せます。</p>
 <div class="backup-actions">
 <button type="button" class="ui-btn" id="backup-export-btn">書き出す</button>
 <button type="button" class="ui-btn" id="backup-import-btn">ファイルから読み込む</button>
@@ -321,20 +309,20 @@
 <input type="file" id="backup-file" accept=".json,application/json" hidden="">
 <div class="backup-err" id="backup-err" role="alert" hidden="">
 </div>
-</div>
+</section>
 <!-- カレンダーの共有（D39。src/screens/share-settings.ts）。相手には予定とシフトだけ見える。予算・カード・メモは見えない -->
-<div class="card">
-<div class="st">カレンダーの共有</div>
-<div class="share-note">コードを渡した相手が申請し、あなたが承認すると、相手があなたの予定とシフトを見られます（見るだけ。予算・カード・メモは見えません）。申請には、自分の名前の設定が要ります（申請を受けた人には、この名前だけが見えます。メールアドレスは見えません）。お互いに見るには、両方で申請と承認をします。</div>
+<section class="card set-part">
+<h2 class="tape-label bleed">カレンダーの共有</h2>
+<p class="share-note">コードを渡した相手が申請し、あなたが承認すると、相手があなたの予定とシフトを見られます（見るだけ。予算・カード・メモは見えません）。申請には、自分の名前の設定が要ります（申請を受けた人には、この名前だけが見えます。メールアドレスは見えません）。お互いに見るには、両方で申請と承認をします。</p>
 <div class="fg">
 <label for="share-name">あなたの名前（申請したとき、相手に見えます）</label>
 <div class="share-code-row">
-<input id="share-name" type="text" maxlength="20" placeholder="例: たろう" style="flex: 1 1 0%; min-width: 0px;">
+<input id="share-name" type="text" maxlength="20" placeholder="例: たろう">
 <button type="button" class="ui-btn sm" id="share-name-save">保存</button>
 </div>
 </div>
 <div class="fg">
-<label>あなたのコード</label>
+<div class="share-code-label">あなたのコード</div>
 <div class="share-code-row">
 <code id="share-code" class="share-code">xxxx-xxxx-xxxx-xxxx</code>
 <button type="button" class="ui-btn sm" id="share-copy">コピー</button>
@@ -349,31 +337,31 @@
 <label for="share-nick">相手の呼び名（切り替えに出ます）</label>
 <input id="share-nick" type="text" maxlength="20" placeholder="彼女">
 </div>
-<button type="button" class="ui-btn primary" id="share-request">申請する</button>
-<div class="form-err" id="share-msg" role="alert" hidden="">
+<button type="button" class="ui-btn" id="share-request">申請する</button>
+<div class="form-err share-msg" id="share-msg" role="alert" hidden="">
 </div>
 <div id="share-list" class="share-list">
-<div class="share-empty">まだ誰ともつながっていません</div>
+<div class="empty share-empty">まだ誰ともつながっていません</div>
 </div>
-</div>
+</section>
 <!-- 通知（Issue #189・D36。src/screens/push-settings.ts）。朝の予定・タスクを、この端末に知らせる。金額は入れない -->
-<div class="card">
-<div class="st">通知</div>
-<div class="share-note">朝に、今日の予定と期限のタスクを知らせます（金額は入れません）。端末ごとに「受け取る」を押します。</div>
-<div class="share-note" id="push-status" role="status">この環境では通知を使えません（公開したアプリを、ホーム画面に追加して開くと使えます）</div>
+<section class="card set-part">
+<h2 class="tape-label bleed">通知</h2>
+<p class="share-note">朝に、今日の予定と期限のタスクを知らせます（金額は入れません）。端末ごとに「通知を受け取る」を押します。</p>
+<p class="push-status" id="push-status" role="status">この環境では通知を使えません（公開したアプリを、ホーム画面に追加して開くと使えます）</p>
 <div id="push-actions" class="backup-actions" hidden="">
-<button type="button" class="ui-btn primary" id="push-enable" hidden="">通知を受け取る</button>
+<button type="button" class="ui-btn" id="push-enable" hidden="">通知を受け取る</button>
 <button type="button" class="ui-btn" id="push-test" hidden="">テスト通知を送る</button>
 <button type="button" class="ui-btn danger" id="push-disable" hidden="">やめる</button>
 </div>
-<div class="form-err" id="push-msg" role="alert" hidden="">
+<div class="form-err push-msg" id="push-msg" role="alert" hidden="">
 </div>
-</div>
+</section>
 <!-- アカウント（いちばん下。D10） -->
-<div class="card">
-<div class="st">アカウント</div>
-<div class="account-email">ログイン中: <span id="account-email">screens@example.test</span>
-</div>
+<section class="card set-part">
+<h2 class="tape-label bleed">アカウント</h2>
+<p class="account-email">ログイン中: <span id="account-email" class="hand">screens@example.test</span>
+</p>
 <button type="button" class="ui-btn danger" id="logout-btn">ログアウト</button>
-</div>
+</section>
 </div>
