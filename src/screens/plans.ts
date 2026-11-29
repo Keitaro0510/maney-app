@@ -8,6 +8,7 @@ import { PLAN_COLORS, COLOR_NAMES } from '../palette.ts';
 import * as ui from '../ui.ts';
 import { renderCal, refreshDayViews } from './calendar.ts';
 import type { StPlan } from '../compat.ts';
+import { taskRows } from './tasks.ts';
 
 type PlanDateMode='multi'|'single'|'range'; // multi=新しい予定（日付を複数選ぶ）、single・range=編集のとき（1日・前からある連続の予定）
 let planEditIdx=-1, planDateMode: PlanDateMode='multi', planColorSel='pink';
@@ -178,6 +179,40 @@ export function savePlan(): void{
 }
 
 
+// ---------- 予定を消す（D44: 準備のタスクがあれば、消す前に聞く） ----------
+let pendingDeleteId: string | null = null;
+let closeDeleteSheetFn: (() => void) | null = null;
+
+/** 予定を消して、画面を描き直す。extra: 同じ1回の保存で直すタスク（予定より先に送る） */
+function removePlan(idx: number, extra: unknown[] = []): void{
+  state.st.plans.splice(idx,1);save(extra);renderCal();refreshDayViews();renderHome();
+}
+
+/** 予定を消す。準備のタスクがひもづいていれば、一緒に消すか・残すかを聞く（消すのは、選んだあと） */
+export function deletePlan(idx: number, opener?: HTMLElement | null): void{
+  const p=state.st.plans[idx];
+  if(!p)return;
+  const linked=p._id?taskRows().filter(t=>t.plan_id===p._id):[];
+  if(!linked.length){removePlan(idx);return;}
+  pendingDeleteId=p._id!;
+  ui.elementById('plan-delete-desc').textContent=`「${p.title}」には、準備のタスクが ${linked.length} 件あります。一緒に消しますか？`;
+  ui.elementById('plan-delete-tasks').replaceChildren(...linked.map(t=>ui.el('li',{className:t.completed_at?'done':'',textContent:t.title})));
+  closeDeleteSheetFn=ui.openSheet(ui.dialogById('plan-delete-sheet'),opener);
+}
+
+/** 確かめの答え。all: 準備のタスクも消す／keep: タスクは残して、ひもづけだけ外す。どちらも予定の削除と同じ1回の保存にする */
+function finishDeletePlan(mode: 'all'|'keep'): void{
+  const id=pendingDeleteId;pendingDeleteId=null;
+  if(closeDeleteSheetFn)closeDeleteSheetFn();
+  const idx=state.st.plans.findIndex(p=>p._id===id);
+  if(!id||idx<0){refreshDayViews();return;} // 開いているあいだに、別の端末などで消えた
+  const linked=taskRows().filter(t=>t.plan_id===id); // 開いているあいだに変わっていてもよいように、選んだときに数え直す
+  removePlan(idx,linked.map(t=>mode==='all'
+    ?{table:'tasks',action:'delete',id:t.id}
+    :{table:'tasks',action:'update',id:t.id,row:{plan_id:null}}));
+  ui.toast(mode==='all'?`予定と、準備のタスク ${linked.length} 件を消しました`:`予定を消しました。準備のタスク ${linked.length} 件は、タスクのタブに残っています`);
+}
+
 /** 予定の入力画面を起動時に一度だけ登録する。 */
 export function bindPlanControls(): void {
   ui.elementById('plan-mbg').addEventListener('click', event => {
@@ -198,6 +233,14 @@ export function bindPlanControls(): void {
   ui.inputById('plan-allday').addEventListener('change', togglePlanAllDay);
   ui.inputById('plan-budget').addEventListener('input', updatePlanMultiHint);
   for (const id of ['plan-date-start', 'plan-date-end']) ui.inputById(id).addEventListener('input', updateRangePreview);
+  const deleteSheet = ui.dialogById('plan-delete-sheet');
+  deleteSheet.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const choice = event.target.closest<HTMLElement>('[data-plan-delete]')?.dataset.planDelete;
+    if (choice === 'all' || choice === 'keep') finishDeletePlan(choice);
+    else if (choice === 'cancel') { pendingDeleteId = null; if (closeDeleteSheetFn) closeDeleteSheetFn(); }
+  });
+  deleteSheet.addEventListener('close', () => { pendingDeleteId = null; });
 }
 
 export const LEGACY_PLAN_SCREEN = { openPlanModal };

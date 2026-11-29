@@ -13,6 +13,7 @@ import { z } from 'npm:zod@^4.3.6'
 import {
   addDays, applyOpProblem, buildNewPlan, buildNewTask, buildPlanUpdate, buildTaskUpdate, describePlan, describeTask,
   findDuplicatePlan, findDuplicateTask, formatPlan, formatTask, formatShift, describeShift, buildNewShift, buildShiftUpdate, findDuplicateShift, norm, todayJst, MAX_BUDGET,
+  planGroupOf, openPrepCount, prepChangesForPlanDelete,
   type CardRef, type JobFull, type JobRef, type Row,
 } from './logic.ts'
 
@@ -68,6 +69,26 @@ async function getRow(db: Db, table: 'plans' | 'tasks' | 'shifts', id: string): 
   return data as Row | null
 }
 
+/** まとまりを見分けるための予定の一覧（準備のタスク。D44） */
+async function plansForGroup(db: Db): Promise<Row[]> {
+  const { data, error } = await db.from('plans').select('id, title, start_date, end_date, position')
+  if (error) throw new Error(error.message)
+  return data as Row[]
+}
+
+/** ひもづけ先の予定を、まとまりの初日に直す（何日もある予定は初日にひもづける。D44）。ない予定なら null */
+async function anchorPlan(db: Db, planId: string): Promise<{ anchor: Row; group: Row[] } | null> {
+  const group = planGroupOf(await plansForGroup(db), planId)
+  return group.length ? { anchor: group[0], group } : null
+}
+
+/** その予定（まとまり）の準備のタスク */
+async function prepTasksOf(db: Db, planIds: string[]): Promise<Row[]> {
+  const { data, error } = await db.from('tasks').select('*').in('plan_id', planIds)
+  if (error) throw new Error(error.message)
+  return data as Row[]
+}
+
 const notFound = (what: string, tool: string): ReturnType<typeof problem> =>
   problem(`その${what}が見つかりません（消されたか、id が違います）。${tool} で、id を確かめてください`)
 
@@ -117,17 +138,24 @@ function registerTools(server: McpServer, db: Db): void {
       include_done: z.boolean().default(false).describe('済みのタスクも含める'),
       due_before: date.optional().describe('この日までが期限のもの（期限なしは含めない）'),
       query: z.string().max(100).optional().describe('タイトル・メモに含まれる言葉'),
+      plan_id: z.string().uuid().optional().describe('この予定の準備のタスクだけ（list_plans で確かめた id。何日もある予定は、どの日の id でもよい）'),
       limit: z.number().int().min(1).max(100).default(50),
     }),
     annotations: { readOnlyHint: true },
-  }, async ({ include_done, due_before, query, limit }) => {
+  }, async ({ include_done, due_before, query, plan_id, limit }) => {
+    const plans = await plansForGroup(db)
     let q = db.from('tasks').select('*')
     if (!include_done) q = q.is('completed_at', null)
     if (due_before) q = q.lte('due_date', due_before)
+    if (plan_id) {
+      const group = planGroupOf(plans, plan_id)
+      if (!group.length) return notFound('予定', 'list_plans')
+      q = q.in('plan_id', group.map(p => p.id))
+    }
     const { data, error } = await q.order('due_date', { ascending: true, nullsFirst: false }).order('position').limit(200)
     if (error) return problem(`タスクを読めませんでした: ${error.message}`)
     const w = query ? norm(query) : ''
-    const rows = (data as Row[]).filter(t => !w || norm(`${t.title} ${t.memo}`).includes(w)).slice(0, limit).map(formatTask)
+    const rows = (data as Row[]).filter(t => !w || norm(`${t.title} ${t.memo}`).includes(w)).slice(0, limit).map(t => formatTask(t, plans))
     return text(`タスクは ${rows.length} 件です。`, rows)
   })
 
@@ -276,34 +304,55 @@ function registerTools(server: McpServer, db: Db): void {
     if (!Object.keys(built.value.changes).length) return text(`変更はありません: ${describePlan(formatPlan(current, cards))}`)
     const failed = await applyOp(db, [{ table: 'plans', action: 'update', id: planId, base: current.updated_at, row: built.value.changes }])
     if (failed) return problem(failed)
-    return text(`予定を変えました: ${describePlan(formatPlan({ ...current, ...built.value.merged }, cards))}`)
+    // 済みにしたとき、終わっていない準備のタスクがあれば知らせる（D44。止めはしない）
+    let note = ''
+    if (built.value.changes.done === true) {
+      const group = planGroupOf(await plansForGroup(db), planId).map(p => String(p.id))
+      const ids = group.length ? group : [planId]
+      const left = openPrepCount(await prepTasksOf(db, ids), ids)
+      if (left) note = `\nこの予定の準備のタスクが、まだ ${left} 件終わっていません（list_tasks の plan_id で確かめられます）。ユーザーに伝えてください。`
+    }
+    return text(`予定を変えました: ${describePlan(formatPlan({ ...current, ...built.value.merged }, cards))}${note}`)
   })
 
   server.registerTool('delete_plan', {
-    description: '予定を削除する。削除は履歴に残り、あとから戻せるが、ユーザーに、どの予定を消すか確かめてから呼ぶこと。id は list_plans で確かめる。',
-    inputSchema: z.object({ id }),
+    description: '予定を削除する。削除は履歴に残り、あとから戻せるが、ユーザーに、どの予定を消すか確かめてから呼ぶこと。id は list_plans で確かめる。準備のタスクがひもづいている予定は、prep_tasks を省くと消さずに件数を返すので、「一緒に消す（delete）」か「タスクは残す（keep。ひもづけだけ外す）」かをユーザーに聞いてから、prep_tasks を付けて呼び直す。',
+    inputSchema: z.object({
+      id,
+      prep_tasks: z.enum(['delete', 'keep']).optional().describe('ひもづいた準備のタスクを、delete＝一緒に消す／keep＝残してひもづけだけ外す'),
+    }),
     annotations: { destructiveHint: true },
-  }, async ({ id: planId }) => {
+  }, async ({ id: planId, prep_tasks }) => {
     const current = await getRow(db, 'plans', planId)
     if (!current) return notFound('予定', 'list_plans')
     const cards = await cardsOf(db)
-    const failed = await applyOp(db, [{ table: 'plans', action: 'delete', id: planId, base: current.updated_at }])
+    // 準備のタスクは、予定の削除と同じ1回の保存で直す（アプリと同じ。DB の外部キーは安全網。D44）
+    const linked = await prepTasksOf(db, [planId])
+    if (linked.length && !prep_tasks) {
+      return text(`この予定には、準備のタスクが ${linked.length} 件あります（${linked.map(t => `「${t.title}」`).join('、')}）。まだ消していません。一緒に消すか（prep_tasks: "delete"）、タスクは残してひもづけだけ外すか（prep_tasks: "keep"）を、ユーザーに聞いてから、もう一度呼んでください。`)
+    }
+    const prepChanges = prep_tasks ? prepChangesForPlanDelete(linked, prep_tasks) : []
+    const failed = await applyOp(db, [...prepChanges, { table: 'plans', action: 'delete', id: planId, base: current.updated_at }])
     if (failed) return problem(failed)
-    return text(`予定を削除しました: ${describePlan(formatPlan(current, cards))}`)
+    const prepNote = !linked.length ? '' : prep_tasks === 'delete' ? `（準備のタスク ${linked.length} 件も消しました）` : `（準備のタスク ${linked.length} 件は、ひもづけを外して残しました）`
+    return text(`予定を削除しました: ${describePlan(formatPlan(current, cards))}${prepNote}`)
   })
 
   // ---------- タスク ----------
   server.registerTool('add_task', {
-    description: 'タスク（やること）を1件追加する。期限（日付）は、ユーザーが言っていなければ、聞いてよい（なければ省く）。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じタイトル・同じ期限の、まだ終えていないタスクがあるときは、入れずに知らせる。',
+    description: 'タスク（やること）を1件追加する。期限（日付）は、ユーザーが言っていなければ、聞いてよい（なければ省く）。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じタイトル・同じ期限の、まだ終えていないタスクがあるときは、入れずに知らせる。予定の準備（「旅行の前に宿を予約する」など）なら、list_plans で予定の id を確かめて plan_id に渡すと、その予定の準備のタスクになる（アプリの予定の詳細に出る）。何日もある予定は、どの日の id を渡しても、初日の予定にひもづく。',
     inputSchema: z.object({
       title: z.string().min(1).max(200),
       due_date: date.optional().describe('期限（省くと期限なし）'),
       memo: z.string().max(2000).optional(),
       tags: tags.optional().describe('用途のタグ（例: 就活）'),
+      plan_id: z.string().uuid().optional().describe('準備のタスクにする予定の id（list_plans で確かめる）'),
       allow_duplicate: z.boolean().default(false),
     }),
   }, async (input) => {
-    const built = buildNewTask(input, await nextPosition(db, 'tasks'))
+    const linked = input.plan_id ? await anchorPlan(db, input.plan_id) : null
+    if (input.plan_id && !linked) return notFound('予定', 'list_plans')
+    const built = buildNewTask(input, await nextPosition(db, 'tasks'), linked ? String(linked.anchor.id) : null)
     if (!built.ok) return problem(built.error)
     if (!input.allow_duplicate) {
       const { data } = await db.from('tasks').select('id, title, due_date, completed_at').is('completed_at', null)
@@ -313,28 +362,32 @@ function registerTools(server: McpServer, db: Db): void {
     const rowId = crypto.randomUUID()
     const failed = await applyOp(db, [{ table: 'tasks', action: 'insert', id: rowId, row: built.value }])
     if (failed) return problem(failed)
-    return text(`タスクを追加しました: ${describeTask(formatTask({ ...built.value, id: rowId }))}`, { id: rowId })
+    return text(`タスクを追加しました: ${describeTask(formatTask({ ...built.value, id: rowId }, linked ? [linked.anchor] : []))}`, { id: rowId })
   })
 
   server.registerTool('update_task', {
-    description: 'タスクを変える（タイトル・期限・メモ・タグ）。変えたい項目だけ渡す。期限をなくすときは due_date に null。id は list_tasks で確かめる。済みにするときは complete_task を使う。',
+    description: 'タスクを変える（タイトル・期限・メモ・タグ・ひもづく予定）。変えたい項目だけ渡す。期限をなくすときは due_date に null。予定の準備にするときは plan_id に予定の id（何日もある予定は初日にひもづく）、ひもづけを外すときは null。id は list_tasks で確かめる。済みにするときは complete_task を使う。',
     inputSchema: z.object({
       id,
       title: z.string().min(1).max(200).optional(),
       due_date: date.nullable().optional().describe('null で期限なし'),
       memo: z.string().max(2000).optional(),
       tags: tags.optional(),
+      plan_id: z.string().uuid().nullable().optional().describe('準備のタスクにする予定の id。null でひもづけを外す'),
     }),
     annotations: { idempotentHint: true },
-  }, async ({ id: taskId, ...patch }) => {
+  }, async ({ id: taskId, plan_id, ...rest }) => {
     const current = await getRow(db, 'tasks', taskId)
     if (!current) return notFound('タスク', 'list_tasks')
+    const linked = plan_id ? await anchorPlan(db, plan_id) : null
+    if (plan_id && !linked) return notFound('予定', 'list_plans')
+    const patch = plan_id === undefined ? rest : { ...rest, plan_id: linked ? String(linked.anchor.id) : null }
     const built = buildTaskUpdate(current, patch)
     if (!built.ok) return problem(built.error)
     if (!Object.keys(built.value.changes).length) return text(`変更はありません: ${describeTask(formatTask(current))}`)
     const failed = await applyOp(db, [{ table: 'tasks', action: 'update', id: taskId, base: current.updated_at, row: built.value.changes }])
     if (failed) return problem(failed)
-    return text(`タスクを変えました: ${describeTask(formatTask({ ...current, ...built.value.merged }))}`)
+    return text(`タスクを変えました: ${describeTask(formatTask({ ...current, ...built.value.merged }, await plansForGroup(db)))}`)
   })
 
   server.registerTool('complete_task', {

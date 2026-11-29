@@ -32,7 +32,7 @@ export type FixedCostRow = Listed & {
 export type WithdrawalRow = Listed & { date: string; amount: number };
 export type SalaryActualRow = Listed & { job_id: string; pay_month: string; paid_on: string; actual_amount: number; estimated_amount: number };
 export type CardBillActualRow = Listed & { card_id: string; bill_month: string; actual_amount: number; estimated_amount: number };
-export type TaskRow = Listed & { title: string; due_date: string | null; completed_at: string | null; memo: string };
+export type TaskRow = Listed & { title: string; due_date: string | null; completed_at: string | null; memo: string; tags?: string[]; plan_id?: string | null };
 
 /** テーブルの名前 → 行の一覧（読み込む前は空） */
 export type DbRows = {

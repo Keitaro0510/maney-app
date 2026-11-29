@@ -776,3 +776,58 @@ button.color-swatch.sel{transform:none}
 
 /* hidden 属性を、display の指定より優先する（通知のボタンの出し分け。D36） */
 .ui-btn[hidden],.backup-actions[hidden]{display:none}
+
+/* ===== 予定にひもづく準備のタスク（D44）=====
+   予定の色の細い線で、予定と準備のタスクのまとまりをつなぐ。タスクは押すと編集の画面を開くボタン（完了はタスクのタブで。D10） */
+.ri.plan-ri{display:block}
+.plan-ri-main{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.plan-prep{
+  display:flex;flex-direction:column;gap:6px;
+  margin:6px 0 2px 31px;padding:2px 0 2px 11px;
+  border-left:3px solid var(--plan-thread,var(--color-border-secondary));
+}
+.plan-prep-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--color-text-secondary)}
+.plan-prep-count{color:var(--color-brand)}
+.plan-prep-count.all-done{color:var(--color-text-secondary);font-weight:600}
+.plan-prep-task{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:6px 8px 6px 11px;
+  border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);
+  background:var(--color-background-primary);color:var(--color-text-primary);
+  font:inherit;font-size:13px;text-align:left;cursor:pointer;
+}
+.plan-prep-mark{width:14px;height:14px;flex:none;border-radius:50%;border:1.5px solid var(--plan-thread,var(--color-border-secondary));position:relative}
+.plan-prep-task.done .plan-prep-mark{background:var(--plan-thread,var(--color-text-secondary))}
+.plan-prep-task.done .plan-prep-mark::after{content:'';position:absolute;left:3.5px;top:1px;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.plan-prep-name{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.plan-prep-task.done .plan-prep-name{text-decoration:line-through;color:var(--color-text-secondary)}
+.plan-prep-due{flex:none;font-size:11px;color:var(--color-text-secondary)}
+.plan-prep-due.late{color:var(--color-danger);font-weight:600}
+.plan-prep-more{flex:none;font-size:18px;line-height:1;color:var(--color-text-secondary)}
+.plan-prep-add{
+  align-self:flex-start;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;
+  border:1px dashed rgba(24,95,165,.45);border-radius:var(--border-radius-md);
+  background:var(--color-brand-soft);color:var(--color-brand);
+  font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+}
+.plan-prep-add span{font-size:15px;line-height:1}
+.plan-prep-task:active,.plan-prep-add:active{transform:scale(.98)}
+.plan-prep-task:focus-visible,.plan-prep-add:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.plan-prep-task:active,.plan-prep-add:active{transform:none}}
+
+/* タスクのタブの行: どの予定の準備か */
+.task-plan-link{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:11px;color:var(--color-text-secondary)}
+.task-plan-dot{width:8px;height:8px;flex:none;border-radius:50%}
+
+/* タスクの編集: 予定を選ぶ欄（選べると分かるように、右に「∨」） */
+.fg select.task-plan-select{
+  min-height:44px;font-size:16px;padding-right:34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23617084' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;background-size:16px;
+}
+
+/* 準備のタスクがある予定を消す前の確かめ */
+.plan-delete-desc{font-size:14px;line-height:1.6}
+.plan-delete-tasks{margin:10px 0 14px;padding:10px 12px 10px 28px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);font-size:13px;line-height:1.7}
+.plan-delete-tasks li.done{text-decoration:line-through;color:var(--color-text-secondary)}
+.plan-delete-actions{display:flex;flex-direction:column;gap:8px}
+.plan-delete-actions .ui-btn{width:100%}

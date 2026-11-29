@@ -153,6 +153,15 @@ try {
   step('list_tasks（済みも）', await call('list_tasks', { include_done: true, query: '検証のレポート' }));
   step('complete_task（未完了に戻す）', await call('complete_task', { id: taskId, done: false }));
 
+  // ---- 予定にひもづく準備のタスク（D44） ----
+  const prep = await call('add_task', { title: `検証の準備 ${Date.now() % 100000}`, plan_id: planId });
+  step('add_task（予定にひもづける）', prep);
+  const prepId = idOf(prep.text); created.tasks.push(prepId);
+  assert.match(prep.text, /の準備/);
+  const { data: prepRow } = await supa.from('tasks').select('plan_id').eq('id', prepId).single();
+  assert.equal(prepRow.plan_id, planId);
+  step('list_tasks（予定の準備のタスク）', await call('list_tasks', { plan_id: planId }));
+
   // ---- アプリから見える形か（直接 DB を読む。アプリは同じ行を読む） ----
   const { data: planRow } = await supa.from('plans').select('*').eq('id', planId).single();
   assert.equal(planRow.start_date, '2026-12-22'); assert.equal(planRow.done, true); assert.equal(planRow.card_id, null); assert.equal(planRow.start_time, null);
@@ -173,11 +182,16 @@ try {
   assert.equal(planRow2.memo, 'アプリで書いたメモ'); assert.equal(planRow2.budget, 5000); // 互いの変更が消えていない
 
   // ---- 削除 ----
-  step('delete_plan', await call('delete_plan', { id: planId }));
+  const ask = await call('delete_plan', { id: planId });
+  step('delete_plan（準備のタスクがある → 消さずに聞く）', ask);
+  assert.match(ask.text, /準備のタスクが 1 件/);
+  step('delete_plan（タスクは残す）', await call('delete_plan', { id: planId, prep_tasks: 'keep' }));
+  const { data: keptPrep } = await supa.from('tasks').select('plan_id').eq('id', prepId).single();
+  assert.equal(keptPrep.plan_id, null); // 予定を消しても、タスクは残り、ひもづけだけ外れる
   created.plans = [];
   step('delete_plan（もう無い）', await call('delete_plan', { id: planId }));
   step('delete_task', await call('delete_task', { id: taskId }));
-  created.tasks = [];
+  created.tasks = created.tasks.filter(id => id !== taskId); // 準備のタスクは、終わりの片付けで消す
   const { data: gone } = await supa.from('plans').select('id').eq('id', planId);
   assert.equal(gone.length, 0);
   // 履歴に残っている（戻せる）

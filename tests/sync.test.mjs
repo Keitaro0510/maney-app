@@ -171,6 +171,37 @@ test('行を直接保存する入り口（saveRows）は、1回の呼び出し�
   assert.match(d.banner.msg, /保存できませんでした。/);
 });
 
+test('save(extra): st の変更と st の外の行の変更を1つの操作にして送る。st の外が先（予定を消す前にタスクを直す。D44）', async () => {
+  const supa = fakeSupa();
+  const d = syncDevice(supa, { userId: 'u1', defaultSt: emptySt });
+  const rows = structuredClone(fixture.rows);
+  const planId = '57fe7e41-989d-46d3-bc3f-c6346394740e'; // 歯医者
+  const keep = crypto.randomUUID(), drop = crypto.randomUUID();
+  rows.tasks = [
+    { id: keep, title: '保険証を探す', due_date: null, completed_at: null, memo: '', position: 0, tags: [], plan_id: planId, updated_at: NOW },
+    { id: drop, title: '予約の電話', due_date: null, completed_at: null, memo: '', position: 1, tags: [], plan_id: planId, updated_at: NOW },
+  ];
+  await d.setServer({ rows, epoch: 1, loadedAt: NOW });
+  await d.save(st => { st.plans = st.plans.filter(p => p._id !== planId); }, [
+    { table: 'tasks', action: 'update', id: keep, row: { plan_id: null } },
+    { table: 'tasks', action: 'delete', id: drop },
+  ]);
+  assert.equal(supa.sent.length, 1, '1回の保存（1つの操作）');
+  assert.deepEqual(supa.sent[0].changes.map(c => [c.table, c.action]), [['tasks', 'update'], ['tasks', 'delete'], ['plans', 'delete']]);
+  assert.equal(supa.sent[0].changes[0].base, NOW, 'タスクの変更にも、読み込んだときの updated_at が付く');
+  const after = await d.rows();
+  assert.deepEqual(after.tasks.map(t => [t.id, t.plan_id]), [[keep, null]]);
+  assert.ok(!after.plans.some(p => p.id === planId));
+});
+
+test('save(extra): st の外の変更の形が違えば、何も積まずに取り消して知らせる', async () => {
+  const { supa, d } = await loaded();
+  await d.save(addLunch, [{ table: 'ledger_entries', action: 'delete', id: 'x' }]);
+  assert.equal(supa.sent.length, 0);
+  assert.equal(hasLunch(await d.rows()), false);
+  assert.match(d.banner.msg, /保存できませんでした。変えた内容は取り消しました。/);
+});
+
 test('戻ってきたときの読み直しは、入力中の画面があれば読み込まない（送るのはする）', async () => {
   let modal = true;
   const { supa, d } = await loaded({ hasOpenModal: () => modal });

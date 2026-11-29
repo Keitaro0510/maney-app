@@ -19,6 +19,7 @@ erDiagram
   cards |o--o{ ledger_entries : "card_id（カード払いのとき）"
   categories ||--o{ ledger_entries : "category_id"
   cards |o--o{ plans : "card_id（カード払いのとき）"
+  plans |o--o{ tasks : "plan_id（準備のタスク。D44）"
   cards |o--o{ fixed_costs : "card_id（カード払いのとき）"
   cards ||--o{ card_bill_actuals : "card_id"
   jobs ||--o{ shifts : "job_id"
@@ -134,6 +135,7 @@ erDiagram
     timestamptz completed_at "終えた日時（空なら未完了）"
     text memo
     text[] tags "用途タグ（複数可。空ならタグなし）"
+    uuid plan_id FK "準備のタスクがひもづく予定（空ならなし。D44）"
   }
   gym_exercises {
     uuid id PK
@@ -162,7 +164,12 @@ erDiagram
   }
 ```
 
-`settings`（1人1行）・`withdrawals`（ATM の引き出し）・`tasks`（タスク）は、ほかのテーブルとつながらない。タスクと予定のひもづけ（`plan_id`）は Phase 6 で足す（D2）。
+`settings`（1人1行）・`withdrawals`（ATM の引き出し）は、ほかのテーブルとつながらない。
+
+`tasks.plan_id`（D44。2026-11-29）は、準備のタスクがひもづく予定。空でもよい。何日もある予定（D40 で日ごとの予定に分かれたもの）は、**初日の予定**にひもづける（まとまりの見分け方は D44）。外部キーは `(user_id, plan_id)` → `plans (user_id, id)` で、ほかの人の予定にはひもづけられない。
+- 予定を消すときは、アプリと MCP が**同じ1回の保存（`apply_op`）**で、ひもづいたタスクも直す（一緒に消す／ひもづけだけ外す。タスクの変更を先に送る）。アプリは端末に写しを持っているので、DB の側だけで変えると写しとずれる
+- 外部キーの `on delete set null (plan_id)` は、それをすり抜けたとき（SQL で直接消したなど）の安全網。外すのは `plan_id` だけで、`user_id` は残る
+- 写し・復元・読み込み（`import_backup`）は、`plans` のあとに `tasks` を入れるので、ひもづけも戻る。`plan_id` のない古いファイルも読める
 
 種目の部位（D24）は、`gym_exercises` の2つの列（`primary_muscle`・`secondary_muscles`）。部位は14（`chest` 胸 / `delt_front`・`delt_side`・`delt_rear` 肩の前・中・後 / `lats` 広背筋 / `upper_back` 僧帽筋・菱形筋 / `biceps` / `triceps` / `forearm` / `abs` / `glutes` / `quads` / `hamstrings` / `calves`）。DB は、一覧にない部位と、主の部位を補助にも入れることを見張る。
 

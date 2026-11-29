@@ -11,14 +11,26 @@ import { getToday } from '../dates.ts';
 import { dayKey } from '../clock.ts';
 import * as calc from '../tasks.ts';
 import type { TaskRow } from '../tasks.ts';
-import { el, checkRow, inputById, textareaById, dialogById, elementById, openSheet, toast } from '../ui.ts';
+import { el, checkRow, inputById, selectById, textareaById, dialogById, elementById, openSheet, toast } from '../ui.ts';
 import { sw } from '../navigation.ts';
+import { planAnchorId, planChoices } from '../plans.ts';
+import { planColor } from '../palette.ts';
+import type { PlanRow } from '../rows.ts';
 
 /** 今のタスクの行（サーバーの写しに、送信待ちを重ねたもの） */
 export function taskRows(): TaskRow[] {
   return state.server ? ((currentRows().tasks || []) as unknown as TaskRow[]) : [];
 }
 const findTask = (id: string | null): TaskRow | undefined => taskRows().find(t => t.id === id);
+
+/** 今の予定の行（準備のタスクのひもづけ先。D44） */
+export function planRows(): PlanRow[] {
+  return state.server ? ((currentRows().plans || []) as unknown as PlanRow[]) : [];
+}
+
+/** タスクが変わったときに、ほかの画面（カレンダーの日の詳細など）が描き直すための登録 */
+const taskChangeListeners: (() => void)[] = [];
+export function onTasksChanged(fn: () => void): void { taskChangeListeners.push(fn); }
 
 /** 必ずある子の要素 */
 function child<T extends Element>(root: ParentNode, selector: string): T {
@@ -32,7 +44,12 @@ function refreshTaskViews(): void {
   if (elementById('sec-task').classList.contains('active')) renderTaskTab();
   if (elementById('sec-home').classList.contains('active')) renderHomeTasks();
   if (dialogById('task-startup').open) renderStartupTasks();
+  for (const fn of taskChangeListeners) fn();
 }
+
+const WEEK = '日月火水木金土';
+const md = (ds: string): string => { const [, m, d] = ds.split('-').map(Number); return `${m}/${d}`; };
+const mdw = (ds: string): string => { const [y, m, d] = ds.split('-').map(Number); return `${m}/${d}（${WEEK[new Date(y, m - 1, d).getDay()]}）`; };
 
 const ICON_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
@@ -46,6 +63,11 @@ function taskRow(t: TaskRow): HTMLDivElement {
   edit.innerHTML = ICON_MORE;
   edit.addEventListener('click', () => openTaskSheet(t.id, edit));
   const row = checkRow({ title: t.title, sub, done: !!t.completed_at, onChange: done => setTaskDone(t.id, done), end: edit });
+  const plan = t.plan_id ? planRows().find(p => p.id === t.plan_id) : undefined;
+  if (plan) child(row, '.check-body').append(el('div', { className: 'task-plan-link' }, [
+    el('span', { className: 'task-plan-dot', style: `background:${planColor(plan.color).dot}`, 'aria-hidden': 'true' }),
+    el('span', { textContent: `${md(plan.start_date)} ${plan.title} の準備` }),
+  ]));
   if (t.tags?.length) child(row, '.check-body').append(el('div', { className: 'task-tags' },
     t.tags.map(tag => el('span', { className: 'task-tag', textContent: tag }))));
   if (overdue) row.classList.add('overdue');
@@ -175,21 +197,52 @@ function setTaskDone(id: string, done: boolean): void {
   refreshTaskViews();
 }
 
-// ---------- 編集の画面 ----------
-let taskEditId: string | null = null;
+// ---------- 編集の画面（予定の詳細から、準備のタスクを足すときにも使う。D44） ----------
+let taskEditId: string | null = null; // 編集しているタスク。null なら新しいタスクを足す
 let closeTaskSheetFn: (() => void) | null = null;
+
+/** 予定を選ぶ欄。選べるのは、まとまりの初日の予定だけ（何日もある予定は初日にひもづける。D44） */
+function renderPlanSelect(selected: string | null): void {
+  const select = selectById('task-plan');
+  const choices = planChoices(planRows(), getToday(), selected);
+  select.replaceChildren(
+    el('option', { value: '', textContent: 'ひもづけない' }),
+    ...choices.map(c => el('option', {
+      value: c.plan.id,
+      textContent: `${c.start === c.end ? mdw(c.start) : `${mdw(c.start)}〜${md(c.end)}`} ${c.plan.title}`,
+    })),
+  );
+  select.value = selected && choices.some(c => c.plan.id === selected) ? selected : '';
+}
+
+function fillTaskSheet(mode: 'edit' | 'new', t: Partial<TaskRow>, planId: string | null): void {
+  elementById('task-sheet-title').textContent = mode === 'edit' ? 'タスクを編集' : planId ? '準備のタスクを足す' : 'タスクを足す';
+  inputById('task-title').value = t.title || '';
+  inputById('task-due').value = t.due_date || '';
+  textareaById('task-memo').value = t.memo || '';
+  inputById('task-tags').value = (t.tags || []).join('、');
+  renderPlanSelect(planId);
+  renderTagSuggestions('task-tags', 'task-edit-tag-suggestions');
+  elementById('task-title-err').hidden = true;
+  child<HTMLButtonElement>(dialogById('task-sheet'), '[data-task-action="delete"]').hidden = mode === 'new';
+  child<HTMLButtonElement>(dialogById('task-sheet'), '[data-task-action="save"]').textContent = mode === 'edit' ? '保存' : '追加';
+}
 
 export function openTaskSheet(id: string | null, opener?: HTMLElement | null): void {
   const t = findTask(id);
   if (!t) return refreshTaskViews();
   taskEditId = t.id;
-  inputById('task-title').value = t.title;
-  inputById('task-due').value = t.due_date || '';
-  textareaById('task-memo').value = t.memo || '';
-  inputById('task-tags').value = (t.tags || []).join('、');
-  renderTagSuggestions('task-tags', 'task-edit-tag-suggestions');
-  elementById('task-title-err').hidden = true;
+  fillTaskSheet('edit', t, t.plan_id ? planAnchorId(planRows(), t.plan_id) : null);
   closeTaskSheetFn = openSheet(dialogById('task-sheet'), opener);
+}
+
+/** 新しいタスクを足す画面を開く。planId を渡すと、その予定（のまとまりの初日）の準備のタスクにする */
+export function openNewTaskSheet({ planId = null, opener }: { planId?: string | null; opener?: HTMLElement | null } = {}): void {
+  if (!state.server) return;
+  taskEditId = null;
+  fillTaskSheet('new', {}, planId ? planAnchorId(planRows(), planId) : null);
+  closeTaskSheetFn = openSheet(dialogById('task-sheet'), opener);
+  inputById('task-title').focus();
 }
 export function closeTaskSheet(): void { if (closeTaskSheetFn) closeTaskSheetFn(); }
 
@@ -204,10 +257,20 @@ export function saveTaskSheet(): void {
     elementById('task-title').focus();
     return;
   }
-  if (!findTask(taskEditId) || !taskEditId) { closeTaskSheet(); return refreshTaskViews(); }
-  const ok = saveRows([{ table: 'tasks', action: 'update', id: taskEditId, row: {
+  const planId = selectById('task-plan').value || null;
+  const fields = {
     title, due_date: inputById('task-due').value || null, memo: textareaById('task-memo').value.trim(), tags: calc.parseTags(inputById('task-tags').value),
-  } }]);
+    plan_id: planId && planRows().some(p => p.id === planId) ? planId : null, // 選んだあとに消えた予定には、ひもづけない
+  };
+  if (!taskEditId) {
+    const added = saveRows([{ table: 'tasks', action: 'insert', id: crypto.randomUUID(), row: { ...fields, completed_at: null, position: calc.nextPosition(taskRows()) } }]);
+    if (!added) return;
+    closeTaskSheet();
+    refreshTaskViews();
+    return;
+  }
+  if (!findTask(taskEditId)) { closeTaskSheet(); return refreshTaskViews(); }
+  const ok = saveRows([{ table: 'tasks', action: 'update', id: taskEditId, row: fields }]);
   if (!ok) return;
   closeTaskSheet();
   refreshTaskViews();
@@ -220,12 +283,14 @@ export function deleteTaskFromSheet(): void {
   if (!t) return refreshTaskViews();
   if (!saveRows([{ table: 'tasks', action: 'delete', id: t.id }])) return;
   refreshTaskViews();
-  const { title, due_date, completed_at, memo, position, tags } = t;
+  const { title, due_date, completed_at, memo, position, tags, plan_id } = t;
   toast(`「${title}」を消しました`, {
     actionLabel: '元に戻す',
     onAction: () => {
       if (findTask(t.id)) return;
-      saveRows([{ table: 'tasks', action: 'insert', id: t.id, row: { title, due_date, completed_at, memo, position, tags: tags || [] } }]);
+      // ひもづいていた予定が、そのあいだに消えていたら、ひもづけずに戻す
+      const plan = plan_id && planRows().some(p => p.id === plan_id) ? plan_id : null;
+      saveRows([{ table: 'tasks', action: 'insert', id: t.id, row: { title, due_date, completed_at, memo, position, tags: tags || [], plan_id: plan } }]);
       refreshTaskViews();
     },
   });

@@ -159,3 +159,21 @@ test('ホームの1行: 終えていないタスクのうち、今日が期限�
   ], TODAY), { today: 2, overdue: 1 });
   assert.deepEqual(homeSummary([], TODAY), { today: 0, overdue: 0 });
 });
+
+// ---------- 予定にひもづく準備のタスク（D44） ----------
+import { prepTasksOf, openCount } from '../src/tasks.ts';
+
+test('prepTasksOf: まとまりのどれかにひもづくタスクだけを、期限の順に。openCount は終えていない件数', () => {
+  const list = [
+    { id: 'a', plan_id: 't1', due_date: '2026-11-30', completed_at: null },
+    { id: 'b', plan_id: 't2', due_date: '2026-11-20', completed_at: '2026-11-19T10:00:00Z' },
+    { id: 'c', plan_id: 'other', due_date: null, completed_at: null },
+    { id: 'd', due_date: null, completed_at: null }, // 古い端末の写し（plan_id がない）
+    { id: 'e', plan_id: null, due_date: null, completed_at: null },
+    { id: 'f', plan_id: 't1', due_date: null, completed_at: null },
+  ];
+  const prep = prepTasksOf(list, ['t1', 't2', 't3']);
+  assert.deepEqual(prep.map(t => t.id), ['b', 'a', 'f']);
+  assert.equal(openCount(prep), 2);
+  assert.deepEqual(prepTasksOf(list, []), []);
+});

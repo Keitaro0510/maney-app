@@ -23,6 +23,16 @@
 </div>
 </div>
 <div class="fg">
+<label for="task-plan">予定の準備にする（なくてもよい）</label>
+<select id="task-plan" class="task-plan-select" aria-describedby="task-plan-hint">
+<option value="">ひもづけない</option>
+<option value="c0000000-0000-4000-8000-000000000303">11/12（木） 飲み会</option>
+<option value="c0000000-0000-4000-8000-000000000301">11/21（土）〜11/23 旅行</option>
+<option value="c0000000-0000-4000-8000-000000000304">12/1（火）〜12/2 新しい予定</option>
+</select>
+<div class="hint" id="task-plan-hint">選ぶと、その予定の詳細に出ます。何日もある予定は、初日の予定にひもづきます</div>
+</div>
+<div class="fg">
 <label for="task-memo">メモ</label>
 <textarea id="task-memo" rows="3" style="height: auto; font-size: 16px;">
 </textarea>

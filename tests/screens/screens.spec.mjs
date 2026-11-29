@@ -755,3 +755,94 @@ test('棒人間: 記録を足すと、コインが跳ねて万歳でお祝いす
   await expect(page.locator('#home-mascot-btn')).toHaveClass(/play-banzai/);
   await expect(page.locator('#home-mascot-coins .mascot-coin')).toHaveCount(0, { timeout: 5000 }); // 跳ね終わると消える
 });
+
+test('予定の準備のタスク: 詳細から足す・何日もある予定は初日にひもづく・済みで知らせる・消す前に聞く（D44）', async ({ page }) => {
+  await open(page);
+  await closeAll(page);
+  await page.locator('#nav-cal').click();
+  await settle(page);
+  // 3日続けて「合宿」を入れる（D40: 日ごとの予定が3件できる）
+  await page.locator('#cal-add-row [data-cal-action="add-plan"]').click();
+  await page.locator('#plan-title').fill('合宿');
+  await page.locator('#plan-cal-grid [data-date="2026-11-12"]').click(); // 今日の選択を外す
+  for (const d of ['2026-11-26', '2026-11-27', '2026-11-28']) await page.locator(`#plan-cal-grid [data-date="${d}"]`).click();
+  await page.locator('#plan-mbg [data-plan-action="save"]').click();
+  await expect(page.locator('#plan-mbg')).not.toHaveClass(/open/);
+
+  // 2日目の詳細から足しても、初日の予定にひもづく
+  await page.locator('#cal-body .cday[data-day="2026-11-27"]').click();
+  const detail = page.locator('#day-detail-content');
+  await expect(detail.locator('[data-cal-action="delete-plan"]')).toHaveCount(1);
+  await detail.locator('[data-cal-action="add-prep"]').click();
+  await expect(page.locator('#task-sheet')).toBeVisible();
+  await expect(page.locator('#task-sheet-title')).toHaveText('準備のタスクを足す');
+  await expect(page.locator('#task-sheet [data-task-action="delete"]')).toBeHidden();
+  await expect(page.locator('#task-plan option:checked')).toHaveText('11/26（木）〜11/28 合宿');
+  await page.locator('#task-title').fill('しおりを読む');
+  await page.locator('#task-sheet [data-task-action="save"]').click();
+  await expect(page.locator('#task-sheet')).not.toBeVisible();
+  await detail.locator('[data-cal-action="add-prep"]').click();
+  await page.locator('#task-title').fill('寝袋を借りる');
+  await page.locator('#task-due').fill('2026-11-20');
+  await page.locator('#task-sheet [data-task-action="save"]').click();
+  await expect(detail.locator('.plan-prep-task')).toHaveText([/寝袋を借りる/, /しおりを読む/]);
+  await expect(detail.locator('.plan-prep-count')).toHaveText('残り 2 件');
+  // 写真は予定の1件だけ（ほかのテストが足すカードなどが同じ日に出ても、変わらないように）。
+  // 下のナビに隠れないように、画面のまん中まで動かしてから撮る
+  const planItem = detail.locator('.plan-ri').filter({ hasText: '合宿' });
+  await planItem.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await expect(planItem).toHaveScreenshot('cal-plan-prep.png');
+
+  // まとまりのどの日にも出る（最後の日）。押すと、そのタスクの編集の画面
+  await page.locator('#cal-body .cday[data-day="2026-11-28"]').click();
+  await expect(detail.locator('.plan-prep-task')).toHaveCount(2);
+  await detail.locator('.plan-prep-task').filter({ hasText: 'しおりを読む' }).click();
+  await expect(page.locator('#task-sheet-title')).toHaveText('タスクを編集');
+  await expect(page.locator('#task-title')).toHaveValue('しおりを読む');
+  await expect(page.locator('#task-plan option:checked')).toHaveText('11/26（木）〜11/28 合宿');
+  await page.locator('#task-sheet [data-task-action="close"]').first().click();
+
+  // 予定を済みにすると、終わっていない準備のタスクを知らせる
+  await page.locator('#cal-body .cday[data-day="2026-11-26"]').click();
+  await expect(detail.locator('.plan-prep-task')).toHaveCount(2);
+  await detail.locator('input[data-cal-action="toggle-plan"]').click();
+  await expect(page.locator('#ui-toast')).toContainText('「合宿」の準備のタスクが、まだ 2 件終わっていません');
+  await detail.locator('input[data-cal-action="toggle-plan"]').click();
+
+  // タスクのタブにも、どの予定の準備かが出る
+  await page.locator('#nav-task').click();
+  await expect(page.locator('#task-list .check-row').filter({ hasText: 'しおりを読む' }).locator('.task-plan-link')).toHaveText('11/26 合宿 の準備');
+  await page.locator('#nav-cal').click();
+  await page.locator('#cal-body .cday[data-day="2026-11-26"]').click();
+
+  // 初日の予定を消す: 消す前に聞く。キャンセルでは何も消さない
+  await detail.locator('[data-cal-action="delete-plan"]').click();
+  await expect(page.locator('#plan-delete-sheet')).toBeVisible();
+  await expect(page.locator('#plan-delete-desc')).toHaveText('「合宿」には、準備のタスクが 2 件あります。一緒に消しますか？');
+  await page.locator('#plan-delete-sheet .plan-delete-actions [data-plan-delete="cancel"]').click();
+  await expect(page.locator('#plan-delete-sheet')).not.toBeVisible();
+  await expect(detail).toContainText('合宿');
+  // タスクは残す（ひもづけだけ外す）
+  await detail.locator('[data-cal-action="delete-plan"]').click();
+  await page.locator('#plan-delete-sheet [data-plan-delete="keep"]').click();
+  await expect(detail).not.toContainText('合宿');
+  await page.locator('#nav-task').click();
+  const kept = page.locator('#task-list .check-row').filter({ hasText: 'しおりを読む' });
+  await expect(kept).toBeVisible();
+  await expect(kept.locator('.task-plan-link')).toHaveCount(0);
+
+  // 残った2日目にひもづけて、一緒に消す
+  await page.locator('#nav-cal').click();
+  await page.locator('#cal-body .cday[data-day="2026-11-27"]').click();
+  await detail.locator('[data-cal-action="add-prep"]').click();
+  await expect(page.locator('#task-plan option:checked')).toHaveText('11/27（金）〜11/28 合宿');
+  await page.locator('#task-title').fill('集合場所を確かめる');
+  await page.locator('#task-sheet [data-task-action="save"]').click();
+  await detail.locator('[data-cal-action="delete-plan"]').click();
+  await expect(page.locator('#plan-delete-desc')).toContainText('準備のタスクが 1 件');
+  await page.locator('#plan-delete-sheet [data-plan-delete="all"]').click();
+  await expect(page.locator('#ui-toast')).toContainText('予定と、準備のタスク 1 件を消しました');
+  await page.locator('#nav-task').click();
+  await expect(page.locator('#task-list')).not.toContainText('集合場所を確かめる');
+  await expect(page.locator('#task-list')).toContainText('しおりを読む');
+});
