@@ -998,11 +998,11 @@ D11 の「ホームでいちばん大事な数字」の決定 4 と、ホーム�
 - 大きさは約45KB（圧縮後）。すでに読み込んでいる Chart.js（約200KB）や supabase-js より小さく、Service Worker のキャッシュで毎日の体感は変わらない（Preact との差は数十KBで、許容範囲）
 - 画面は D20 で `src/screens/` に分かれているので、画面ごとに差し替えられる。本番を一気に壊さずに済む
 
-実装（未着手）:
+実装:
 - [x] `react`・`react-dom`・`@vitejs/plugin-react` を入れ、`npm run typecheck`・ビルド・`sw.js` の先読み一覧（`scripts/finalize-sw.mjs`）が通ることを確かめる（2026-11-07。PR #164）
 - [x] 公開する本番（`MANEY_TARGET=prod`）のビルドだけ JavaScript を縮めてソースマップを付ける。local は縮めない（2026-11-07。React を使うと縮めないままでは gzip で約107KB 増えるため。画面比較は local のビルドを使うので結果は変わらない。ソースマップ `.map` は Service Worker の先読みに入れない）
-- [ ] `state.ts` の変更を React に伝える橋渡しを 1 回だけ作る
-- [ ] `navigation.ts` から、React の画面と既存の画面を呼び分けられるようにする
+- [x] `state.ts` の変更を React に伝える橋渡しを 1 回だけ作る（2026-11-29。#215。`state` の項目に代入すると版の番号が上がり、`subscribe` した関数に知らせが届く。同じ処理の中の代入はまとめて1回。保存・送信・読み込み・ログインはどれも項目に代入するので、`sync.ts`・`auth.ts` は変えていない。React の側は `src/react/use-app-state.ts` の `useAppState`（`useSyncExternalStore`）。分析の部品はこれで読む）
+- [x] `navigation.ts` から、React の画面と既存の画面を呼び分けられるようにする（2026-11-29。#215。タブごとの描き方を `SCREENS` に `{ kind: 'dom' }`／`{ kind: 'react' }` で書き、`renderScreen` が呼び分ける。今は全部 `dom`。タブに属さない部品（シートなど）は、`src/react/mount.tsx` の `mountReactLayer`／`unmountReactLayer` で body の直下に差し込む）
 - [ ] グラフ・分析のタブを React で作る（最初の画面）
 
 ## D28: 「グラフ」を「分析」にして、円グラフ以外も入れる
