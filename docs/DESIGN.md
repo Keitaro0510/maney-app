@@ -1,6 +1,6 @@
 # 見た目の決まり（案 A「文房具ノート」。D45）
 
-アプリの見た目は、**方眼のノートにペンで書きこみ、付箋とマステで整理する**ノート。画面を作り直すときは、この文書だけを読めば作れるようにしてある。決めた理由は [DECISIONS.md の D45](DECISIONS.md)。見本はブランチ `feat/design-mock-stationery` の `design-mocks/stationery/index.html`（`git show feat/design-mock-stationery:design-mocks/stationery/index.html`）。
+アプリの見た目は、**方眼のノートにペンで書きこみ、付箋とマステで整理する**ノート。画面を作り直すときは、この文書だけを読めば作れるようにしてある。決めた理由は [DECISIONS.md の D45](DECISIONS.md)。見本は [`docs/design/stationery-mock.html`](design/stationery-mock.html)（ブラウザで開いて見る。書体は Google Fonts から読む）。
 
 ## いちばん大事な決まり
 
