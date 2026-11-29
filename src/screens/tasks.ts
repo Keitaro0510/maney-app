@@ -84,7 +84,9 @@ function renderTagSuggestions(inputId: string, boxId: string): void {
   const input = inputById(inputId);
   const selected = calc.parseTags(input.value);
   elementById(boxId).replaceChildren(...calc.taskTags(taskRows()).map(tag => {
-    const button = el('button', { type: 'button', className: 'task-tag-choice', textContent: tag, 'aria-pressed': String(selected.includes(tag)) });
+    // 選んだ印は .sel と aria-pressed の両方（.chip の aria-pressed は .sel に合わせて書き直される。src/bootstrap.ts）
+    const on = selected.includes(tag);
+    const button = el('button', { type: 'button', className: `chip task-tag-choice${on ? ' sel' : ''}`, textContent: tag, 'aria-pressed': String(on) });
     button.addEventListener('click', () => {
       input.value = (selected.includes(tag) ? selected.filter(item => item !== tag) : [...selected, tag]).join('、');
       renderTagSuggestions(inputId, boxId);
@@ -99,7 +101,8 @@ function renderTaskFilter(tags: string[]): void {
   if (!tags.length) { box.replaceChildren(); return; }
   box.replaceChildren(el('span', { className: 'task-filter-label', textContent: 'タグで絞る' }),
     ...[null, ...tags].map(tag => {
-      const button = el('button', { type: 'button', className: 'task-tag-choice', textContent: tag || 'すべて', 'aria-pressed': String(taskFilter === tag) });
+      const on = taskFilter === tag;
+      const button = el('button', { type: 'button', className: `chip task-tag-choice${on ? ' sel' : ''}`, textContent: tag || 'すべて', 'aria-pressed': String(on) });
       button.addEventListener('click', () => { taskFilter = tag; renderTaskTab(); });
       return button;
     }));
@@ -116,7 +119,7 @@ export function renderTaskTab(): void {
   if (!tasks.length) {
     box.replaceChildren(el('div', { className: 'card task-empty' }, [
       el('div', { className: 'task-empty-title', textContent: 'タスクはまだありません' }),
-      el('div', { textContent: '上の欄に、やることを入れて「追加」を押してください。期限は、あとから付けられます。' }),
+      el('div', { textContent: '上の欄に、やることを書いて「追加」を押してください。期限は、あとから付けられます。' }),
     ]));
     return;
   }
@@ -130,7 +133,8 @@ export function renderTaskTab(): void {
     const left = s.tasks.filter(t => !t.completed_at).length;
     return el('section', { className: `card task-section task-${s.key}` }, [
       el('h2', { className: 'task-section-title' }, [
-        el('span', { textContent: s.title }),
+        // まとまりの名前はマステ。期限切れは赤ペンのしま（D45）
+        el('span', { className: `tape-label bleed${s.key === 'overdue' ? ' late' : ''}`, textContent: s.title }),
         el('span', { className: 'task-count', textContent: left ? `${left}件` : '済み' }),
       ]),
       ...s.tasks.map(taskRow),
@@ -138,7 +142,7 @@ export function renderTaskTab(): void {
   });
   if (folded.length) {
     cards.push(el('details', { className: 'card task-folded' }, [
-      el('summary', { textContent: `完了したタスク（${folded.length}件）` }),
+      el('summary', { className: 'btn sm sumi task-folded-toggle', textContent: `完了したタスク（${folded.length}件）` }),
       el('div', { className: 'task-folded-note', textContent: '完了して7日たったタスクです' }),
       ...folded.map(taskRow),
     ]));
@@ -159,7 +163,9 @@ function renderTaskAddDue(): void {
   const picked = !!taskAddDue && taskAddDue !== today && taskAddDue !== tomorrow;
   document.querySelectorAll<HTMLButtonElement>('#task-add-due button[data-due]').forEach(b => {
     const v = b.dataset.due;
-    b.setAttribute('aria-pressed', String(v === 'none' ? !taskAddDue : v === 'today' ? taskAddDue === today : taskAddDue === tomorrow));
+    const on = v === 'none' ? !taskAddDue : v === 'today' ? taskAddDue === today : taskAddDue === tomorrow;
+    b.classList.toggle('sel', on);
+    b.setAttribute('aria-pressed', String(on));
   });
   // 「日付…」は中に日付の入力欄があるので、文字の部分（span）だけを書き換える
   const pick = child<HTMLElement>(document, '#task-add-due [data-due="pick"]');
@@ -366,7 +372,10 @@ function renderStartupTasks(): void {
   for (const g of startupGroups) {
     const rows = g.ids.map(id => now.get(id)).filter((t): t is TaskRow => !!t);
     if (!rows.length) continue;
-    parts.push(el('h3', { className: `task-startup-group task-${g.key}`, textContent: `${g.title}（${rows.length}件）` }));
+    parts.push(el('h3', { className: `task-startup-group task-${g.key}` }, [
+      el('span', { className: `tape-label${g.key === 'overdue' ? ' late' : ''}`, textContent: g.title }),
+      el('span', { className: 'task-count', textContent: `${rows.length}件` }),
+    ]));
     parts.push(...rows.map(taskRow));
   }
   elementById('task-startup-list').replaceChildren(...parts);
