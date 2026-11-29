@@ -3,12 +3,12 @@
 <div class="modal-handle">
 </div>
 <h3>収支を記録</h3>
-<div class="pay-chips" id="ldg-type-chips">
+<div class="pay-chips ldg-type" id="ldg-type-chips" role="group" aria-label="種類">
 <button type="button" class="pay-chip sel" data-ledger-action="type-expense" aria-pressed="true">支出</button>
 <button type="button" class="pay-chip" data-ledger-action="type-income" aria-pressed="false">収入</button>
 </div>
-<div class="fg">
-<label for="ldg-amount">金額 (¥)</label>
+<div class="fg ldg-amount-fg">
+<label for="ldg-amount">金額（円）</label>
 <input type="number" inputmode="numeric" id="ldg-amount" placeholder="1500">
 </div>
 <div class="fg" id="ldg-cat-wrap">
@@ -38,7 +38,7 @@
 <div class="fg">
 <label for="ldg-name" id="ldg-name-label">名前</label>
 <input id="ldg-name" placeholder="ランチ、交通費など" aria-describedby="ldg-name-err">
-<div class="task-field-err" id="ldg-name-err" role="alert" hidden="">毎月のお金には名前を入れてください（家賃・動画のサブスクなど）</div>
+<div class="form-err" id="ldg-name-err" role="alert" hidden="">毎月のお金には名前を入れてください（家賃・動画のサブスクなど）</div>
 </div>
 <div class="fg">
 <label for="ldg-date">日付</label>
@@ -55,9 +55,9 @@
 <textarea id="ldg-memo" placeholder="任意">
 </textarea>
 </div>
-<div style="display: flex; gap: 8px; justify-content: flex-end;">
-<button class="btn" data-ledger-action="close-add">キャンセル</button>
-<button class="btn primary" data-ledger-action="save-add">保存</button>
+<div class="ldg-sheet-actions">
+<button type="button" class="btn" data-ledger-action="close-add">キャンセル</button>
+<button type="button" class="btn primary" data-ledger-action="save-add">保存</button>
 </div>
 </div>
 </div>

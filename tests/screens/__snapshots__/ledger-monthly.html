@@ -5,61 +5,78 @@
 <button type="button" class="tb2" aria-pressed="false">分析</button>
 <button type="button" class="tb2 active" aria-pressed="true">毎月のお金</button>
 </div>
-<div class="month-nav" id="ldg-month-nav" style="display: none;">
-<button class="btn sm">←</button>
-<div style="text-align: center;">
+<div class="month-nav ldg-nav" id="ldg-month-nav" style="display: none;">
+<button type="button" class="btn sm" aria-label="前の月">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 5l-7 7 7 7">
+</path>
+</svg>
+</button>
 <div class="month-nav-label" id="ldg-month-label">2026年11月</div>
+<button type="button" class="btn sm" aria-label="次の月">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
 </div>
-<button class="btn sm">→</button>
-</div>
-<div class="month-nav" id="ldg-year-nav" style="display: none;">
-<button class="btn sm">←</button>
-<div style="text-align: center;">
+<div class="month-nav ldg-nav" id="ldg-year-nav" style="display: none;">
+<button type="button" class="btn sm" aria-label="前の年">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 5l-7 7 7 7">
+</path>
+</svg>
+</button>
 <div class="month-nav-label" id="ldg-year-label">2026年</div>
-</div>
-<button class="btn sm">→</button>
+<button type="button" class="btn sm" aria-label="次の年">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
 </div>
 <div id="ldg-list-sec" style="display: none;">
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0px, 1fr)); gap: 8px; margin-bottom: 0.75rem;">
+<div class="metrics ldg-metrics">
 <div class="met">
 <div class="met-l">支出</div>
-<div class="met-v" id="ldg-exp" style="color: rgb(163, 45, 45);">¥8,300</div>
+<div class="met-v ldg-out" id="ldg-exp">¥8,300</div>
 </div>
 <div class="met">
 <div class="met-l">収入</div>
-<div class="met-v" id="ldg-inc" style="color: rgb(59, 109, 17);">¥5,000</div>
+<div class="met-v ldg-in" id="ldg-inc">¥5,000</div>
 </div>
 <div class="met">
-<div class="met-v" id="ldg-bal" style="color: rgb(163, 45, 45);">-¥3,300</div>
 <div class="met-l">収支</div>
+<div class="met-v ldg-net minus" id="ldg-bal">-¥3,300</div>
 </div>
 </div>
-<button class="btn primary full" data-ledger-action="open-add" style="margin-top: 0px; margin-bottom: 0.75rem;">＋ 支出・収入を記録</button>
+<button type="button" class="btn primary full ldg-add" data-ledger-action="open-add">
+<span aria-hidden="true">＋</span> 支出・収入を記録</button>
 <div id="ldg-list">
 <div class="ldg-day-group">
 <div class="ldg-day-header" id="ldg-group-2026-11-12-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-12" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-12">
-<div class="ldg-day-header-left">
-<span class="ldg-day-date">11/12(木)</span>
+<span class="ldg-day-date">11/12<small>(木)</small>
+</span>
 <span class="ldg-day-summary">1件</span>
-</div>
-<div style="display: flex; align-items: center; gap: 8px;">
-<div class="ldg-day-total">
-<span style="color: rgb(163, 45, 45);">-¥800</span>
-</div>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-12-arrow" aria-hidden="true">▼</span>
-</div>
+<span class="ldg-day-total">
+<span class="ldg-amt out">−¥800</span>
+</span>
+<span class="ldg-day-arrow" id="ldg-group-2026-11-12-arrow" aria-hidden="true">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
 </div>
 <div class="ldg-day-detail" id="ldg-group-2026-11-12" role="region" aria-labelledby="ldg-group-2026-11-12-header">
-<div class="ri">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span class="badge bexp">食費</span>
-<div>
-<div style="font-size: 14px;">コンビニ</div>
-<div style="font-size: 12px; color: var(--color-text-secondary);">現金</div>
+<div class="ri ldg-item">
+<div class="ldg-item-body">
+<div class="ldg-item-name">
+<small class="ldg-cat">食費</small>コンビニ</div>
+<div class="ldg-item-sub">現金</div>
 </div>
-</div>
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="font-size: 14px; font-weight: 600; color: rgb(163, 45, 45);">-¥800</span>
+<span class="ldg-amt out">−¥800</span>
+<div class="ldg-item-ops">
 <button class="btn sm edit" data-ledger-action="list-edit" data-index="7">編集</button>
 <button class="btn sm del" data-ledger-action="list-delete" data-index="7">削除</button>
 </div>
@@ -68,28 +85,29 @@
 </div>
 <div class="ldg-day-group">
 <div class="ldg-day-header" id="ldg-group-2026-11-08-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-08" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-08">
-<div class="ldg-day-header-left">
-<span class="ldg-day-date">11/8(日)</span>
+<span class="ldg-day-date">11/8<small>(日)</small>
+</span>
 <span class="ldg-day-summary">1件</span>
-</div>
-<div style="display: flex; align-items: center; gap: 8px;">
-<div class="ldg-day-total">
-<span style="color: rgb(163, 45, 45);">-¥6,000</span>
-</div>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-08-arrow" aria-hidden="true">▼</span>
-</div>
+<span class="ldg-day-total">
+<span class="ldg-amt out">−¥6,000</span>
+</span>
+<span class="ldg-day-arrow" id="ldg-group-2026-11-08-arrow" aria-hidden="true">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
 </div>
 <div class="ldg-day-detail" id="ldg-group-2026-11-08" role="region" aria-labelledby="ldg-group-2026-11-08-header">
-<div class="ri">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span class="badge bexp">その他</span>
-<div>
-<div style="font-size: 14px;">振込</div>
-<div style="font-size: 12px; color: var(--color-text-secondary);">口座 · 口座から</div>
+<div class="ri ldg-item">
+<div class="ldg-item-body">
+<div class="ldg-item-name">
+<small class="ldg-cat">その他</small>振込</div>
+<div class="ldg-item-sub">口座<span class="ldg-memo">口座から</span>
 </div>
 </div>
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="font-size: 14px; font-weight: 600; color: rgb(163, 45, 45);">-¥6,000</span>
+<span class="ldg-amt out">−¥6,000</span>
+<div class="ldg-item-ops">
 <button class="btn sm edit" data-ledger-action="list-edit" data-index="6">編集</button>
 <button class="btn sm del" data-ledger-action="list-delete" data-index="6">削除</button>
 </div>
@@ -98,28 +116,28 @@
 </div>
 <div class="ldg-day-group">
 <div class="ldg-day-header" id="ldg-group-2026-11-04-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-04" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-04">
-<div class="ldg-day-header-left">
-<span class="ldg-day-date">11/4(水)</span>
+<span class="ldg-day-date">11/4<small>(水)</small>
+</span>
 <span class="ldg-day-summary">1件</span>
-</div>
-<div style="display: flex; align-items: center; gap: 8px;">
-<div class="ldg-day-total">
-<span style="color: rgb(163, 45, 45);">-¥1,500</span>
-</div>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-04-arrow" aria-hidden="true">▼</span>
-</div>
+<span class="ldg-day-total">
+<span class="ldg-amt out">−¥1,500</span>
+</span>
+<span class="ldg-day-arrow" id="ldg-group-2026-11-04-arrow" aria-hidden="true">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
 </div>
 <div class="ldg-day-detail" id="ldg-group-2026-11-04" role="region" aria-labelledby="ldg-group-2026-11-04-header">
-<div class="ri">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span class="badge bexp">食費</span>
-<div>
-<div style="font-size: 14px;">ランチ</div>
-<div style="font-size: 12px; color: var(--color-text-secondary);">Bカード</div>
+<div class="ri ldg-item">
+<div class="ldg-item-body">
+<div class="ldg-item-name">
+<small class="ldg-cat">食費</small>ランチ</div>
+<div class="ldg-item-sub">Bカード</div>
 </div>
-</div>
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="font-size: 14px; font-weight: 600; color: rgb(163, 45, 45);">-¥1,500</span>
+<span class="ldg-amt out">−¥1,500</span>
+<div class="ldg-item-ops">
 <button class="btn sm edit" data-ledger-action="list-edit" data-index="5">編集</button>
 <button class="btn sm del" data-ledger-action="list-delete" data-index="5">削除</button>
 </div>
@@ -128,28 +146,28 @@
 </div>
 <div class="ldg-day-group">
 <div class="ldg-day-header" id="ldg-group-2026-11-01-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-01" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-01">
-<div class="ldg-day-header-left">
-<span class="ldg-day-date">11/1(日)</span>
+<span class="ldg-day-date">11/1<small>(日)</small>
+</span>
 <span class="ldg-day-summary">1件</span>
-</div>
-<div style="display: flex; align-items: center; gap: 8px;">
-<div class="ldg-day-total">
-<span style="color: rgb(59, 109, 17);">+¥5,000</span>
-</div>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-01-arrow" aria-hidden="true">▼</span>
-</div>
+<span class="ldg-day-total">
+<span class="ldg-amt in">+¥5,000</span>
+</span>
+<span class="ldg-day-arrow" id="ldg-group-2026-11-01-arrow" aria-hidden="true">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
 </div>
 <div class="ldg-day-detail" id="ldg-group-2026-11-01" role="region" aria-labelledby="ldg-group-2026-11-01-header">
-<div class="ri">
-<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-<span class="badge binc">その他</span>
-<div>
-<div style="font-size: 14px;">お祝い</div>
-<div style="font-size: 12px; color: var(--color-text-secondary);">現金</div>
+<div class="ri ldg-item">
+<div class="ldg-item-body">
+<div class="ldg-item-name">
+<small class="ldg-cat">その他</small>お祝い</div>
+<div class="ldg-item-sub">現金</div>
 </div>
-</div>
-<div style="display: flex; align-items: center; gap: 6px;">
-<span style="font-size: 14px; font-weight: 600; color: rgb(59, 109, 17);">+¥5,000</span>
+<span class="ldg-amt in">+¥5,000</span>
+<div class="ldg-item-ops">
 <button class="btn sm edit" data-ledger-action="list-edit" data-index="4">編集</button>
 <button class="btn sm del" data-ledger-action="list-delete" data-index="4">削除</button>
 </div>
@@ -159,23 +177,25 @@
 </div>
 </div>
 <div id="ldg-graph-sec" style="display: none;">
-<div class="tab2" id="ldg-graph-mode-tabs" role="group" aria-label="グラフの期間">
+<div class="tab2 small" id="ldg-graph-mode-tabs" role="group" aria-label="グラフの期間">
 <button type="button" class="tb2 active" aria-pressed="true">月</button>
 <button type="button" class="tb2" aria-pressed="false">年</button>
 </div>
 <!-- 分析（D28）：React で作るグラフ。新しいものを上に置く。動きは src/screens/analysis.tsx -->
 <div id="analysis-root">
-<div class="card">
-<div class="st">月ごとの収支の推移（直近12か月）</div>
+<section class="card ana-card">
+<h2 class="tape-label bleed">月ごとの収支の推移（直近12か月）</h2>
 <div class="chart-wrap">
 <canvas>
 </canvas>
 </div>
-<div style="font-size: 12px; color: var(--color-text-secondary); margin-top: 8px;">11月は 収入 ¥5,000・支出 ¥8,300・収支 -¥3,300（家計簿の記録だけ。毎月のお金は含みません）</div>
-</div>
-<div class="card">
-<div class="st">曜日ごとの支出（1日あたりの平均）</div>
-<div role="group" aria-label="期間" style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+<p class="ana-say">11月は 収入 ¥5,000・支出 ¥8,300・収支 <span class="redpen">-¥3,300</span>
+</p>
+<p class="ana-note">家計簿の記録だけ。毎月のお金は含みません</p>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed">曜日ごとの支出（1日あたりの平均）</h2>
+<div class="pay-chips ana-range" role="group" aria-label="期間">
 <button type="button" class="chip" aria-pressed="false">全期間</button>
 <button type="button" class="chip" aria-pressed="false">直近6か月</button>
 <button type="button" class="chip sel" aria-pressed="true">直近3か月</button>
@@ -184,25 +204,26 @@
 <canvas>
 </canvas>
 </div>
-<div style="font-size: 13px; margin-top: 8px;">
-<b>日曜日</b>が最も多く、1日あたり平均 ¥462（13日分）</div>
-<div style="font-size: 12px; color: var(--color-text-secondary); margin-top: 2px;">支出のなかった日も 0 円として平均します。家計簿の記録だけで、毎月のお金は含みません</div>
-</div>
-<div class="card">
-<div class="st">カテゴリ別の月ごとの支出</div>
-<div role="group" aria-label="期間" style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+<p class="ana-say">
+<span class="redpen">日曜日</span>が最も多く、1日あたり平均 ¥462（13日分）</p>
+<p class="ana-note">支出のなかった日も 0 円として平均します。家計簿の記録だけで、毎月のお金は含みません</p>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed">カテゴリ別の月ごとの支出</h2>
+<div class="pay-chips ana-range" role="group" aria-label="期間">
 <button type="button" class="chip sel" aria-pressed="true">直近6か月</button>
 <button type="button" class="chip" aria-pressed="false">直近12か月</button>
 </div>
-<div class="chart-wrap" style="height: 240px;">
+<div class="chart-wrap ana-tall">
 <canvas>
 </canvas>
 </div>
-<div style="font-size: 12px; color: var(--color-text-secondary); margin-top: 8px;">11月の支出は ¥8,300。多いカテゴリ5つを分け、残りは「その他」にまとめています（家計簿の記録だけで、毎月のお金は含みません）</div>
-</div>
-<div class="card">
-<div class="st">月の中の時期（日にち別の平均支出）</div>
-<div role="group" aria-label="期間" style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+<p class="ana-say">11月の支出は ¥8,300</p>
+<p class="ana-note">多いカテゴリ5つを分け、残りは「その他」にまとめています（家計簿の記録だけで、毎月のお金は含みません）</p>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed">月の中の時期（日にち別の平均支出）</h2>
+<div class="pay-chips ana-range" role="group" aria-label="期間">
 <button type="button" class="chip" aria-pressed="false">全期間</button>
 <button type="button" class="chip" aria-pressed="false">直近12か月</button>
 <button type="button" class="chip sel" aria-pressed="true">直近6か月</button>
@@ -211,16 +232,18 @@
 <canvas>
 </canvas>
 </div>
-<div aria-hidden="true" style="margin-top: 6px; font-size: 11px; color: var(--color-text-secondary);">
-<span style="color: rgb(24, 95, 165);">■</span> 給料日（25日）　<span style="color: rgb(186, 117, 23);">■</span> カードの締め日（15・31日）</div>
-<div style="font-size: 13px; margin-top: 8px;">
-<b>8日</b>が最も多く、1日あたり平均 ¥1,000</div>
-<div style="font-size: 13px; margin-top: 2px;">給料日の日は 平均 ¥0（ふだんを含めた全体は ¥71）</div>
-<div style="font-size: 12px; color: var(--color-text-secondary); margin-top: 2px;">支出のなかった日も 0 円として平均します。29〜31日は、その日がある月だけ数えます。家計簿の記録だけで、毎月のお金は含みません</div>
-</div>
-<div class="card">
-<div class="st">予定・シフトのある日とない日</div>
-<div role="group" aria-label="期間" style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+<p class="ana-key" aria-hidden="true">
+<span class="ana-swatch pay">
+</span>給料日（25日）<span class="ana-swatch close">
+</span>カードの締め日（15・31日）</p>
+<p class="ana-say">
+<span class="redpen">8日</span>が最も多く、1日あたり平均 ¥1,000</p>
+<p class="ana-say">給料日の日は 平均 ¥0（ふだんを含めた全体は ¥71）</p>
+<p class="ana-note">支出のなかった日も 0 円として平均します。29〜31日は、その日がある月だけ数えます。家計簿の記録だけで、毎月のお金は含みません</p>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed">予定・シフトのある日とない日</h2>
+<div class="pay-chips ana-range" role="group" aria-label="期間">
 <button type="button" class="chip" aria-pressed="false">全期間</button>
 <button type="button" class="chip" aria-pressed="false">直近12か月</button>
 <button type="button" class="chip sel" aria-pressed="true">直近6か月</button>
@@ -229,14 +252,14 @@
 <canvas>
 </canvas>
 </div>
-<div style="font-size: 13px; margin-top: 8px;">ある日 平均 <b>¥200</b>／ない日 平均 <b>¥68</b>
-</div>
-<div style="font-size: 13px; margin-top: 2px;">予定・シフトのある日は、ない日の約 2.9 倍使っています</div>
-<div style="font-size: 12px; color: rgb(186, 117, 23); margin-top: 2px;">予定・シフトのある日が 4 日だけなので、参考程度に見てください</div>
-<div style="font-size: 12px; color: var(--color-text-secondary); margin-top: 2px;">予定は、はじめの日から終わりの日までの全日と、シフトの日を数えます。支出のなかった日も 0 円として平均します。家計簿の記録だけで、毎月のお金は含みません</div>
-</div>
-<div class="card">
-<div class="st">支出カレンダー（2026年11月）</div>
+<p class="ana-say">ある日 平均 <span class="ink-text">¥200</span>／ない日 平均 <span class="ink-text">¥68</span>
+</p>
+<p class="ana-say">予定・シフトのある日は、ない日の約 2.9 倍使っています</p>
+<p class="ana-note redpen">予定・シフトのある日が 4 日だけなので、参考程度に見てください</p>
+<p class="ana-note">予定は、はじめの日から終わりの日までの全日と、シフトの日を数えます。支出のなかった日も 0 円として平均します。家計簿の記録だけで、毎月のお金は含みません</p>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed">支出カレンダー（2026年11月）</h2>
 <div class="heat-grid" role="group" aria-label="日ごとの支出">
 <div class="heat-dow">日</div>
 <div class="heat-dow">月</div>
@@ -245,36 +268,36 @@
 <div class="heat-dow">木</div>
 <div class="heat-dow">金</div>
 <div class="heat-dow">土</div>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="1日 支出なし" style="--i: 0;">1</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="2日 支出なし" style="--i: 1;">2</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="3日 支出なし" style="--i: 2;">3</button>
-<button type="button" class="heat-cell heat-1" aria-pressed="false" aria-label="4日 ¥1,500" style="--i: 3;">4</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="5日 支出なし" style="--i: 4;">5</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="6日 支出なし" style="--i: 5;">6</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="7日 支出なし" style="--i: 6;">7</button>
-<button type="button" class="heat-cell heat-4 sel" aria-pressed="true" aria-label="8日 ¥6,000" style="--i: 7;">8</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="9日 支出なし" style="--i: 8;">9</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="10日 支出なし" style="--i: 9;">10</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="11日 支出なし" style="--i: 10;">11</button>
-<button type="button" class="heat-cell heat-1" aria-pressed="false" aria-label="12日 ¥800" style="--i: 11;">12</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="13日 支出なし" style="--i: 12;">13</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="14日 支出なし" style="--i: 13;">14</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="15日 支出なし" style="--i: 14;">15</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="16日 支出なし" style="--i: 15;">16</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="17日 支出なし" style="--i: 16;">17</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="18日 支出なし" style="--i: 17;">18</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="19日 支出なし" style="--i: 18;">19</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="20日 支出なし" style="--i: 19;">20</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="21日 支出なし" style="--i: 20;">21</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="22日 支出なし" style="--i: 21;">22</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="23日 支出なし" style="--i: 22;">23</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="24日 支出なし" style="--i: 23;">24</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="25日 支出なし" style="--i: 24;">25</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="26日 支出なし" style="--i: 25;">26</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="27日 支出なし" style="--i: 26;">27</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="28日 支出なし" style="--i: 27;">28</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="29日 支出なし" style="--i: 28;">29</button>
-<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="30日 支出なし" style="--i: 29;">30</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="1日 支出なし">1</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="2日 支出なし">2</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="3日 支出なし">3</button>
+<button type="button" class="heat-cell heat-1" aria-pressed="false" aria-label="4日 ¥1,500">4</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="5日 支出なし">5</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="6日 支出なし">6</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="7日 支出なし">7</button>
+<button type="button" class="heat-cell heat-4 sel" aria-pressed="true" aria-label="8日 ¥6,000">8</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="9日 支出なし">9</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="10日 支出なし">10</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="11日 支出なし">11</button>
+<button type="button" class="heat-cell heat-1" aria-pressed="false" aria-label="12日 ¥800">12</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="13日 支出なし">13</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="14日 支出なし">14</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="15日 支出なし">15</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="16日 支出なし">16</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="17日 支出なし">17</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="18日 支出なし">18</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="19日 支出なし">19</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="20日 支出なし">20</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="21日 支出なし">21</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="22日 支出なし">22</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="23日 支出なし">23</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="24日 支出なし">24</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="25日 支出なし">25</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="26日 支出なし">26</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="27日 支出なし">27</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="28日 支出なし">28</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="29日 支出なし">29</button>
+<button type="button" class="heat-cell heat-0" aria-pressed="false" aria-label="30日 支出なし">30</button>
 </div>
 <div class="heat-legend" aria-hidden="true">少<span class="heat-cell heat-1">
 </span>
@@ -284,87 +307,92 @@
 </span>
 <span class="heat-cell heat-4">
 </span>多</div>
-<div aria-live="polite" style="font-size: 13px; margin-top: 8px;">11月8日（日）<b>¥6,000</b>（1件）</div>
-<div style="font-size: 12px; color: var(--color-text-secondary); margin-top: 2px;">この月の支出 ¥8,300（日付を押すと、その日の金額が出ます）</div>
-</div>
-<div class="card">
-<div class="st">支出をバイトの時間にすると（2026年11月）</div>
-<div style="text-align: center; margin: 4px 0px 2px;">
-<span style="font-size: 13px; color: var(--color-text-secondary);">バイト約 </span>
-<span style="font-size: 34px; font-weight: 700;">6.4</span>
-<span style="font-size: 13px; color: var(--color-text-secondary);"> 時間分</span>
-</div>
-<div style="text-align: center; font-size: 12px; color: var(--color-text-secondary);">支出 ¥8,300 ÷ 平均時給 ¥1,300（8時間働くとして約 0.8 日分）</div>
-<div style="margin-top: 12px;">
-<div style="margin-bottom: 8px;">
-<div style="display: flex; justify-content: space-between; font-size: 12px;">
+<p class="ana-say" aria-live="polite">11月8日（日）<span class="ink-text">¥6,000</span>（1件）</p>
+<p class="ana-note">この月の支出 ¥8,300（日付を押すと、その日の金額が出ます）</p>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed">支出をバイトの時間にすると（2026年11月）</h2>
+<p class="wh-total">バイト約 <span class="wh-hours">6.4</span> 時間分</p>
+<p class="ana-note wh-calc">支出 ¥8,300 ÷ 平均時給 ¥1,300（8時間働くとして約 0.8 日分）</p>
+<div class="wh-list">
+<div class="wh-row">
+<div class="wh-row-head">
 <span>その他</span>
-<span style="color: var(--color-text-secondary);">¥6,000 ≒ <b style="color: var(--color-text-primary);">4.6時間</b>
+<span class="wh-row-amt">¥6,000 ≒ <b>4.6時間</b>
 </span>
 </div>
-<div style="height: 8px; background: var(--color-background-secondary); border-radius: 4px; margin-top: 3px; overflow: hidden;">
-<div class="wh-bar" style="width: 100%; --i: 0;">
+<div class="wh-track">
+<div class="wh-bar" style="width: 100%;">
 </div>
 </div>
 </div>
-<div style="margin-bottom: 8px;">
-<div style="display: flex; justify-content: space-between; font-size: 12px;">
+<div class="wh-row">
+<div class="wh-row-head">
 <span>食費</span>
-<span style="color: var(--color-text-secondary);">¥2,300 ≒ <b style="color: var(--color-text-primary);">1.8時間</b>
+<span class="wh-row-amt">¥2,300 ≒ <b>1.8時間</b>
 </span>
 </div>
-<div style="height: 8px; background: var(--color-background-secondary); border-radius: 4px; margin-top: 3px; overflow: hidden;">
-<div class="wh-bar" style="width: 38.3333%; --i: 1;">
+<div class="wh-track">
+<div class="wh-bar" style="width: 38.3333%;">
 </div>
 </div>
 </div>
 </div>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed">2026年の収入（確定申告用）</h2>
+<div class="ana-leader">
+<span>今までに受け取った額</span>
+<span class="ana-dots" aria-hidden="true">
+</span>
+<b>¥6,700</b>
 </div>
-<div class="card">
-<div class="st">2026年の収入（確定申告用）</div>
-<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0px; border-bottom: 1px solid var(--color-border-tertiary);">
-<span style="font-size: 13px; color: var(--color-text-secondary); font-weight: 400;">今までに受け取った額</span>
-<span style="font-size: 16px; font-weight: 700;">¥6,700</span>
+<div class="ana-leader">
+<span>これから受け取る予定（シフト通り）</span>
+<span class="ana-dots" aria-hidden="true">
+</span>
+<b>¥18,471</b>
 </div>
-<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0px; border-bottom: 1px solid var(--color-border-tertiary);">
-<span style="font-size: 13px; color: var(--color-text-secondary); font-weight: 400;">これから受け取る予定（シフト通り）</span>
-<span style="font-size: 16px; font-weight: 700;">¥18,471</span>
+<div class="ana-leader total">
+<span>今年の合計（シフト通りなら）</span>
+<span class="ana-dots" aria-hidden="true">
+</span>
+<b>¥25,171</b>
 </div>
-<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0px; border-bottom: 1px solid var(--color-border-tertiary);">
-<span style="font-size: 13px; color: var(--color-text-primary); font-weight: 700;">今年の合計（シフト通りなら）</span>
-<span style="font-size: 22px; font-weight: 700;">¥25,171</span>
+<p class="ana-note">振り込まれた年で数えます。交通費は含みません。バイト以外の給与は、設定に入れた額を足しています。</p>
+</section>
 </div>
-<div style="font-size: 12px; color: var(--color-text-secondary); margin-top: 8px; line-height: 1.6;">振り込まれた年で数えます。交通費は含みません。バイト以外の給与は、設定に入れた額を足しています。</div>
-</div>
-</div>
-<div class="card">
-<div class="st" id="cat-chart-title">カテゴリ別支出</div>
+<section class="card ana-card">
+<h2 class="tape-label bleed" id="cat-chart-title">カテゴリ別支出</h2>
 <div class="chart-wrap">
 <canvas id="cat-chart">
 </canvas>
 </div>
-</div>
-<div class="card">
-<div class="st" id="day-chart-title">日別支出推移</div>
+</section>
+<section class="card ana-card">
+<h2 class="tape-label bleed" id="day-chart-title">日ごとの支出</h2>
 <div class="chart-wrap">
 <canvas id="day-chart">
 </canvas>
 </div>
-</div>
+</section>
 </div>
 <!-- 毎月のお金（D14。動きは src/screens/monthly.ts） -->
 <div id="ldg-monthly-sec" style="display: block;">
-<div class="monthly-lead">家賃・サブスク・仕送りなど、毎月同じ日に動くお金です。残高の見込みに入ります（家計簿の記録には1件ずつは出ません）。</div>
-<button class="btn primary full" data-ledger-action="open-monthly-add" style="margin-top: 0px; margin-bottom: 0.75rem;">＋ 毎月のお金を入れる</button>
+<p class="monthly-lead">家賃・サブスク・仕送りなど、毎月同じ日に動くお金です。残高の見込みに入ります（家計簿の記録には1件ずつは出ません）。</p>
+<button type="button" class="btn primary full ldg-add" data-ledger-action="open-monthly-add">
+<span aria-hidden="true">＋</span> 毎月のお金を入れる</button>
 <div id="monthly-list">
 <section class="card monthly-section">
-<h2 class="monthly-section-title">続いているもの</h2>
+<h2 class="tape-label bleed monthly-section-title">続いているもの</h2>
 <button type="button" class="monthly-row">
 <span class="monthly-body">
 <span class="monthly-name">音楽</span>
 <span class="monthly-sub">毎月2日・Aカードで払う</span>
 </span>
 <span class="monthly-amount out">-¥980</span>
+<span class="row-go" aria-hidden="true">
+</span>
 </button>
 <button type="button" class="monthly-row">
 <span class="monthly-body">
@@ -372,6 +400,8 @@
 <span class="monthly-sub">毎月5日・Bカードで払う</span>
 </span>
 <span class="monthly-amount out">-¥1,200</span>
+<span class="row-go" aria-hidden="true">
+</span>
 </button>
 <button type="button" class="monthly-row">
 <span class="monthly-body">
@@ -379,6 +409,8 @@
 <span class="monthly-sub">毎月11日・口座に入金</span>
 </span>
 <span class="monthly-amount in">+¥20,000</span>
+<span class="row-go" aria-hidden="true">
+</span>
 </button>
 <button type="button" class="monthly-row">
 <span class="monthly-body">
@@ -386,6 +418,8 @@
 <span class="monthly-sub">毎月25日・口座に入金・2026年11月から</span>
 </span>
 <span class="monthly-amount in">+¥30,000</span>
+<span class="row-go" aria-hidden="true">
+</span>
 </button>
 <button type="button" class="monthly-row">
 <span class="monthly-body">
@@ -393,6 +427,8 @@
 <span class="monthly-sub">毎月27日・口座から引き落とし</span>
 </span>
 <span class="monthly-amount out">-¥50,000</span>
+<span class="row-go" aria-hidden="true">
+</span>
 </button>
 </section>
 <details class="card monthly-section monthly-ended">
@@ -404,6 +440,8 @@
 <span class="monthly-sub">毎月13日・現金で払う・2026年9月〜2026年10月</span>
 </span>
 <span class="monthly-amount out">-¥7,700</span>
+<span class="row-go" aria-hidden="true">
+</span>
 </button>
 </details>
 </div>

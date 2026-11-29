@@ -3,12 +3,12 @@
 <div class="modal-handle">
 </div>
 <h3>記録を編集</h3>
-<div class="pay-chips" id="lde-type-chips">
+<div class="pay-chips ldg-type" id="lde-type-chips" role="group" aria-label="種類">
 <button type="button" class="pay-chip sel" data-ledger-action="edit-type-expense" aria-pressed="true">支出</button>
 <button type="button" class="pay-chip" data-ledger-action="edit-type-income" aria-pressed="false">収入</button>
 </div>
-<div class="fg">
-<label for="lde-amount">金額 (¥)</label>
+<div class="fg ldg-amount-fg">
+<label for="lde-amount">金額（円）</label>
 <input type="number" inputmode="numeric" id="lde-amount">
 </div>
 <div class="fg">
@@ -48,9 +48,9 @@
 <textarea id="lde-memo" placeholder="任意">
 </textarea>
 </div>
-<div style="display: flex; gap: 8px; justify-content: flex-end;">
-<button class="btn" data-ledger-action="close-edit">キャンセル</button>
-<button class="btn primary" data-ledger-action="save-edit">保存</button>
+<div class="ldg-sheet-actions">
+<button type="button" class="btn" data-ledger-action="close-edit">キャンセル</button>
+<button type="button" class="btn primary" data-ledger-action="save-edit">保存</button>
 </div>
 </div>
 </div>
