@@ -125,8 +125,7 @@
 .up-amount.out{color:var(--sumi)}
 
 /* ===== くわしく見る（シート。D11・#71）=====
-   方眼紙のシート。グラフの目盛りをシートの方眼に合わせるので、方眼は中身と一緒に流れる（local） */
-#home-more{background-attachment:local}
+   方眼紙のシート */
 .home-more-sec{margin-bottom:26px}
 .home-more-sec .tape-label{font-size:13px}
 .home-more-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -134,28 +133,8 @@
 .home-more-note{margin:6px 0 2px;font-size:12px;line-height:1.5;color:var(--sumi-soft)}
 .home-warn{margin-top:2px;font-size:14px}
 
-/* 残高の推移のグラフ（src/screens/home.ts の renderBalanceChart）。色と字は、ここでトークンから付ける（夜のノートでも変わる） */
-.home-chart{min-height:200px}
-.hc{display:block;overflow:visible}
-.hc path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.hc-strong{stroke:var(--grid-strong);stroke-width:1;stroke-linecap:butt}
-.hc-axis{stroke:var(--sumi);stroke-width:1.5}
-.hc-zero{stroke:var(--red);stroke-width:2}
-.hc-cut{stroke:var(--paper);stroke-width:8}
-.hc-wave{stroke:var(--sumi);stroke-width:1.2}
-.hc-bleed{stroke:var(--ink);stroke-width:3.8;opacity:.16}
-.hc-line{stroke:var(--ink);stroke-width:2.4}
-.hc-line.neg{stroke:var(--red)}
-.hc-dot{fill:var(--ink)}
-.hc-dot.neg{fill:var(--red)}
-.hc-today{fill:var(--paper);stroke:var(--ink);stroke-width:2}
-.hc-low-ring{fill:none;stroke:var(--red);stroke-width:2}
-.hc text{font-family:var(--hand);font-weight:600}
-.hc-note,.hc-ylab{font-size:11.5px;fill:var(--sumi-soft)}
-.hc-ylab.zero{fill:var(--red)}
-.hc-xlab{font-size:12px;fill:var(--sumi)}
-/* いちばん低い日の書き添え。線に重なっても読めるように、紙の色でふちどる */
-.hc-low{font-size:13px;fill:var(--red);stroke:var(--paper);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
+/* 残高の推移のグラフ（src/screens/home.ts の renderBalanceChart。Chart.js）。色と字は、描くときにトークンから読む */
+.home-chart{height:230px;margin-top:6px}
 
 /* これから90日のお金の動き。金銭出納帳の形（日付・内容・金額・残高）。行の上に点線、月が変わるところにマステ */
 .cash{list-style:none}

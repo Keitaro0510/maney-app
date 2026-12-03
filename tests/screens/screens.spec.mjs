@@ -552,6 +552,11 @@ test('シフトとバイト先の操作をボタンから行う', async ({ page 
   await expect(salary).toHaveValue('1234');
   await salary.fill('');
   await salary.dispatchEvent('change');
+  // 消したあと「元に戻す」で戻せる（D45 の追記）。戻したあと、もう一度消す
+  await shift.locator('[data-shift-action="delete-shift"]').click();
+  await expect(shift).toHaveCount(0);
+  await page.locator('#ui-toast .toast-action', { hasText: '元に戻す' }).click();
+  await expect(shift).toHaveCount(1);
   await shift.locator('[data-shift-action="delete-shift"]').click();
   await expect(shift).toHaveCount(0);
   await edited.locator('[data-shift-action="delete-job"]').click();

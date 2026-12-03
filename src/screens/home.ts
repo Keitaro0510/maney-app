@@ -21,6 +21,7 @@ import { openLedgerModal } from './ledger.ts';
 import { openPlanModal } from './plans.ts';
 import { openWd } from './atm.ts';
 import type { Rows } from '../money.ts';
+import { token, onThemeChange } from '../theme.ts';
 
 // お金を「-¥1,200」「¥3,400」の形にする（マイナスはそのまま出す。D11）
 const yenSigned=(v: number): string=>(v<0?'-':'')+'¥'+Math.abs(v).toLocaleString();
@@ -143,125 +144,46 @@ function renderHomeBudget(): void{
 }
 
 
-// 残高の推移のグラフ（D45。docs/DESIGN.md の「グラフ」）。SVG で描き、色と書体は CSS（css/screens/home.css の .hc-*）のトークンで付ける（夜のノートでも自動で変わる）。
-// - 方眼のマス目が目盛り。シートの方眼（#home-more の背景）と線が重なるように、グラフの位置から罫線のずれを数えて描く
-// - 残高は、お金が動いた日にだけ変わるので、青インクの階段の線（斜めにつながない）。点はお金が動いた日、白い点は今日
-// - ¥0 は赤ペンの線。残高がずっと 0 より上なら、¥0 から下の目盛りまでは波線で省く。0 を下回る所は、線も赤ペンにする
-// - いちばん低い日は赤ペンで丸をつけ、日付と金額を書き添える。グラフの中に押せる場所は作らない（同じことは下の一覧に書いてある）
-const CELL=18;
-const SVG_NS='http://www.w3.org/2000/svg';
-const DAYS_PER_CELL=[3,5,6,9,10,15,18,30]; // よこ1マスの日数（90日がマスにちょうど収まるもの）
-const NICE=[1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000,2000000,5000000];
-const MAX_ROWS=14; // たてのマスの数の上限（グラフの高さ）
-// 目盛りの字（2マスごと）。1万円の倍数は「24万」、そうでなければ「¥4,000」
-const yLabel=(v: number, two: number): string=>v===0?'¥0':two%10000===0?`${v<0?'-':''}${Math.abs(v)/10000}万`:`${v<0?'-':''}¥${Math.abs(v).toLocaleString()}`;
-const cellLabel=(s: number): string=>s>=10000?`${s/10000}万円`:`${s.toLocaleString()}円`;
-
-// 縦の目盛り。いちばん細かい刻みで、MAX_ROWS マスに収まるものを選ぶ
-function yScale(lo: number, hi: number): { step: number; top: number; bottom: number; broken: boolean }{
-  for(const step of NICE){
-    const two=step*2;
-    // いちばん低い点の下に、日付と金額を書き添える余白（2マス半）を取る
-    let top=Math.ceil(hi/two)*two,bottom=Math.floor((lo-2.5*step)/two)*two;
-    if(lo>=0&&bottom<0)bottom=0; // 残高が 0 を下回らないなら、マイナスの目盛りは描かない
-    if(bottom>0&&bottom<=two)bottom=0; // 0 のすぐ上なら、省かずに 0 から描く
-    if(top-bottom<4*step)top=bottom+4*step;
-    if((top-bottom)/step<=MAX_ROWS)return{step,top,bottom,broken:bottom>0};
-  }
-  const step=NICE[NICE.length-1];
-  return{step,top:Math.ceil(hi/step/2)*step*2,bottom:Math.min(0,Math.floor(lo/step/2)*step*2),broken:false};
+// 残高の推移のグラフ（D45 の追記。docs/DESIGN.md の「グラフ」）。Chart.js の折れ線で描く。
+// - 線は青インク、線の下をうすく塗る。0 を下回る所は、線も塗りも赤ペン。¥0 は赤ペンの点線
+// - 点は今日・お金が動いた日・いちばん低い日（赤ペンの大きい点）
+// - 線を押すと、その日の残高と、その日のお金の動きが付箋の吹き出しに出る
+// - 色と書体は css/base.css のトークンを読む（夜のノートに切り替わったら描き直す。bindHomeControls）
+let balChart: { destroy(): void } | null=null;
+function rgba(color: string, a: number): string{
+  const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  return m?`rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`:color;
 }
-
-function svgEl(tag: string, attrs: Record<string, string | number>, text?: string): SVGElement{
-  const e=document.createElementNS(SVG_NS,tag);
-  for(const[k,v]of Object.entries(attrs))e.setAttribute(k,String(v));
-  if(text!==undefined)e.textContent=text;
-  return e;
-}
-// 学校のグラフの、目盛りを省く波線（x0 から x1 まで、高さ y）
-const wave=(x0: number, x1: number, y: number): string=>`M${x0} ${y} q4.5 -3 9 0`+' t9 0'.repeat(Math.max(0,Math.ceil((x1-x0)/9)-1));
-
+const yenTick=(v: number): string=>{const a=Math.abs(v);return(v<0?'-':'')+(a>=10000?`${Math.round(a/1000)/10}万`:`¥${a.toLocaleString()}`);};
 function renderBalanceChart(): void{
-  const box=MoneyUI.elementById('balance-chart');
-  const sheet=box.closest('dialog');
-  const width=box.clientWidth;
-  if(!sheet||!width)return; // 見えていないと、大きさと方眼の位置が決まらない
-  const{dates,balances,marks,lowIndex}=buildBalanceSeries();
-  const n=balances.length;
-  // シートの方眼の罫線は、シートの中の (18k-1)px から 1px（背景の位置 -1px）。グラフの左上から見たときの罫線の位置
-  const r=box.getBoundingClientRect(),sr=sheet.getBoundingClientRect();
-  const ox=((r.left-sr.left-sheet.clientLeft+sheet.scrollLeft)%CELL+CELL)%CELL;
-  const oy=((r.top-sr.top-sheet.clientTop+sheet.scrollTop)%CELL+CELL)%CELL;
-  const gx=(k: number): number=>k*CELL-0.5-ox,gy=(k: number): number=>k*CELL-0.5-oy;
-  // よこ: 目盛りの字の分（3マス弱）をあけ、そこから 90日をマスに収める
-  const kx0=Math.ceil((48+ox+0.5)/CELL),cellsAvail=Math.floor((width-6-gx(kx0))/CELL);
-  const dpc=DAYS_PER_CELL.find(v=>Math.ceil((n-1)/v)<=cellsAvail)??DAYS_PER_CELL[DAYS_PER_CELL.length-1];
-  const xL=gx(kx0),x=(i: number): number=>xL+i/dpc*CELL,xR=x(n-1);
-  // たて
-  const lo=Math.min(...balances),hi=Math.max(...balances);
-  const{step,top,bottom,broken}=yScale(lo,hi);
-  const rows=(top-bottom)/step,ky0=Math.ceil((20+oy+0.5)/CELL);
-  const yT=gy(ky0),y=(v: number): number=>yT+(top-v)/step*CELL;
-  const yB=y(bottom),yZero=broken?yB+2*CELL:y(0),yAxis=Math.max(yB,yZero);
-  const height=Math.ceil(yAxis+30);
-
-  const svg=svgEl('svg',{class:'hc',width,height,viewBox:`0 0 ${width} ${height}`,role:'img','aria-labelledby':'home-chart-desc'});
-  const today=ds2d(dates[0]),last=ds2d(dates[n-1]),low=ds2d(dates[lowIndex]);
-  const yen=(v: number): string=>`${v<0?'マイナス':''}${Math.abs(v).toLocaleString()}円`;
-  svg.append(svgEl('title',{id:'home-chart-desc'},`口座の残高の推移。今日は${yen(balances[0])}。`+(lowIndex>0?`${low.getMonth()+1}月${low.getDate()}日に${yen(balances[lowIndex])}でいちばん低くなる。`:'今日がいちばん低い。')+`${last.getMonth()+1}月${last.getDate()}日は${yen(balances[n-1])}。`));
-  // 数字を書く線（2マスごと）を少し濃く
-  let strong='';
-  for(let k=0;k<=rows;k+=2)strong+=`M${xL} ${y(top-k*step)}H${xR}`;
-  svg.append(svgEl('path',{class:'hc-strong',d:strong}));
-  // たての軸（省いた所は切る）と ¥0 の線
-  svg.append(svgEl('path',{class:'hc-axis',d:broken?`M${xL} ${yT}V${yB+CELL-6}M${xL} ${yB+CELL+7}V${yZero}`:`M${xL} ${yT}V${yAxis}`}));
-  svg.append(svgEl('path',{class:'hc-zero',d:`M${xL} ${yZero}H${xR}`}));
-  if(broken){
-    const yw=yB+CELL;
-    svg.append(svgEl('path',{class:'hc-cut',d:wave(xL-9,xR,yw+1.75)}));
-    svg.append(svgEl('path',{class:'hc-wave',d:wave(xL-9,xR,yw-1.75)+wave(xL-9,xR,yw+5.25)}));
-  }
-  // 階段の線
-  let d=`M${xL} ${y(balances[0])}`;const dots: number[]=[];
-  for(let i=1;i<n;i++)if(balances[i]!==balances[i-1]||marks[i].length){if(balances[i]!==balances[i-1])d+=`H${x(i)}V${y(balances[i])}`;dots.push(i);}
-  d+=`H${xR}`;
-  const above='hc-clip-above',below='hc-clip-below';
-  const defs=svgEl('defs',{});
-  const ca=svgEl('clipPath',{id:above}),cb=svgEl('clipPath',{id:below});
-  ca.append(svgEl('rect',{x:0,y:0,width,height:Math.max(0,yZero)}));
-  cb.append(svgEl('rect',{x:0,y:yZero,width,height:Math.max(0,height-yZero)}));
-  defs.append(ca,cb);svg.append(defs);
-  svg.append(svgEl('path',{class:'hc-bleed',d}));
-  svg.append(svgEl('path',{class:'hc-line','clip-path':`url(#${above})`,d}));
-  if(lo<0)svg.append(svgEl('path',{class:'hc-line neg','clip-path':`url(#${below})`,d}));
-  for(const i of dots)svg.append(svgEl('circle',{class:balances[i]<0?'hc-dot neg':'hc-dot',cx:x(i),cy:y(balances[i]),r:3}));
-  svg.append(svgEl('circle',{class:'hc-today',cx:xL,cy:y(balances[0]),r:3.6}));
-  // いちばん低い日に赤ペンの丸と、日付と金額
-  const lx=x(lowIndex),ly=y(balances[lowIndex]);
-  svg.append(svgEl('ellipse',{class:'hc-low-ring',cx:lx,cy:ly,rx:10.5,ry:8.5,transform:`rotate(-10 ${lx} ${ly})`}));
-  const right=lx<(xL+xR)/2,anchor=right?'start':'end',tx=right?lx+15:lx-15;
-  const ty=ly+45<=(broken?yB:yAxis)?ly+24:ly-27; // 丸の下に書く。下に書く場所がなければ、丸の上に書く
-  const lowText=lowIndex>0?`${low.getMonth()+1}/${low.getDate()} いちばん低い`:'今日がいちばん低い';
-  svg.append(svgEl('text',{class:'hc-low',x:tx,y:ty,'text-anchor':anchor},lowText));
-  svg.append(svgEl('text',{class:'hc-low',x:tx,y:ty+17,'text-anchor':anchor},`${balances[lowIndex]<0?'-':''}¥${Math.abs(balances[lowIndex]).toLocaleString()}`));
-  // 目盛りの字
-  svg.append(svgEl('text',{class:'hc-note',x:width-2,y:Math.max(11,yT-8),'text-anchor':'end'},`よこ1マス ${dpc}日　たて1マス ${cellLabel(step)}`));
-  for(let k=0;k<=rows;k+=2){const v=top-k*step;if(v===0)continue;svg.append(svgEl('text',{class:'hc-ylab',x:xL-6,y:y(v)+4,'text-anchor':'end'},yLabel(v,step*2)));}
-  svg.append(svgEl('text',{class:'hc-ylab zero',x:xL-6,y:yZero+4,'text-anchor':'end'},'¥0'));
-  // よこの字: 今日・月の初め・最後の日。字が重なる所は書かない
-  const ticks: { i: number; text: string; anchor: string }[]=[{i:0,text:'今日',anchor:'start'}];
-  for(let i=1;i<n-1;i++){const dt=ds2d(dates[i]);if(dt.getDate()===1)ticks.push({i,text:`${dt.getMonth()+1}/1`,anchor:'middle'});}
-  ticks.push({i:n-1,text:`${last.getMonth()+1}/${last.getDate()}`,anchor:'end'});
-  let tickPath='',prevX=-Infinity;
-  for(const t of ticks){
-    const tx2=x(t.i);
-    if(t.anchor==='middle'&&(tx2-prevX<34||xR-tx2<34))continue;
-    prevX=tx2;tickPath+=`M${tx2} ${yAxis}v6`;
-    svg.append(svgEl('text',{class:'hc-xlab',x:tx2,y:yAxis+22,'text-anchor':t.anchor},t.text));
-  }
-  svg.append(svgEl('path',{class:'hc-axis',d:tickPath}));
-  box.replaceChildren(svg);
-  MoneyUI.elementById('balance-warn').innerHTML=lo<0?'<p class="redpen home-warn">この期間に、残高がマイナスになる日があります</p>':'';
+  const{labels,balances,marks,lowIndex}=buildBalanceSeries();
+  const canvas=MoneyUI.elementById('balance-chart') as HTMLCanvasElement;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const c={paper:token('--paper')||'#FFFFFF',grid:token('--grid-strong')||'#B4CCE0',ink:token('--ink')||'#2045A8',red:token('--red')||'#E0283B',sumi:token('--sumi')||'#2A2E36',soft:token('--sumi-soft')||'#6A707C',fusen:token('--fusen')||'#FFE45C',onFusen:token('--on-fusen')||'#2A2E36',hand:token('--hand')||'sans-serif'};
+  const font=(size: number)=>({family:c.hand,weight:600,size});
+  const showLow=lowIndex>0;
+  if(balChart)balChart.destroy();
+  balChart=new Chart(ctx,{type:'line',data:{labels,datasets:[
+    {label:'口座の残高',data:balances,borderWidth:2.5,tension:0.1,
+      pointRadius:balances.map((_b,i)=>i===lowIndex&&showLow?6:i===0?4.5:marks[i].length?3:0),
+      pointHoverRadius:6,
+      pointBackgroundColor:balances.map((b,i)=>i===0?c.paper:(i===lowIndex&&showLow)||b<0?c.red:c.ink),
+      pointBorderColor:balances.map((b,i)=>(i===lowIndex&&showLow)||b<0?c.red:c.ink),
+      pointBorderWidth:balances.map((_b,i)=>i===0?2:1),
+      fill:{target:'origin',above:rgba(c.ink,0.10),below:rgba(c.red,0.14)},
+      segment:{borderColor:(s: { p0DataIndex: number })=>{const i=s.p0DataIndex;return balances[i]<0||balances[i+1]<0?c.red:c.ink;}}},
+    {data:balances.map(()=>0),borderColor:rgba(c.red,0.55),borderDash:[4,4],borderWidth:1.2,pointRadius:0,pointHoverRadius:0,fill:false},
+  ]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},
+      tooltip:{backgroundColor:c.fusen,titleColor:c.onFusen,bodyColor:c.onFusen,titleFont:font(13),bodyFont:font(13),cornerRadius:0,padding:9,displayColors:false,borderColor:'rgba(0,0,0,.12)',borderWidth:1,
+        filter:(t: { datasetIndex: number })=>t.datasetIndex===0,
+        callbacks:{title:(t: { dataIndex: number }[])=>labels[t[0].dataIndex],
+          label:(t: { raw: number })=>`残高 ${yenSigned(t.raw)}`,
+          afterBody:(t: { dataIndex: number }[])=>{const i=t[0].dataIndex;return i===lowIndex&&showLow?['▼ ここがいちばん低い',...marks[i]]:marks[i];}}}},
+    scales:{x:{grid:{display:false},border:{color:c.sumi,width:1.5},ticks:{color:c.sumi,font:font(11),maxRotation:0,autoSkip:true,maxTicksLimit:7}},
+      y:{grid:{color:c.grid,drawTicks:false},border:{display:false},ticks:{color:c.soft,font:font(11.5),padding:6,maxTicksLimit:6,callback:yenTick}}}}});
+  MoneyUI.elementById('balance-warn').innerHTML=balances.some(b=>b<0)?'<p class="redpen home-warn">この期間に、残高がマイナスになる日があります</p>':'';
 }
 
 /** ホームの固定ボタンを登録する。 */
@@ -276,8 +198,8 @@ export function bindHomeControls(): void {
   const more = MoneyUI.elementById('home-more-btn');
   more.addEventListener('click', () => openHomeMore(more));
   MoneyUI.elementById('home-more-close').addEventListener('click', closeHomeMore);
-  // グラフは、シートの方眼に線を合わせて描く。幅が変わったときと、書体が届いて上の字の高さが変わったときに描き直す
+  // グラフは、手書きの書体が届いたときと、夜のノートに切り替わったとき（色が変わる）に描き直す。幅が変わったときは Chart.js が合わせる
   const redrawChart = (): void => { if (MoneyUI.dialogById('home-more').open) renderBalanceChart(); };
-  addEventListener('resize', redrawChart);
+  onThemeChange(redrawChart);
   more.addEventListener('click', () => { void document.fonts.ready.then(redrawChart); });
 }

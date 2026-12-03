@@ -2,7 +2,7 @@
    この画面の作り直しは、このファイルだけを触る。共通の部品とトークンは css/base.css・css/parts.css（docs/DESIGN.md）。
    この画面の決まり:
    - 金額は手書き。支出は墨で「−」、収入は青インクで「+」。収支がマイナスのときだけ赤ペン（見本の「お金の動き」と同じ）
-   - 押すと開く行（日付の行・毎月のお金の1行）は、行の右に小さいシール（.ldg-day-arrow・.row-go）を貼る。押すと沈む
+   - 押すと開く行（日付の行・毎月のお金の1行）は、行全体が押せる。右には青インクの矢印だけを書く（.ldg-day-arrow・.row-go）。シールにはしない（行ごとにシールが並ぶと重い。D45 の追記）
    - まとまりの名前（グラフの名前・毎月のお金の区切り）はマステ（.tape-label）
    - グラフの色は src/screens/ledger-ink.ts がトークンから読む */
 
@@ -20,6 +20,15 @@
 .tb2.active{background:var(--ink);color:var(--on-ink);border-color:var(--ink-edge)}
 .tab2.small{justify-content:flex-start}
 .tab2.small .tb2{flex:none;min-width:64px;padding:0 16px}
+/* いちばん上の切り替え（記録一覧・分析・毎月のお金）は、ボタンではなくノートの見出しのタブ（D45 の追記）。
+   下に墨の線を引き、選んでいるタブは青インクの字と太い下線。「＋ 支出・収入を記録」などのシールのボタンと見分ける */
+#ldg-main-tabs{gap:0;border-bottom:1.5px solid var(--sumi)}
+#ldg-main-tabs .tb2{
+  color:var(--sumi-soft);background:none;border:0;border-radius:0;box-shadow:none;transform:none;
+  border-bottom:4px solid transparent;margin-bottom:-1.5px;font-size:15px;
+}
+#ldg-main-tabs .tb2.active{color:var(--ink);background:none;border-bottom-color:var(--ink)}
+#ldg-main-tabs .tb2:active{background:var(--ink-tint)}
 
 /* ===== 月送り・年送り（← 2026年11月 →）===== */
 .ldg-nav .month-nav-label{flex:1;text-align:center}
@@ -44,19 +53,16 @@
 .ldg-day-date small{font-size:12.5px;color:var(--sumi-soft);margin-left:1px}
 .ldg-day-summary{font-size:12px;font-weight:700;color:var(--sumi-soft);white-space:nowrap}
 .ldg-day-total{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 10px}
-/* 開くしるし（小さいシール）。開いているときは押しこまれて、青インクが付く */
+/* 開くしるし（青インクの矢印だけ。行全体が押せる）。開いているときは上向き。押している間は、行をうすく青インクで塗る */
 .ldg-day-arrow,.row-go{
-  position:relative;flex:none;width:32px;height:32px;
+  position:relative;flex:none;width:24px;height:24px;
   display:inline-flex;align-items:center;justify-content:center;
-  color:var(--ink);background:var(--paper);
-  border:2px solid var(--ink);border-radius:6px;
-  box-shadow:0 var(--lift-sm) 0 var(--ink);
-  transition:transform .05s ease-out,box-shadow .05s ease-out;
+  color:var(--ink);
+  transition:transform .12s ease-out;
 }
-.ldg-day-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.ldg-day-header:active .ldg-day-arrow,.ldg-day-arrow.open{transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--ink)}
-.ldg-day-arrow.open{background:var(--ink);color:var(--on-ink);border-color:var(--ink-edge)}
+.ldg-day-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .ldg-day-arrow.open svg{transform:rotate(180deg)}
+.ldg-day-header:active,.monthly-row:active{background:var(--ink-tint)}
 /* 開いたときの1件ずつ。左の線で、どの日の中かを示す */
 .ldg-day-detail{display:none;margin:0 0 12px 6px;padding-left:12px;border-left:2px solid var(--grid-strong)}
 .ldg-day-detail.open{display:block}
@@ -150,7 +156,6 @@
   content:"";width:8px;height:8px;margin-left:-3px;
   border-top:2.6px solid currentColor;border-right:2.6px solid currentColor;transform:rotate(45deg);
 }
-.monthly-row:active .row-go{transform:translateY(var(--lift-sm));box-shadow:0 0 0 var(--ink)}
 /* やめたもの: 押すと開く墨のシール */
 .monthly-ended summary{
   display:inline-flex;align-items:center;min-height:var(--tap);padding:0 14px;margin-bottom:var(--lift-sm);

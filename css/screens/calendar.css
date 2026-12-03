@@ -34,8 +34,8 @@
 .cday:nth-child(-n+7){border-top:0}
 .cday.otherm{background:var(--paper-2)}
 .cday.otherm>*{opacity:.35}
-/* 押した日: うすく青インクを塗り、内側に青インクのふち（押しこまれた形） */
-.cday.selected{background:var(--ink-tint);box-shadow:inset 0 0 0 2px var(--ink)}
+/* 押した日: うすく青インクを塗り、内側に青インクの点線（今日の太い実線の枠と見分ける。D45 の追記） */
+.cday.selected{background:var(--ink-tint);outline:2px dashed var(--ink);outline-offset:-4px}
 .cday:active{background:var(--ink-tint)}
 .cday:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
 .cday-top{display:flex;align-items:center;justify-content:space-between;gap:2px;min-height:22px;margin-bottom:1px;padding:0 1px}
@@ -45,14 +45,9 @@
 }
 .dnum.sun{color:var(--red)}
 .dnum.sat{color:var(--ink)}
-/* 今日: 日付を青インクの手書きの丸で囲む */
-.cday.today .dnum{color:var(--ink)}
-.cday.today .dnum::before{
-  content:"";position:absolute;inset:-2px -4px -1px -3px;pointer-events:none;
-  border:2px solid var(--ink);
-  border-radius:52% 48% 55% 45% / 58% 50% 50% 42%;
-  transform:rotate(-6deg);
-}
+/* 今日: マスを青インクの太い線で囲み、日付を青インクで少し大きく書く（D45 の追記。前の手書きの丸は、細くて横のタスクの件数の丸と紛れた） */
+.cday.today{box-shadow:inset 0 0 0 3px var(--ink)}
+.cday.today .dnum{color:var(--ink);font-size:var(--fs-lg)}
 /* タスクの件数（日付の横。予定の線とは形を分ける。#138） */
 .task-mark{
   display:inline-flex;align-items:center;justify-content:center;flex:none;
