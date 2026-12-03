@@ -406,8 +406,9 @@
   <section class="home-more-sec" aria-labelledby="home-chart-title">
     <h3 class="tape-label bleed" id="home-chart-title">残高の推移（今後90日）</h3>
     <p class="home-more-note">給料・カード・毎月のお金・予定（カード払い以外）を入れた見込み</p>
-    <!-- 方眼のマス目を目盛りにした、青インクの階段の線（D45。src/screens/home.ts の renderBalanceChart が SVG で描く） -->
-    <div class="home-chart" id="balance-chart"></div>
+    <p class="home-more-note">線を押すと、その日の残高とお金の動きが出ます</p>
+    <!-- 青インクの折れ線（D45 の追記。src/screens/home.ts の renderBalanceChart が Chart.js で描く） -->
+    <div class="chart-wrap home-chart"><canvas id="balance-chart" role="img" aria-label="今後90日の口座の残高の推移"></canvas></div>
     <div id="balance-warn"></div>
   </section>
   <section class="home-more-sec" aria-labelledby="home-forecast-title">

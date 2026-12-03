@@ -50,11 +50,11 @@ export function renderShiftList(): void{
   ui.elementById('s-hours').textContent=ms.reduce((a,s)=>a+calcH(s.start ?? '',s.end ?? '',s.rest),0).toFixed(1)+'h';
   ui.elementById('s-income').textContent='¥'+totalInc.toLocaleString();
   if(!ms.length){ui.elementById('shift-list').innerHTML='<div class="empty">この月のシフトはまだありません。「シフトを追加」から書きこめます</div>';return;}
-  // 1行: 日付（手書き）・バイト先（色の点と手書きの名前）と時間・金額（青インク）・削除のシール
+  // 1行: 日付（手書き）・バイト先（色の点と手書きの名前）と時間・金額（青インク）・消すボタン（目立たないゴミ箱。消したあと「元に戻す」が出る。D45 の追記）
   ui.elementById('shift-list').innerHTML=ms.map(s=>{
     const c=jobColorByName(s.job),d=ds2d(s.date),ri=state.st.shifts.indexOf(s),r=calcShiftInc(s);
     const notes=[r.restMin>0?`休憩${r.restMin}分`:'',r.nightH>0?`深夜${r.nightH.toFixed(1)}h`:'',r.transport>0?`交通費¥${r.transport.toLocaleString()}`:''].filter(Boolean).map(t=>`<span>${t}</span>`).join('');
-    return `<div class="ri shift-row"><span class="shift-row-date">${d.getMonth()+1}/${d.getDate()}<small>(${DAYS[d.getDay()]})</small></span><div class="shift-row-body"><div class="shift-row-main"><span class="dot" style="background:${c.dot}" aria-hidden="true"></span><span class="shift-row-job">${ui.escapeHtml(s.job)}</span><span class="shift-row-time">${s.start}〜${s.end}</span></div>${notes?`<div class="shift-row-note">${notes}</div>`:''}</div><span class="shift-row-amt">¥${r.total.toLocaleString()}</span><button class="btn sm del" data-shift-action="delete-shift" data-index="${ri}" aria-label="${d.getMonth()+1}月${d.getDate()}日の${ui.escapeHtml(s.job)}のシフトを削除">削除</button></div>`;
+    return `<div class="ri shift-row"><span class="shift-row-date">${d.getMonth()+1}/${d.getDate()}<small>(${DAYS[d.getDay()]})</small></span><div class="shift-row-body"><div class="shift-row-main"><span class="dot" style="background:${c.dot}" aria-hidden="true"></span><span class="shift-row-job">${ui.escapeHtml(s.job)}</span><span class="shift-row-time">${s.start}〜${s.end}</span></div>${notes?`<div class="shift-row-note">${notes}</div>`:''}</div><span class="shift-row-amt">¥${r.total.toLocaleString()}</span><button type="button" class="row-del" data-shift-action="delete-shift" data-index="${ri}" aria-label="${d.getMonth()+1}月${d.getDate()}日の${ui.escapeHtml(s.job)}のシフトを削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></button></div>`;
   }).join('');
 }
 export function renderShiftSection(): void{renderIncome();renderSalaryTable();renderMonthBars();const y=gY(),m=gM(),ms=monthShifts(y,m),totalInc=ms.reduce((a,s)=>a+calcShiftInc(s).total,0),transport=ms.reduce((a,s)=>a+calcShiftInc(s).transport,0);ui.elementById('year-this-month').textContent='¥'+(totalInc-transport).toLocaleString();ui.elementById('year-transport').textContent='¥'+transport.toLocaleString();renderShiftList();renderJobList();}
@@ -186,7 +186,14 @@ export function renderJobEditColorSwatches(): void{ui.elementById('je-color-swat
 export function selJobEditColor(key: string): void{jobEditColorSel=key;renderJobEditColorSwatches();}
 export function saveJobEdit(): void{const name=ui.inputById('je-name').value.trim(),wage=parseInt(ui.inputById('je-wage').value)||0;if(!name||!wage||jobEditIdx<0)return;const oldName=state.st.jobs[jobEditIdx].name;const nightStart=ui.inputById('je-night-start').value||'22:00',nightRate=parseInt(ui.inputById('je-night-rate').value)||25,transport=parseInt(ui.inputById('je-transport').value)||0,closeDayVal=parseInt(ui.inputById('je-close-day').value)||parseInt(String(state.st.shiftCloseDay))||31,payDayVal=parseInt(ui.inputById('je-pay-day').value)||parseInt(String(state.st.shiftPayDay))||10;state.st.jobs[jobEditIdx]={_id:state.st.jobs[jobEditIdx]._id,name,wage,nightStart,nightRate,transport,closeDay:closeDayVal,payDay:payDayVal,color:jobEditColorSel};if(oldName!==name){state.st.shifts.forEach(s=>{if(s.job===oldName)s.job=name;});state.st.actualInputs.forEach(a=>{if(a.type==='shift'&&a.job===oldName){a.job=name;a.salaryKey=a.salaryKey.replace(`${oldName}|`,`${name}|`);}});}save();closeJobEdit();renderJobList();renderShiftSection();renderCal();renderHome();}
 export function delJob(i: number): void{state.st.jobs[i]._deleted=true;/* 削除済みにする */save();renderJobList();}
-export function delShift(i: number): void{state.st.shifts.splice(i,1);save();renderShiftList();renderShiftSection();renderCal();renderHome();}
+// シフトを消す。消したあと数秒「元に戻す」を出す（押し間違えたときのため。D45 の追記）
+const refreshShiftViews=(): void=>{renderShiftList();renderShiftSection();renderCal();renderHome();};
+export function delShift(i: number): void{
+  const[removed]=state.st.shifts.splice(i,1);save();refreshShiftViews();
+  if(!removed)return;
+  const d=ds2d(removed.date);
+  ui.toast(`${d.getMonth()+1}/${d.getDate()} の${removed.job}のシフトを消しました`,{actionLabel:'元に戻す',onAction:()=>{if(state.st.shifts.includes(removed))return;state.st.shifts.push(removed);save();refreshShiftViews();}});
+}
 
 
 /** シフトとバイト先の固定・描画後の操作を起動時に一度だけ登録する。 */
