@@ -221,6 +221,23 @@ try {
   const { error: readErr } = await ro.from('plans').select('id').limit(1);
   assert.equal(readErr, null);
   console.log('読むだけのつなぎ先: 書き込みのツールがなく、直接も apply_op も止まり、読めることを確かめました');
+  // 家計簿・お金・ジムを読むツール（Muse だけ。D46）。Claude には出ない
+  const claudeTools = (await rpc('tools/list', {})).json.result.tools.map(x => x.name);
+  for (const r of ['get_money_summary', 'list_money_schedule', 'list_card_bills', 'list_salaries', 'list_ledger', 'list_fixed_costs', 'list_gym_workouts']) {
+    assert.ok(roTools.includes(r), `${r} が読むだけのつなぎ先に出ていない`);
+    assert.ok(!claudeTools.includes(r), `${r} が Claude に出ている`);
+  }
+  assert.ok(claudeTools.includes('get_day_schedule') && roTools.includes('get_day_schedule'));
+  const roCall = async (name, args = {}) => {
+    const { json } = await rpc('tools/call', { name, arguments: args }, roToken);
+    assert.ok(json && !json.error && !json.result.isError, `${name}: ${JSON.stringify(json).slice(0, 300)}`);
+    return json.result.content.map(c => c.text).join('\n');
+  };
+  for (const [name, args] of [['get_money_summary'], ['list_money_schedule', {}], ['list_card_bills', {}], ['list_salaries', {}], ['list_ledger', {}], ['list_fixed_costs'], ['list_gym_workouts', {}], ['get_day_schedule', {}]]) {
+    const out = await roCall(name, args ?? {});
+    console.log(`■ ${name}（読むだけのつなぎ先）\n  ${out.split('\n').slice(0, 6).join('\n  ')}\n`);
+  }
+  console.log('読むだけのつなぎ先: 家計簿・お金・ジム・1日の予定のツールが動くことを確かめました');
   console.log('すべて確かめました');
 } finally {
   // 片付け（途中で止まったときも）

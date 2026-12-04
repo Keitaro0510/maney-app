@@ -1616,3 +1616,9 @@ D33 の4つの表情は、ここまでで出そろった。
 - Muse が、戻り先をコードのページにしてクライアント「Muse」を登録し、同意画面（読むだけ）→ コードのページ → Muse にコードを渡す、でつながった。Muse に出たツールは読む6つ（`list_cards`・`list_plans`・`list_tasks`・`list_shifts`・`list_jobs`・`whoami`）だけ。`whoami` と7日分の予定が、アプリと同じに読めた。書き込みは試していない
 - 1回目のコードの交換は、Muse の側では `invalid_grant` で失敗したが、本番の DB では、1回目もセッションができていた（サーバーでは交換できていて、Muse が返事を受け取り損ねて同じコードでやり直したとみられる）。コードは1回しか使えないので、Muse がつまずいたら、許可からやり直す。使われていないセッションが残るので、つなぎ直したあとは `auth.sessions`（`oauth_client_id`）を確かめる
 
+読むツールを足した（2026-12-04。ユーザーが「進めて」）:
+- Muse にだけ出す: `get_money_summary`・`list_money_schedule`・`list_card_bills`・`list_salaries`・`list_ledger`・`list_fixed_costs`・`list_gym_workouts`。だれにでも出す: `get_day_schedule`（予定とシフトだけを使う）。一覧は `docs/MCP.md`
+- **Claude には、家計簿・お金・ジムのツールを出さない**（D37 の「家計簿は読めない」を変えていないため）。Claude にも見せるかは、ユーザーが決める
+- 数え方は、アプリの `src/money.ts` をそのまま読み込む（`supabase/functions/mcp/money-view.ts`）。使えるお金・引き落とし額・給料の見込みが、アプリの画面と同じになる（`tests/mcp-money-view.test.mjs` で、`src/money.ts` と同じ答えになることを確かめる）
+- 引き落とし額は、ユーザーが入れた実額（`confirmed_by_user`）と、記録から数えた見込みを分けて返す。マネーフォワードの請求額と比べて、ずれに気づけるように
+
