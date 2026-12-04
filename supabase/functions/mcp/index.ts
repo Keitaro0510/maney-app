@@ -1,6 +1,6 @@
 // Claude から予定・タスクを入れる・変える MCP サーバー（Issue #190・D37）。Muse など、Claude 以外のつなぎ先には読むツールだけを出す（Issue #238・D46）。
 // 認証は、Supabase Auth を OAuth 2.1 の認可サーバーにする。この関数は、トークンを確かめて、その人として動く（RLS が効く）。
-// 触れるのは、予定（plans）・タスク（tasks）・シフト（shifts）と、カード・バイト先の名前だけ。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録・残高・設定は、読めない・書けない。
+// Claude が触れるのは、予定（plans）・タスク（tasks）・シフト（shifts）と、カード・バイト先の名前だけ。Muse（読むだけ）には、家計簿・お金・ジムを読むツールも出す（D46。money-view.ts）。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録・残高・設定は、読めない・書けない。
 // 書き込みは、アプリと同じ apply_op（履歴・競合の検知・二重保存の防止つき）を通す。削除も履歴に残り、戻せる（docs/db/RESTORE.md）。
 // DB や MCP に触れない部分は logic.ts（Node のテストあり）。
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
@@ -16,6 +16,10 @@ import {
   planGroupOf, openPrepCount, prepChangesForPlanDelete,
   type CardRef, type JobFull, type JobRef, type Row,
 } from './logic.ts'
+import {
+  moneySummary, moneySchedule, cardBills, salaries, formatLedger, formatFixedCost, gymView, daySchedule,
+  type Rows,
+} from './money-view.ts'
 
 // deno-lint-ignore no-explicit-any
 type Db = any
@@ -100,8 +104,36 @@ const tags = z.array(z.string().min(1).max(60)).max(20)
 
 const PLAN_ASK = '時間（開始・終了）、予算（金額）、払い方（現金かカードか。カードならどのカードか）を、ユーザーが言っていないときは、呼ぶ前に必ず聞くこと。聞いて「なし」「決まっていない」と言われたら、省いて呼ぶ。'
 
-/** canWrite: 書き込みのツールを出すか。Claude（とアプリ）だけ。Muse など、それ以外のつなぎ先は読むだけ（D46。DB のトリガーでも止める） */
-function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
+/** 表を全部読む（PostgREST は1回に1000行までなので、分けて読む）。build で絞り込みを足す */
+async function selectAll(db: Db, table: string, columns: string, build: (q: Db) => Db = q => q): Promise<Row[]> {
+  const out: Row[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build(db.from(table).select(columns)).order('id').range(from, from + 999)
+    if (error) throw new Error(`${table} を読めませんでした: ${error.message}`)
+    out.push(...(data as Row[]))
+    if ((data as Row[]).length < 1000) return out
+  }
+}
+
+/** お金の計算（src/money.ts）に渡す行。アプリの currentRows() と同じ形。家計簿は、残高の基準日と、カードの集計に要る2か月前より後だけ、シフトは半年前より後だけ読む */
+async function moneyRows(db: Db, today: string): Promise<Rows & Record<string, Row[]>> {
+  const settings = await selectAll(db, 'settings', '*')
+  const base = String(settings[0]?.base_date ?? today)
+  const ledgerFrom = [base, addDays(today, -95)].sort()[0]
+  const [cards, jobs, ledger_entries, shifts, plans, fixed_costs, withdrawals, salary_actuals, card_bill_actuals, categories] = await Promise.all([
+    selectAll(db, 'cards', '*'), selectAll(db, 'jobs', '*'),
+    selectAll(db, 'ledger_entries', '*', q => q.gte('date', ledgerFrom)),
+    selectAll(db, 'shifts', '*', q => q.gte('date', addDays(today, -190))),
+    selectAll(db, 'plans', '*'), selectAll(db, 'fixed_costs', '*'),
+    selectAll(db, 'withdrawals', '*', q => q.gte('date', ledgerFrom)),
+    selectAll(db, 'salary_actuals', '*'), selectAll(db, 'card_bill_actuals', '*'), selectAll(db, 'categories', 'id, name, kind'),
+  ])
+  return { settings, cards, jobs, ledger_entries, shifts, plans, fixed_costs, withdrawals, salary_actuals, card_bill_actuals, categories } as unknown as Rows & Record<string, Row[]>
+}
+
+/** canWrite: 書き込みのツールを出すか。Claude（とアプリ）だけ。Muse など、それ以外のつなぎ先は読むだけ（D46。DB のトリガーでも止める）。
+ *  canReadMoney: 家計簿・お金・ジムを読むツールを出すか。Muse だけ（D46）。Claude には出さない（D37 の「家計簿は読めない」のまま） */
+function registerTools(server: McpServer, db: Db, canWrite: boolean, canReadMoney: boolean): void {
   // deno-lint-ignore no-explicit-any
   const writeTool: typeof server.registerTool = canWrite ? server.registerTool.bind(server) : ((() => undefined) as any)
   // ---------- 読む ----------
@@ -419,6 +451,31 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     return text(`タスクを削除しました: ${describeTask(formatTask(current))}`)
   })
 
+  // ---------- 1日の予定と空いている時間（予定とシフトだけを使う。だれにでも出す） ----------
+  server.registerTool('get_day_schedule', {
+    description: '日ごとの、埋まっている時間（時刻のある予定・バイトのシフト）と、空いている時間。「この日は何時が空いている？」に答えるときに使う。終わりの時刻がない予定は1時間とみなす（end_known: false）。終日の予定は all_day に出し、空きの計算には入れない。期間は14日まで。',
+    inputSchema: z.object({
+      from: date.optional().describe('この日から（省くと今日）'),
+      to: date.optional().describe('この日まで（省くと from と同じ日。from から13日後まで）'),
+      day_start: time.optional().describe('空きを数える始まり（省くと 07:00）'),
+      day_end: time.optional().describe('空きを数える終わり（省くと 23:00）'),
+    }),
+    annotations: { readOnlyHint: true },
+  }, async ({ from, to, day_start, day_end }) => {
+    const start = from ?? todayJst()
+    const end = to ?? start
+    if (end < start) return problem('to は from と同じ日か、それより後にしてください')
+    if (end > addDays(start, 13)) return problem('期間は14日までにしてください')
+    const [plans, shifts, jobs] = await Promise.all([
+      selectAll(db, 'plans', 'id, title, start_date, end_date, start_time, end_time, done', q => q.lte('start_date', end).gte('end_date', start)),
+      selectAll(db, 'shifts', 'id, date, job_id, start_time, end_time', q => q.gte('date', start).lte('date', end)),
+      selectAll(db, 'jobs', 'id, name'),
+    ])
+    return text(`${start}〜${end} の予定と空いている時間です。`, daySchedule(plans, shifts, jobs, start, end, { dayStart: day_start, dayEnd: day_end }))
+  })
+
+  if (canReadMoney) registerMoneyTools(server, db)
+
   // ---------- 動作確認 ----------
   server.registerTool('whoami', {
     description: '動作確認用。ログインしている人のメールアドレスを返す。データには触れない',
@@ -431,6 +488,118 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 }
 
+/** 家計簿・お金・ジムを読むツール（Muse だけ。D46）。数え方はアプリと同じ（src/money.ts。money-view.ts） */
+function registerMoneyTools(server: McpServer, db: Db): void {
+  const RO = { readOnlyHint: true }
+  server.registerTool('get_money_summary', {
+    description: 'お金の今の様子: 口座の残高（推定）・使えるお金（この先90日で口座が0を割らない上限）・次の給料日・今月の支出と収入・今月の予算と残り・カードごとの次の引き落とし（日と額）。金額は円。',
+    inputSchema: z.object({}),
+    annotations: RO,
+  }, async () => {
+    const today = todayJst()
+    return text('お金の今の様子です。', moneySummary(await moneyRows(db, today), today))
+  })
+
+  server.registerTool('list_money_schedule', {
+    description: 'これから（または過去）の、口座に入る・出るお金の一覧（給料・カードの引き落とし・毎月のお金・家計簿の口座の入出金・ATM・予定の予算）と、その日の終わりの残高の見込み。カードとバイトの締め日も出す。カレンダーの代わりに「いつ何のお金が動くか」を見るときに使う。期間は120日まで。',
+    inputSchema: z.object({
+      from: date.optional().describe('この日から（省くと明日）'),
+      to: date.optional().describe('この日まで（省くと from の30日後）'),
+    }),
+    annotations: RO,
+  }, async ({ from, to }) => {
+    const today = todayJst()
+    const start = from ?? addDays(today, 1)
+    const end = to ?? addDays(start, 30)
+    if (end < start) return problem('to は from と同じ日か、それより後にしてください')
+    if (end > addDays(start, 120)) return problem('期間は120日までにしてください')
+    return text(`${start}〜${end} のお金の動きです。`, moneySchedule(await moneyRows(db, today), today, start, end))
+  })
+
+  server.registerTool('list_card_bills', {
+    description: 'カードごとの締め日・引き落とし日と、次の引き落とし（確定した利用期間の分）・その次（集計中）の額、過去の実額。confirmed_by_user が true の額は、ユーザーが実額を入れたもの。false は、家計簿・毎月のお金・予定のカード払いから数えた見込み（マネーフォワードなどの実際の請求額と違えば、ユーザーに知らせてよい）。',
+    inputSchema: z.object({ history_months: z.number().int().min(0).max(24).default(6).describe('過去の実額を何か月分') }),
+    annotations: RO,
+  }, async ({ history_months }) => {
+    const today = todayJst()
+    return text('カードの引き落としです。', cardBills(await moneyRows(db, today), today, history_months))
+  })
+
+  server.registerTool('list_salaries', {
+    description: 'バイト先ごとの給料日と、月ごとの給料の額。actual が true の月はユーザーが入れた実額、false は前の月のシフトからの見込み（交通費込み）。',
+    inputSchema: z.object({
+      months_back: z.number().int().min(0).max(12).default(3),
+      months_ahead: z.number().int().min(0).max(6).default(2),
+    }),
+    annotations: RO,
+  }, async ({ months_back, months_ahead }) => {
+    const today = todayJst()
+    return text('給料です。', salaries(await moneyRows(db, today), today, months_back, months_ahead))
+  })
+
+  server.registerTool('list_ledger', {
+    description: '家計簿の記録（支出・収入）。日付・金額・名前・カテゴリ・払い方（現金・口座・カード）・カード・メモ。入れ忘れの確かめ（マネーフォワードの明細と比べるなど）に使う。期間は省くと今月。366日まで。',
+    inputSchema: z.object({
+      from: date.optional().describe('この日から（省くと今月の1日）'),
+      to: date.optional().describe('この日まで（省くと今日）'),
+      kind: z.enum(['expense', 'income']).optional().describe('expense＝支出だけ、income＝収入だけ'),
+      query: z.string().max(100).optional().describe('名前・メモに含まれる言葉'),
+      limit: z.number().int().min(1).max(500).default(200),
+    }),
+    annotations: RO,
+  }, async ({ from, to, kind, query, limit }) => {
+    const today = todayJst()
+    const start = from ?? `${today.slice(0, 7)}-01`
+    const end = to ?? today
+    if (end < start) return problem('to は from と同じ日か、それより後にしてください')
+    if (end > addDays(start, 366)) return problem('期間は366日までにしてください')
+    const [rows, categories, cards] = await Promise.all([
+      selectAll(db, 'ledger_entries', 'id, date, kind, amount, name, memo, category_id, payment_method, card_id', q => {
+        let x = q.gte('date', start).lte('date', end)
+        if (kind) x = x.eq('kind', kind)
+        return x
+      }),
+      selectAll(db, 'categories', 'id, name'), selectAll(db, 'cards', 'id, name'),
+    ])
+    const w = query ? norm(query) : ''
+    const list = rows.filter(l => !w || norm(`${l.name} ${l.memo}`).includes(w))
+      .sort((a, b) => String(a.date).localeCompare(String(b.date))).map(l => formatLedger(l, categories, cards))
+    const total = (k: string) => list.filter(l => l.kind === k).reduce((a, l) => a + Number(l.amount), 0)
+    return text(`${start}〜${end} の家計簿は ${list.length} 件です（支出 ¥${total('支出').toLocaleString()}・収入 ¥${total('収入').toLocaleString()}）。`, list.slice(0, limit))
+  })
+
+  server.registerTool('list_fixed_costs', {
+    description: '毎月のお金（家賃・サブスク・仕送りなど、毎月決まった日に動くお金）の一覧。いつから・いつまで（月）も出す。',
+    inputSchema: z.object({}),
+    annotations: RO,
+  }, async () => {
+    const [rows, cards] = await Promise.all([selectAll(db, 'fixed_costs', '*'), selectAll(db, 'cards', 'id, name')])
+    const list = rows.sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0)).map(fc => formatFixedCost(fc, cards))
+    return text(`毎月のお金は ${list.length} 件です。`, list)
+  })
+
+  server.registerTool('list_gym_workouts', {
+    description: 'ジムの記録: 行った日・始めた時刻・時間（分）・種目ごとのセット（kg・回数・RPE）。期間の中で何日行ったか（days_went）と、週ごとの回数も出す。期間は省くと過去30日。366日まで。',
+    inputSchema: z.object({
+      from: date.optional().describe('この日から（省くと30日前）'),
+      to: date.optional().describe('この日まで（省くと今日）'),
+    }),
+    annotations: RO,
+  }, async ({ from, to }) => {
+    const today = todayJst()
+    const end = to ?? today
+    const start = from ?? addDays(end, -30)
+    if (end < start) return problem('to は from と同じ日か、それより後にしてください')
+    if (end > addDays(start, 366)) return problem('期間は366日までにしてください')
+    const workouts = await selectAll(db, 'gym_workouts', 'id, performed_at, date, note, duration_sec', q => q.gte('date', start).lte('date', end))
+    const ids = workouts.map(w => String(w.id))
+    const sets: Row[] = []
+    for (let i = 0; i < ids.length; i += 100) sets.push(...await selectAll(db, 'gym_sets', 'workout_id, exercise_id, kg, reps, rpe, position', q => q.in('workout_id', ids.slice(i, i + 100))))
+    const exercises = await selectAll(db, 'gym_exercises', 'id, name')
+    return text(`${start}〜${end} のジムの記録です。`, gymView(workouts, sets, exercises))
+  })
+}
+
 Deno.serve(
   pipeline(
     // 1. MCP クライアントに「どこで認証するか」を教える 2. その人のトークンを確かめ、その人として動くクライアントを渡す
@@ -439,10 +608,11 @@ Deno.serve(
       // どのつなぎ先か（D46）。読めなければ、書き込みを出さない（安全な側に倒す）
       const { data: kind } = await supabase.rpc('request_client_kind')
       const canWrite = kind === 'claude' || kind === 'app'
+      const canReadMoney = kind === 'other'
       // Edge Functions は状態を持たないので、リクエストごとにサーバーを作る
       const handler = createMcpHandler(() => {
         const server = new McpServer({ name: 'maney', version: '0.1.0' })
-        registerTools(server, supabase, canWrite)
+        registerTools(server, supabase, canWrite, canReadMoney)
         return server
       })
       return handler.fetch(req)
