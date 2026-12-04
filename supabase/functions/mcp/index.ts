@@ -1,6 +1,6 @@
 // Claude から予定・タスクを入れる・変える MCP サーバー（Issue #190・D37）。Muse など、Claude 以外のつなぎ先には読むツールだけを出す（Issue #238・D46）。
 // 認証は、Supabase Auth を OAuth 2.1 の認可サーバーにする。この関数は、トークンを確かめて、その人として動く（RLS が効く）。
-// Claude が触れるのは、予定（plans）・タスク（tasks）・シフト（shifts）と、カード・バイト先の名前だけ。Muse（読むだけ）には、家計簿・お金・ジムを読むツールも出す（D46。money-view.ts）。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録・残高・設定は、読めない・書けない。
+// 書けるのは、予定（plans）・タスク（tasks）・シフト（shifts）だけ（Claude だけ）。家計簿・お金・ジムは、読むツールだけ（Claude にも Muse にも出す。D46。money-view.ts）。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録・残高・設定は、読めない・書けない。
 // 書き込みは、アプリと同じ apply_op（履歴・競合の検知・二重保存の防止つき）を通す。削除も履歴に残り、戻せる（docs/db/RESTORE.md）。
 // DB や MCP に触れない部分は logic.ts（Node のテストあり）。
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
@@ -132,8 +132,8 @@ async function moneyRows(db: Db, today: string): Promise<Rows & Record<string, R
 }
 
 /** canWrite: 書き込みのツールを出すか。Claude（とアプリ）だけ。Muse など、それ以外のつなぎ先は読むだけ（D46。DB のトリガーでも止める）。
- *  canReadMoney: 家計簿・お金・ジムを読むツールを出すか。Muse だけ（D46）。Claude には出さない（D37 の「家計簿は読めない」のまま） */
-function registerTools(server: McpServer, db: Db, canWrite: boolean, canReadMoney: boolean): void {
+ *  家計簿・お金・ジムを読むツールは、だれにでも出す（D46。2026-12-04 にユーザーが Claude にも見せると決めた） */
+function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   // deno-lint-ignore no-explicit-any
   const writeTool: typeof server.registerTool = canWrite ? server.registerTool.bind(server) : ((() => undefined) as any)
   // ---------- 読む ----------
@@ -474,7 +474,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean, canReadMone
     return text(`${start}〜${end} の予定と空いている時間です。`, daySchedule(plans, shifts, jobs, start, end, { dayStart: day_start, dayEnd: day_end }))
   })
 
-  if (canReadMoney) registerMoneyTools(server, db)
+  registerMoneyTools(server, db)
 
   // ---------- 動作確認 ----------
   server.registerTool('whoami', {
@@ -488,7 +488,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean, canReadMone
   })
 }
 
-/** 家計簿・お金・ジムを読むツール（Muse だけ。D46）。数え方はアプリと同じ（src/money.ts。money-view.ts） */
+/** 家計簿・お金・ジムを読むツール（読むだけ。Claude にも Muse にも出す。D46）。数え方はアプリと同じ（src/money.ts。money-view.ts） */
 function registerMoneyTools(server: McpServer, db: Db): void {
   const RO = { readOnlyHint: true }
   server.registerTool('get_money_summary', {
@@ -608,11 +608,10 @@ Deno.serve(
       // どのつなぎ先か（D46）。読めなければ、書き込みを出さない（安全な側に倒す）
       const { data: kind } = await supabase.rpc('request_client_kind')
       const canWrite = kind === 'claude' || kind === 'app'
-      const canReadMoney = kind === 'other'
       // Edge Functions は状態を持たないので、リクエストごとにサーバーを作る
       const handler = createMcpHandler(() => {
         const server = new McpServer({ name: 'maney', version: '0.1.0' })
-        registerTools(server, supabase, canWrite, canReadMoney)
+        registerTools(server, supabase, canWrite)
         return server
       })
       return handler.fetch(req)
