@@ -8,6 +8,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 /** 許可を出してよいつなぎ先（redirect_uri の host）。claude.ai のカスタムコネクタ（D37）。
  *  ローカルの検証（ENV.target が local）のときだけ、手元（127.0.0.1・localhost）も許す */
 export const ALLOWED_REDIRECT_HOSTS = ['claude.ai'];
+/** 戻り先にしてよい、このアプリの「コードを表示するページ」（D46）。自分で戻り先を持たないクライアント（Muse）は、
+ *  ここに戻り、本人がコードを写して渡す。コードは、クライアントが最初に作った合言葉（PKCE）がないとトークンに換えられない */
+export const CODE_PAGE_URLS = ['https://keitaro0510.github.io/maney-app/oauth-code.html'];
 export const LOCAL_REDIRECT_HOSTS = ['127.0.0.1', 'localhost'];
 
 /** 案内された authorization_id を、ログインを挟んでも忘れないよう、端末に置いておく期間（ミリ秒） */
@@ -46,16 +49,30 @@ export function redirectHost(redirectUri: string): string | null {
   try { return new URL(redirectUri).hostname.toLowerCase(); } catch { return null; }
 }
 
-/** つなぎ先を許してよいか。https の claude.ai だけ（local のときは、手元の http も） */
+/** このアプリの「コードを表示するページ」か（クエリ・# のない、そのままの URL だけ） */
+export function isCodePage(redirectUri: string): boolean {
+  let url: URL;
+  try { url = new URL(redirectUri); } catch { return false; }
+  return !url.search && !url.hash && !url.username && !url.password && CODE_PAGE_URLS.includes(url.origin + url.pathname);
+}
+
+/** つなぎ先を許してよいか。https の claude.ai と、このアプリのコードのページだけ（local のときは、手元の http も） */
 export function isAllowedRedirect(redirectUri: string, local: boolean): boolean {
   let url: URL;
   try { url = new URL(redirectUri); } catch { return false; }
   const host = url.hostname.toLowerCase();
   if (url.protocol === 'https:' && ALLOWED_REDIRECT_HOSTS.includes(host)) return true;
+  if (isCodePage(redirectUri)) return true;
   return local && (url.protocol === 'http:' || url.protocol === 'https:') && LOCAL_REDIRECT_HOSTS.includes(host);
 }
 
-export type ConsentAsk = { clientName: string; host: string };
+/** 読むだけのつなぎ先か。戻り先が claude.ai 以外なら、読むだけ（DB の private.request_client_kind と同じ決まり。D46） */
+export function isReadOnlyClient(redirectUri: string): boolean {
+  return redirectHost(redirectUri) !== 'claude.ai';
+}
+
+/** readOnly: 読むだけのつなぎ先。codePage: 戻り先がこのアプリのコードのページ */
+export type ConsentAsk = { clientName: string; host: string; readOnly: boolean; codePage: boolean };
 export type ConsentUi = {
   /** 許可する／しない のどちらを押したか */
   ask(info: ConsentAsk): Promise<'approve' | 'deny'>;
@@ -95,7 +112,7 @@ export async function runConsent(deps: ConsentDeps): Promise<ConsentResult> {
     ui.notify(`許可できないつなぎ先からの依頼でした（${host ?? data.redirect_uri}）。何も許可していません。`);
     return 'blocked';
   }
-  const answer = await ui.ask({ clientName: data.client.name, host });
+  const answer = await ui.ask({ clientName: data.client.name, host, readOnly: isReadOnlyClient(data.redirect_uri), codePage: isCodePage(data.redirect_uri) });
   const result = answer === 'approve' ? await oauth.approveAuthorization(id, noAutoRedirect) : await oauth.denyAuthorization(id, noAutoRedirect);
   if (result.error || !result.data) { ui.notify('許可の結果を送れませんでした。もう一度つなぎ直してください。'); return 'error'; }
   ui.redirect(result.data.redirect_url);

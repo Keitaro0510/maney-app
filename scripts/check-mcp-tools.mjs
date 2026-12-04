@@ -7,20 +7,25 @@ import assert from 'node:assert/strict';
 
 const API = 'http://127.0.0.1:54321';
 const KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
-const REDIRECT = 'http://127.0.0.1:6274/callback';
+// 戻り先が claude.ai のクライアントだけが書き込める（D46）。このスクリプトは戻り先へは移らず、返ってきた URL からコードを読むだけ
+const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
+// 読むだけのつなぎ先（Muse など）の戻り先: アプリのコードのページ
+const CODE_PAGE = 'https://keitaro0510.github.io/maney-app/oauth-code.html';
 const b64url = buf => Buffer.from(buf).toString('base64url');
 
 // ---- OAuth でトークンを取る（scripts/check-mcp-oauth.mjs と同じ流れ。同意画面の代わりに承認） ----
 const supa = createClient(API, KEY, { auth: { persistSession: false } });
 const { error: loginErr } = await supa.auth.signInWithPassword({ email: 'mcp-spike@example.com', password: 'spike-password-123' });
 if (loginErr) throw loginErr;
+/** クライアントを登録し、承認して、トークンを取る */
+async function tokenFor(clientName, redirect) {
 const reg = await (await fetch(`${API}/auth/v1/oauth/clients/register`, {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ client_name: 'check-mcp-tools', redirect_uris: [REDIRECT], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }),
+  body: JSON.stringify({ client_name: clientName, redirect_uris: [redirect], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }),
 })).json();
 const verifier = b64url(randomBytes(32));
 const authRes = await fetch(`${API}/auth/v1/oauth/authorize?` + new URLSearchParams({
-  response_type: 'code', client_id: reg.client_id, redirect_uri: REDIRECT, scope: 'openid email', state: 's',
+  response_type: 'code', client_id: reg.client_id, redirect_uri: redirect, scope: 'openid email', state: 's',
   code_challenge: b64url(createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256',
 }), { redirect: 'manual' });
 const authorizationId = new URL(authRes.headers.get('location')).searchParams.get('authorization_id');
@@ -28,17 +33,20 @@ await supa.auth.oauth.getAuthorizationDetails(authorizationId); // 同意画面�
 const { data: approved } = await supa.auth.oauth.approveAuthorization(authorizationId);
 const tok = await (await fetch(`${API}/auth/v1/oauth/token`, {
   method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  body: new URLSearchParams({ grant_type: 'authorization_code', code: new URL(approved.redirect_url).searchParams.get('code'), redirect_uri: REDIRECT, client_id: reg.client_id, code_verifier: verifier }),
+  body: new URLSearchParams({ grant_type: 'authorization_code', code: new URL(approved.redirect_url).searchParams.get('code'), redirect_uri: redirect, client_id: reg.client_id, code_verifier: verifier }),
 })).json();
 assert.ok(tok.access_token, 'トークンが取れません');
+return tok.access_token;
+}
+const tok = { access_token: await tokenFor('check-mcp-tools', REDIRECT) };
 console.log('OAuth のトークンを取りました\n');
 
 // ---- MCP のツールを呼ぶ ----
 let nextId = 1;
-async function rpc(method, params) {
+async function rpc(method, params, token = tok.access_token) {
   const r = await fetch(`${API}/functions/v1/mcp`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${tok.access_token}` },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${token}` },
     body: Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, params }), 'utf8'),
   });
   const body = await r.text();
@@ -197,6 +205,22 @@ try {
   // 履歴に残っている（戻せる）
   const { data: hist } = await supa.rpc('apply_op', { op: { id: crypto.randomUUID(), epoch: 1, changes: [{ table: 'plans', action: 'delete', id: planId, base: '2000-01-01T00:00:00Z' }] } });
   assert.equal(hist.status, 'applied'); // すでに消えた行を消すのは成功
+  // ---- 読むだけのつなぎ先（Muse など。D46）: 書き込みのツールが出ず、トークンで直接書いても DB が止める ----
+  const roToken = await tokenFor('check-mcp-tools (読むだけ)', CODE_PAGE);
+  const roTools = (await rpc('tools/list', {}, roToken)).json.result.tools.map(x => x.name);
+  console.log('読むだけのつなぎ先のツール:', roTools.join('、'));
+  assert.ok(roTools.includes('list_plans') && roTools.includes('list_tasks'));
+  for (const w of ['add_plan', 'update_plan', 'delete_plan', 'add_task', 'update_task', 'complete_task', 'delete_task', 'add_shift', 'update_shift', 'delete_shift']) assert.ok(!roTools.includes(w), `${w} が出ている`);
+  const ro = createClient(API, KEY, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${roToken}` } } });
+  const { data: kind } = await ro.rpc('request_client_kind');
+  assert.equal(kind, 'other');
+  const { error: direct } = await ro.from('tasks').insert({ title: '読むだけのつなぎ先から直接' });
+  assert.ok(direct, '直接の書き込みが通ってしまった');
+  const { data: viaOp, error: opErr } = await ro.rpc('apply_op', { op: { id: crypto.randomUUID(), epoch: 1, changes: [{ table: 'tasks', action: 'insert', id: crypto.randomUUID(), row: { title: '読むだけのつなぎ先から apply_op' } }] } });
+  assert.ok(opErr || viaOp?.status !== 'applied', 'apply_op の書き込みが通ってしまった');
+  const { error: readErr } = await ro.from('plans').select('id').limit(1);
+  assert.equal(readErr, null);
+  console.log('読むだけのつなぎ先: 書き込みのツールがなく、直接も apply_op も止まり、読めることを確かめました');
   console.log('すべて確かめました');
 } finally {
   // 片付け（途中で止まったときも）

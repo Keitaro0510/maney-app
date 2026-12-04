@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>つなぐためのコード | maney</title>
+<!-- 自分で戻り先を持たない MCP クライアント（Muse など）の、OAuth の戻り先（Issue #238・D46）。
+     同意画面で「つなぐ」を押すと、Auth がここへ ?code=...&state=... を付けて戻す。本人がこの URL を写して、つなぐ相手に渡す。
+     コードは、相手が最初に作った合言葉（PKCE）がないとトークンに換えられない。外のファイルは読まない（コードを外へ送らない） -->
+<link rel="stylesheet" href="css/base.css" vite-ignore>
+<link rel="stylesheet" href="css/parts.css" vite-ignore>
+<style>
+  .code-page{max-width:520px;margin:0 auto;padding:calc(32px + var(--safe-top)) var(--page-pad) 40px}
+  .code-page h1{font-size:var(--fs-2xl);margin-bottom:12px}
+  .code-page p{margin-bottom:12px;line-height:1.7}
+  .code-page textarea{width:100%;min-height:120px;padding:10px;font:inherit;font-size:var(--fs-sm);color:var(--sumi);background:var(--paper);border:2px solid var(--sumi);border-radius:6px;word-break:break-all;resize:vertical}
+  .code-page .btn{margin:12px 0 16px}
+  .code-page .note{font-size:var(--fs-sm);color:var(--sumi-soft)}
+</style>
+</head>
+<body>
+<main class="code-page">
+  <h1 id="code-title">つなぐためのコード</h1>
+  <div id="code-ok" hidden>
+    <p>下の URL を<strong>そのまま</strong>コピーして、つなぐ相手（Muse など）に貼ってください。相手がこれを使って、つなぎ終えます。</p>
+    <textarea id="code-url" readonly aria-label="つなぐ相手に渡す URL"></textarea>
+    <button type="button" class="btn primary full" id="code-copy">コピーする</button>
+    <p class="note">この URL は、つないだ相手しか使えません（相手が最初に作った合言葉がないと、使えないため）。それでも、つなぐ相手以外には見せないでください。数分で使えなくなります。</p>
+  </div>
+  <div id="code-ng" hidden>
+    <p id="code-ng-text">つなぎませんでした。この画面は閉じてかまいません。</p>
+  </div>
+  <p class="note"><a href="./">アプリに戻る</a></p>
+</main>
+<script>
+  (function () {
+    var url = location.href;
+    var params = new URLSearchParams(location.search);
+    if (params.get('code')) {
+      document.getElementById('code-ok').hidden = false;
+      document.getElementById('code-url').value = url;
+      document.getElementById('code-copy').addEventListener('click', function () {
+        var done = function () { document.getElementById('code-copy').textContent = 'コピーしました'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { document.getElementById('code-url').select(); });
+        else { document.getElementById('code-url').select(); }
+      });
+    } else {
+      document.getElementById('code-title').textContent = 'つなぎませんでした';
+      document.getElementById('code-ng').hidden = false;
+      if (params.get('error') && params.get('error') !== 'access_denied') document.getElementById('code-ng-text').textContent = 'つなげませんでした（' + params.get('error') + '）。つなぐ相手から、もう一度やり直してください。';
+    }
+    // 戻る・履歴にコードを残さない（写すのは、上の欄から）
+    history.replaceState(null, '', location.pathname);
+  })();
+</script>
+</body>
+</html>

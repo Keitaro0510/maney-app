@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  authorizationIdFromSearch, rememberAuthorizationId, pendingAuthorizationId, clearPendingAuthorizationId, redirectHost, isAllowedRedirect,
+  authorizationIdFromSearch, rememberAuthorizationId, pendingAuthorizationId, clearPendingAuthorizationId, redirectHost, isAllowedRedirect, isCodePage, isReadOnlyClient,
   runConsent, PENDING_TTL_MS, PENDING_KEY,
 } from '../src/oauth-consent.ts';
 
@@ -66,6 +66,27 @@ test('redirectHost・isAllowedRedirect: 許すのは https の claude.ai だけ�
   assert.equal(isAllowedRedirect('http://evil.example/callback', true), false);
 });
 
+test('コードを表示するページ（D46）: そのままの URL だけ許す。muse.ai などの外のページは許さない', () => {
+  const page = 'https://keitaro0510.github.io/maney-app/oauth-code.html';
+  assert.equal(isCodePage(page), true);
+  assert.equal(isAllowedRedirect(page, false), true);
+  assert.equal(isAllowedRedirect(page + '?x=1', false), false); // クエリ付きは許さない
+  assert.equal(isAllowedRedirect('https://keitaro0510.github.io/maney-app/', false), false);
+  assert.equal(isAllowedRedirect('https://keitaro0510.github.io/other-app/oauth-code.html', false), false); // 同じ host の別のページ
+  assert.equal(isAllowedRedirect('http://keitaro0510.github.io/maney-app/oauth-code.html', false), false); // http
+  assert.equal(isAllowedRedirect('https://muse.ai/oauth/callback', false), false);
+  assert.equal(isReadOnlyClient(page), true);
+  assert.equal(isReadOnlyClient(CLAUDE), false);
+});
+
+test('runConsent: コードのページへ戻るつなぎ先は、読むだけとして本人に聞く', async () => {
+  const page = 'https://keitaro0510.github.io/maney-app/oauth-code.html';
+  const t = setup({ details: { ...DETAILS, redirect_uri: page, client: { id: 'm1', name: 'Muse' } }, approveResult: { data: { redirect_url: page + '?code=OK&state=S' }, error: null } });
+  assert.equal(await runConsent(t.deps), 'approved');
+  assert.deepEqual(t.events[0][1], { clientName: 'Muse', host: 'keitaro0510.github.io', readOnly: true, codePage: true });
+  assert.equal(t.events[1][1], page + '?code=OK&state=S');
+});
+
 // 偽の Supabase と、偽の画面
 function setup({ details, detailsError = null, answer = 'approve', local = false, approveResult, denyResult } = {}) {
   const calls = [];
@@ -98,7 +119,7 @@ test('runConsent: 許可する → Auth に伝え、返ってきた戻り先へ�
   assert.equal(await runConsent(t.deps), 'approved');
   assert.deepEqual(t.calls, [['details', ID], ['approve', ID]]);
   assert.deepEqual(t.events.map(e => e[0]), ['ask', 'redirect']);
-  assert.deepEqual(t.events[0][1], { clientName: 'Claude', host: 'claude.ai' });
+  assert.deepEqual(t.events[0][1], { clientName: 'Claude', host: 'claude.ai', readOnly: false, codePage: false });
   assert.equal(t.events[1][1], `${CLAUDE}?code=OK&state=S`);
   assert.equal(pendingAuthorizationId(t.storage, 1000), null);
   assert.equal(await runConsent(t.deps), 'none'); // 2回目は何もしない

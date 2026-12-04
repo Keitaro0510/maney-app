@@ -250,4 +250,6 @@ flowchart LR
 
 カレンダーの共有（D39）の2つの表は、アプリが直接は読み書きできず、関数（`get_my_share_code`・`get_my_share_name`・`set_my_share_name`・`request_calendar_share`・`list_calendar_shares`・`respond_calendar_share`・`revoke_calendar_share`・`shared_calendar` など）だけを通す。`shared_calendar` が返すのは、承認済みの相手の予定（id・タイトル・日付・時刻・色）とシフト（id・日付・時刻・バイト先の名前）だけで、予算・カード・メモ・時給などは返さない。
 
+**つなぎ先ごとの書き込みの制限（D46。2026-12-04）**: `public` の全テーブルと、`private.share_codes`・`private.calendar_shares` に、文ごとのトリガー `guard_client_write` を付けている。トークンの `client_id` から出どころ（`private.request_client_kind()`。`app`＝アプリのログイン・サーバーの処理／`claude`＝戻り先が claude.ai だけの OAuth クライアント／`other`＝それ以外）を見て、`other`（Muse など）の書き込みを止める（直接・`apply_op`・定義者権限の関数のどれでも）。読むのは止めない。**テーブルを足したら、このトリガーも付ける**（`supabase/tests/database/18_client_write_guard.test.sql` が、付け忘れを見つける）。
+
 90日より古い履歴・操作の記録・毎日の写しは、pg_cron が毎日消す。戻し方は [RESTORE.md](RESTORE.md)。
