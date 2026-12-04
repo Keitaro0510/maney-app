@@ -251,7 +251,7 @@ flowchart LR
 
 カレンダーの共有（D39）の2つの表は、アプリが直接は読み書きできず、関数（`get_my_share_code`・`get_my_share_name`・`set_my_share_name`・`request_calendar_share`・`list_calendar_shares`・`respond_calendar_share`・`revoke_calendar_share`・`shared_calendar` など）だけを通す。`shared_calendar` が返すのは、承認済みの相手の予定（id・タイトル・日付・時刻・色）とシフト（id・日付・時刻・バイト先の名前）だけで、予算・カード・メモ・時給などは返さない。
 
-**作成元（D46。2026-12-04）**: `plans`・`tasks`・`shifts`・`card_bill_actuals`・`salary_actuals` に `created_via`（空＝アプリ・`claude`＝Claude・`muse`＝Muse の提案を承認したもの）。入れるときにトリガー `set_created_via` が決め、あとから変えられない（Claude が送ってきた値は使わず `claude` にする。アプリが送ってきた値は、写しからの読み込みで消えないよう、そのまま残す）。画面では、予定・シフト・タスク・引き落としの実額に「Claude が追加」「Muse の提案」と小さく出す。
+**作成元（D46。2026-12-04）**: `plans`・`tasks`・`shifts`・`card_bill_actuals`・`salary_actuals` に `created_via`（空＝アプリ・`claude`＝Claude・`muse`＝Muse の提案を承認したもの）。入れるときにトリガー `set_created_via` が決め、あとから変えられない（Claude が送ってきた値は使わず `claude` にする。アプリが送ってきた値は、写しからの読み込みで消えないよう、そのまま残す）。あわせて `updated_via`（最後に変えたのはだれか。Claude なら `claude`、提案の承認なら `muse`、アプリなら空）。画面では、最後に変えたのが Claude・Muse ならそちら（「Claude が変更」「Muse の提案で確定」など）、そうでなければ作成元（「Claude が追加」「Muse の提案」）を小さく出す。
 
 **つなぎ先ごとの書き込みの制限（D46。2026-12-04）**: `public` の全テーブルと、`private.share_codes`・`private.calendar_shares` に、文ごとのトリガー `guard_client_write` を付けている。トークンの `client_id` から出どころ（`private.request_client_kind()`。`app`＝アプリのログイン・サーバーの処理／`claude`＝戻り先が claude.ai だけの OAuth クライアント／`other`＝それ以外）を見て、`other`（Muse など）の書き込みを止める（直接・`apply_op`・定義者権限の関数のどれでも）。読むのは止めない。**テーブルを足したら、このトリガーも付ける**（`supabase/tests/database/18_client_write_guard.test.sql` が、付け忘れを見つける）。
 

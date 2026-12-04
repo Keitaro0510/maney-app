@@ -26,10 +26,24 @@ export function viaLabel(via: unknown): string {
   return via === 'claude' ? 'Claude が追加' : via === 'muse' ? 'Muse の提案' : '';
 }
 
-/** 行の作成元のラベル（table の id の行の created_via） */
+const CONFIRM_TABLES = ['card_bill_actuals', 'salary_actuals'];
+
+/** 行の印。最後に変えたのが Claude・Muse なら、そちら（引き落とし額・給料は「確定」）。アプリで変え直したら、作成元の印に戻る（D46） */
+export function rowVia(table: string, row: Row | undefined): string {
+  if (!row) return '';
+  const updated = row.updated_via, created = row.created_via;
+  if (updated && updated !== created) {
+    if (updated === 'muse') return CONFIRM_TABLES.includes(table) ? 'Muse の提案で確定' : 'Muse の提案で変更';
+    if (updated === 'claude') return 'Claude が変更';
+  }
+  if (created === 'muse' && CONFIRM_TABLES.includes(table)) return 'Muse の提案で確定';
+  return viaLabel(created);
+}
+
+/** 行の印（table の id の行） */
 export function viaOf(rows: Rows, table: string, id: unknown): string {
   if (!id) return '';
-  return viaLabel((rows[table] || []).find(r => r.id === id)?.created_via);
+  return rowVia(table, (rows[table] || []).find(r => r.id === id));
 }
 
 export type ProposalView = { title: string; lines: string[]; from: string; note: string };
@@ -76,7 +90,7 @@ export function describeProposal(p: Row, rows: Rows): ProposalView {
       title: '引き落とし額を確定', from, note,
       lines: [
         `${card}・${ym(month)}の引き落とし`,
-        now ? `今の実額 ${yen(now.actual_amount)} → ${yen(v.actual_amount)}` : `見込み ${yen(v.estimated_amount)} → 実額 ${yen(v.actual_amount)}`,
+        sameOrChange(now?.actual_amount, v),
       ],
     };
   }
@@ -88,11 +102,18 @@ export function describeProposal(p: Row, rows: Rows): ProposalView {
       title: '給料の実額を確定', from, note,
       lines: [
         `${job}・${ym(month)}の給料${str(v.paid_on) ? `（${mdw(str(v.paid_on))}に振り込み）` : ''}`,
-        now ? `今の実額 ${yen(now.actual_amount)} → ${yen(v.actual_amount)}` : `見込み ${yen(v.estimated_amount)} → 実額 ${yen(v.actual_amount)}`,
+        sameOrChange(now?.actual_amount, v),
       ],
     };
   }
   return { title: '知らない種類の提案', from, note, lines: ['この提案は、このアプリでは承認できません（却下してください）'] };
+}
+
+/** 実額の提案の2行目。今の実額と同じなら、そう書く（承認すると、確定額で確かめた印だけが付く。D46） */
+function sameOrChange(nowAmount: unknown, v: Row): string {
+  if (nowAmount === undefined) return `見込み ${yen(v.estimated_amount)} → 実額 ${yen(v.actual_amount)}`;
+  if (num(nowAmount) !== null && num(nowAmount) === num(v.actual_amount)) return `今の実額と同じ ${yen(v.actual_amount)}（承認すると、確定額で確かめた印が付きます）`;
+  return `今の実額 ${yen(nowAmount)} → ${yen(v.actual_amount)}`;
 }
 
 /** 承認の結果（decide_proposal が返す apply_op の結果）を、知らせの文にする。成功なら null */

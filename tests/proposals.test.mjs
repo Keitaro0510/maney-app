@@ -1,7 +1,7 @@
 // 提案の言葉と作成元（src/proposals.ts）。Issue #238・D46。実行: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeProposal, viaLabel, viaOf, decideProblem, mdw } from '../src/proposals.ts';
+import { describeProposal, viaLabel, viaOf, rowVia, decideProblem, mdw } from '../src/proposals.ts';
 
 const ROWS = {
   cards: [{ id: 'c1', name: 'PayPayカード' }],
@@ -52,6 +52,23 @@ test('viaLabel・viaOf: Claude と Muse だけラベルを出す', () => {
   assert.equal(viaOf(ROWS, 'tasks', 't1'), 'Muse の提案');
   assert.equal(viaOf(ROWS, 'tasks', 't2'), '');
   assert.equal(viaOf(ROWS, 'tasks', undefined), '');
+});
+
+test('rowVia: 最後に変えたのが Claude・Muse なら、そちらを出す。引き落とし額・給料は「確定」（D46）', () => {
+  assert.equal(rowVia('card_bill_actuals', { created_via: null, updated_via: 'muse' }), 'Muse の提案で確定');
+  assert.equal(rowVia('salary_actuals', { created_via: 'muse', updated_via: 'muse' }), 'Muse の提案で確定');
+  assert.equal(rowVia('plans', { created_via: null, updated_via: 'claude' }), 'Claude が変更');
+  assert.equal(rowVia('plans', { created_via: 'claude', updated_via: 'claude' }), 'Claude が追加');
+  assert.equal(rowVia('plans', { created_via: 'claude', updated_via: null }), 'Claude が追加', 'アプリで変え直したら、作成元の印に戻る');
+  assert.equal(rowVia('tasks', { created_via: null, updated_via: 'muse' }), 'Muse の提案で変更');
+  assert.equal(rowVia('tasks', { created_via: null, updated_via: null }), '');
+  assert.equal(rowVia('tasks', undefined), '');
+});
+
+test('同じ値の実額の提案は、そう書く', () => {
+  const rows = { ...ROWS, card_bill_actuals: [{ card_id: 'c1', bill_month: '2026-11-01', actual_amount: 38723 }] };
+  const v = describeProposal({ kind: 'card_bill_actual', payload: { card_id: 'c1', bill_month: '2026-11-01', actual_amount: 38723 } }, rows);
+  assert.equal(v.lines[1], '今の実額と同じ ¥38,723（承認すると、確定額で確かめた印が付きます）');
 });
 
 test('decideProblem・mdw', () => {
