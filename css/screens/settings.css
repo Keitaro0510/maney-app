@@ -130,3 +130,5 @@
 @media (prefers-reduced-motion: reduce){
   .cat-tag-del::before{transition:none}
 }
+/* 引き落としの実額を、だれが確定したか（Muse の提案で確定など。D46）。小さなうすい墨の字 */
+.bill-hist-via{display:block;margin-top:2px;font-size:var(--fs-xs);font-weight:700;color:var(--sumi-soft)}
