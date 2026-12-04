@@ -97,6 +97,21 @@
 .home-plus{font-size:20px;font-weight:900;line-height:1}
 @media (max-width:380px){.home-actions{gap:6px}.home-actions .btn{padding-left:6px;padding-right:6px;font-size:14px}}
 
+/* ===== Muse などからの提案（D46）=====
+   承認待ちがあるときだけ出す付箋。押せるのは中のシールのボタンだけ（付箋は押せない）。押すと #proposal-sheet */
+.home-proposals{margin-bottom:16px}
+.home-proposals-text{font-family:var(--hand);font-weight:600;font-size:16px;line-height:1.5;margin-bottom:10px}
+.home-proposals .btn{background:var(--paper)}
+/* 承認のシート: 1件ずつ、何をするか（印刷の小さな字）・中身（手書き）・相手のメモ（うすい墨）・却下と承認のシール */
+.proposal-hint{margin:0 0 12px}
+.proposal-list{list-style:none}
+.proposal-item{padding:12px 0 14px;border-bottom:1.5px dashed var(--rule)}
+.proposal-kind{font-size:var(--fs-xs);font-weight:700;color:var(--sumi-soft)}
+.proposal-main{margin-top:2px;font-family:var(--hand);font-weight:600;font-size:var(--fs-lg);line-height:1.4;overflow-wrap:anywhere}
+.proposal-line{font-family:var(--hand);font-weight:600;font-size:var(--fs-md);line-height:1.5;color:var(--sumi)}
+.proposal-note{margin-top:6px;font-size:var(--fs-sm);line-height:1.5;color:var(--sumi-soft);overflow-wrap:anywhere}
+.proposal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+
 /* ===== 今日のお知らせ =====
    1枚の付箋に、1行ずつ手書きで書く。押せない（#71。月末は5つ以上並ぶので、行で区切る） */
 .home-alerts ul{list-style:none}

@@ -1,7 +1,8 @@
 // シフト・バイト先・給与実績の画面（D20 の 5）。
 import { renderHome } from './home.ts';
 import { state } from '../state.ts';
-import { save } from '../sync.ts';
+import { save, currentRows } from '../sync.ts';
+import { viaOf } from '../proposals.ts';
 import { gY, gM, gD, getNow, addM, ds2d, toDS, DAYS, monthDay, monthDate, calcH } from '../dates.ts';
 import { endsAfterStart, followMonth } from '../clock.ts';
 import { PLAN_COLORS, COLOR_NAMES, jobColorObj, jobColorByName } from '../palette.ts';
@@ -53,7 +54,7 @@ export function renderShiftList(): void{
   // 1行: 日付（手書き）・バイト先（色の点と手書きの名前）と時間・金額（青インク）・消すボタン（目立たないゴミ箱。消したあと「元に戻す」が出る。D45 の追記）
   ui.elementById('shift-list').innerHTML=ms.map(s=>{
     const c=jobColorByName(s.job),d=ds2d(s.date),ri=state.st.shifts.indexOf(s),r=calcShiftInc(s);
-    const notes=[r.restMin>0?`休憩${r.restMin}分`:'',r.nightH>0?`深夜${r.nightH.toFixed(1)}h`:'',r.transport>0?`交通費¥${r.transport.toLocaleString()}`:''].filter(Boolean).map(t=>`<span>${t}</span>`).join('');
+    const notes=[r.restMin>0?`休憩${r.restMin}分`:'',r.nightH>0?`深夜${r.nightH.toFixed(1)}h`:'',r.transport>0?`交通費¥${r.transport.toLocaleString()}`:'',viaOf(currentRows(),'shifts',s._id)].filter(Boolean).map(t=>`<span>${t}</span>`).join('');
     return `<div class="ri shift-row"><span class="shift-row-date">${d.getMonth()+1}/${d.getDate()}<small>(${DAYS[d.getDay()]})</small></span><div class="shift-row-body"><div class="shift-row-main"><span class="dot" style="background:${c.dot}" aria-hidden="true"></span><span class="shift-row-job">${ui.escapeHtml(s.job)}</span><span class="shift-row-time">${s.start}〜${s.end}</span></div>${notes?`<div class="shift-row-note">${notes}</div>`:''}</div><span class="shift-row-amt">¥${r.total.toLocaleString()}</span><button type="button" class="row-del" data-shift-action="delete-shift" data-index="${ri}" aria-label="${d.getMonth()+1}月${d.getDate()}日の${ui.escapeHtml(s.job)}のシフトを削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></button></div>`;
   }).join('');
 }

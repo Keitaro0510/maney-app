@@ -861,3 +861,45 @@ test('予定の準備のタスク: 詳細から足す・何日もある予定は
   await expect(page.locator('#task-list')).not.toContainText('集合場所を確かめる');
   await expect(page.locator('#task-list')).toContainText('しおりを読む');
 });
+
+// Muse などからの提案（D46）: 承認待ちがあるとホームに付箋が出る → シートで中身を見る → 承認で保存・却下で何もしない → 付箋が消える
+test('提案: ホームの付箋から、承認・却下できる（D46）', async ({ page }) => {
+  const url = process.env.MANEY_LOCAL_API_URL, key = process.env.MANEY_LOCAL_SERVICE_ROLE_KEY;
+  const login = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+  }).then(r => r.json());
+  const rpc = (name, body) => fetch(`${url}/rest/v1/rpc/${name}`, {
+    method: 'POST', headers: { apikey: key, Authorization: `Bearer ${login.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  // 画面の比較に響かないよう、先の日付で予算なしの予定と、Aカードの引き落とし額
+  expect((await rpc('propose', { p_kind: 'plan', p_payload: { title: '提案の予定', start_date: '2027-03-15', end_date: '2027-03-15', start_time: '19:00', end_time: '21:00' }, p_note: 'サッカーの試合があります' })).ok).toBe(true);
+  expect((await rpc('propose', { p_kind: 'card_bill_actual', p_payload: { card_id: 'c0000000-0000-4000-8000-0000000000c1', bill_month: '2027-02-01', actual_amount: 1234, estimated_amount: 1000 } })).ok).toBe(true);
+
+  await open(page);
+  await closeAll(page);
+  const note = page.locator('#home-proposals');
+  await expect(note).toBeVisible();
+  await expect(page.locator('#home-proposals-text')).toHaveText('承認待ちが 2 件あります');
+  await page.locator('#home-proposals-open').click();
+  const sheet = page.locator('#proposal-sheet');
+  await expect(sheet).toBeVisible();
+  const plan = sheet.locator('.proposal-item').filter({ hasText: '提案の予定' });
+  await expect(plan).toContainText('予定を追加');
+  await expect(plan).toContainText('3/15（月）　19:00〜21:00');
+  await expect(plan).toContainText('のメモ: サッカーの試合があります');
+  const bill = sheet.locator('.proposal-item').filter({ hasText: '引き落とし' });
+  await expect(bill).toContainText('Aカード・2027年2月の引き落とし');
+  await expect(bill).toContainText('見込み ¥1,000 → 実額 ¥1,234');
+
+  await plan.getByRole('button', { name: '承認' }).click();
+  await expect(sheet.locator('.proposal-item')).toHaveCount(1);
+  await bill.getByRole('button', { name: '却下' }).click();
+  await expect(note).toBeHidden();
+  await expect(sheet).not.toBeVisible();
+
+  // 承認した予定は保存され、却下した引き落とし額は入らない
+  const rows = await fetch(`${url}/rest/v1/plans?select=title&title=eq.${encodeURIComponent('提案の予定')}`, { headers: { apikey: key, Authorization: `Bearer ${login.access_token}` } }).then(r => r.json());
+  expect(rows).toHaveLength(1);
+  const bills = await fetch(`${url}/rest/v1/card_bill_actuals?select=id&bill_month=eq.2027-02-01`, { headers: { apikey: key, Authorization: `Bearer ${login.access_token}` } }).then(r => r.json());
+  expect(bills).toHaveLength(0);
+});

@@ -14,6 +14,7 @@ import type { TaskRow } from '../tasks.ts';
 import { el, checkRow, inputById, selectById, textareaById, dialogById, elementById, openSheet, toast } from '../ui.ts';
 import { sw } from '../navigation.ts';
 import { planAnchorId, planChoices } from '../plans.ts';
+import { viaLabel } from '../proposals.ts';
 import { planColor } from '../palette.ts';
 import type { PlanRow } from '../rows.ts';
 
@@ -58,7 +59,8 @@ function taskRow(t: TaskRow): HTMLDivElement {
   const today = getToday();
   const overdue = !t.completed_at && t.due_date && calc.daysBetween(today, t.due_date) < 0;
   const memo = (t.memo || '').split('\n')[0];
-  const sub = [calc.dueLabel(t.due_date, today, !!t.completed_at), memo].filter(Boolean).join('　');
+  // 作成元（Claude が追加・Muse の提案。D46）も、補足に添える
+  const sub = [calc.dueLabel(t.due_date, today, !!t.completed_at), memo, viaLabel((t as TaskRow & { created_via?: unknown }).created_via)].filter(Boolean).join('　');
   const edit = el('button', { type: 'button', className: 'icon-btn task-edit', 'aria-label': `「${t.title}」を編集` });
   edit.innerHTML = ICON_MORE;
   edit.addEventListener('click', () => openTaskSheet(t.id, edit));

@@ -20,6 +20,7 @@ import {
   moneySummary, moneySchedule, cardBills, salaries, formatLedger, formatFixedCost, gymView, daySchedule,
   type Rows,
 } from './money-view.ts'
+import { buildCardBillProposal, buildSalaryProposal, planPayload, taskPayload, formatProposal } from './proposal-logic.ts'
 
 // deno-lint-ignore no-explicit-any
 type Db = any
@@ -475,6 +476,8 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   registerMoneyTools(server, db)
+  // 書けないつなぎ先（Muse など）には、代わりに「提案」のツールを出す（アプリで承認したものだけ保存される。D46）
+  if (!canWrite) registerProposalTools(server, db)
 
   // ---------- 動作確認 ----------
   server.registerTool('whoami', {
@@ -597,6 +600,89 @@ function registerMoneyTools(server: McpServer, db: Db): void {
     for (let i = 0; i < ids.length; i += 100) sets.push(...await selectAll(db, 'gym_sets', 'workout_id, exercise_id, kg, reps, rpe, position', q => q.in('workout_id', ids.slice(i, i + 100))))
     const exercises = await selectAll(db, 'gym_exercises', 'id, name')
     return text(`${start}〜${end} のジムの記録です。`, gymView(workouts, sets, exercises))
+  })
+}
+
+/** 提案のツール（Muse など、書けないつなぎ先だけ。D46）。提案は、ユーザーがアプリで承認したときだけ保存される */
+function registerProposalTools(server: McpServer, db: Db): void {
+  const APPROVE = '保存はされず、アプリの「承認待ち」に入る。ユーザーがアプリで承認したときだけ保存される。承認されたかは list_proposals で確かめられる。'
+  const note = z.string().max(1000).default('').describe('なぜ提案するか（ユーザーがアプリで読む。例: 「マネーフォワードの請求額が ¥1,234 でした」）')
+  async function propose(kind: string, payload: Row, memo: string, summary: string) {
+    const { data, error } = await db.rpc('propose', { p_kind: kind, p_payload: payload, p_note: memo })
+    if (error) return problem(`提案できませんでした: ${error.message}`)
+    return text(`提案しました（承認待ち）: ${summary}。ユーザーがアプリで承認すると保存されます。`, { id: data })
+  }
+
+  server.registerTool('propose_plan', {
+    description: `予定の追加を提案する。${APPROVE} ${PLAN_ASK} 同じタイトル・同じ日の予定がすでにあるときは、提案せずに知らせる。`,
+    inputSchema: z.object({
+      title: z.string().min(1).max(200), start_date: date, end_date: date.optional(),
+      start_time: time.optional(), end_time: time.optional(),
+      budget: z.number().int().min(0).max(MAX_BUDGET).optional(), payment: z.enum(['cash', 'card']).optional(), card: z.string().max(100).optional(),
+      memo: z.string().max(2000).optional(), note,
+    }),
+  }, async ({ note: memo, ...input }) => {
+    const built = buildNewPlan(input, await cardsOf(db), 0)
+    if (!built.ok) return problem(built.error)
+    const { data } = await db.from('plans').select('id, title, start_date').eq('start_date', input.start_date)
+    const dup = findDuplicatePlan((data as Row[]) ?? [], input.title, input.start_date)
+    if (dup) return text(`同じ予定がすでにあるので、提案しませんでした（id: ${dup.id}）。`)
+    return propose('plan', planPayload(built.value), memo, describePlan(formatPlan({ ...built.value, id: '' }, await cardsOf(db))))
+  })
+
+  server.registerTool('propose_task', {
+    description: `タスク（やること）の追加を提案する。${APPROVE} 予定の準備なら plan_id に予定の id（list_plans で確かめる）。`,
+    inputSchema: z.object({
+      title: z.string().min(1).max(200), due_date: date.optional(), memo: z.string().max(2000).optional(), tags: tags.optional(),
+      plan_id: z.string().uuid().optional(), note,
+    }),
+  }, async ({ note: memo, ...input }) => {
+    const linked = input.plan_id ? await anchorPlan(db, input.plan_id) : null
+    if (input.plan_id && !linked) return notFound('予定', 'list_plans')
+    const built = buildNewTask(input, 0, linked ? String(linked.anchor.id) : null)
+    if (!built.ok) return problem(built.error)
+    return propose('task', taskPayload(built.value), memo, describeTask(formatTask({ ...built.value, id: '' }, linked ? [linked.anchor] : [])))
+  })
+
+  server.registerTool('propose_card_bill', {
+    description: `カードの引き落とし額の確定（実額）を提案する。カード会社のメールやマネーフォワードで請求額が分かり、アプリの見込み（list_card_bills）と違うときに使う。${APPROVE} month は引き落とされる月。`,
+    inputSchema: z.object({
+      card: z.string().min(1).max(100).describe('カードの名前（list_cards で確かめる）'),
+      month: z.string().regex(/^\d{4}-\d{2}$/).describe('引き落とされる月（YYYY-MM）'),
+      amount: z.number().int().min(0).max(10_000_000).describe('請求額（円）'), note,
+    }),
+  }, async ({ card, month, amount, note: memo }) => {
+    const today = todayJst()
+    const built = buildCardBillProposal(await moneyRows(db, today), card, month, amount)
+    if (!built.ok) return problem(built.error)
+    return propose('card_bill_actual', built.value.payload as Row, memo, String(built.value.summary))
+  })
+
+  server.registerTool('propose_salary', {
+    description: `給料の実額の確定を提案する。振り込まれた額が分かり、アプリの見込み（list_salaries）と違うときに使う。${APPROVE} month は振り込まれる月。`,
+    inputSchema: z.object({
+      job: z.string().min(1).max(100).describe('バイト先の名前（list_jobs で確かめる）'),
+      month: z.string().regex(/^\d{4}-\d{2}$/).describe('振り込まれる月（YYYY-MM）'),
+      amount: z.number().int().min(0).max(10_000_000).describe('振り込まれた額（円）'),
+      paid_on: date.optional().describe('振り込まれた日'), note,
+    }),
+  }, async ({ job, month, amount, paid_on, note: memo }) => {
+    const today = todayJst()
+    const built = buildSalaryProposal(await moneyRows(db, today), job, month, amount, paid_on)
+    if (!built.ok) return problem(built.error)
+    return propose('salary_actual', built.value.payload as Row, memo, String(built.value.summary))
+  })
+
+  server.registerTool('list_proposals', {
+    description: '出した提案と、その状態（承認待ち・承認済み・却下）。新しい順。',
+    inputSchema: z.object({ status: z.enum(['pending', 'approved', 'rejected']).optional(), limit: z.number().int().min(1).max(100).default(30) }),
+    annotations: { readOnlyHint: true },
+  }, async ({ status, limit }) => {
+    let q = db.from('proposals').select('id, kind, status, payload, note, created_at, decided_at')
+    if (status) q = q.eq('status', status)
+    const { data, error } = await q.order('created_at', { ascending: false }).limit(limit)
+    if (error) return problem(`提案を読めませんでした: ${error.message}`)
+    return text(`提案は ${(data as Row[]).length} 件です。`, (data as Row[]).map(formatProposal))
   })
 }
 
