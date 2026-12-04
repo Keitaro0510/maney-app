@@ -76,8 +76,10 @@ function setup({ details, detailsError = null, answer = 'approve', local = false
     auth: {
       oauth: {
         getAuthorizationDetails: async id => { calls.push(['details', id]); return { data: details ?? null, error: detailsError }; },
-        approveAuthorization: async id => { calls.push(['approve', id]); return approveResult ?? { data: { redirect_url: `${CLAUDE}?code=OK&state=S` }, error: null }; },
-        denyAuthorization: async id => { calls.push(['deny', id]); return denyResult ?? { data: { redirect_url: `${CLAUDE}?error=access_denied&state=S` }, error: null }; },
+        approveAuthorization: async (id, options) => { calls.push(['approve', id]); assert.deepEqual(options, { skipBrowserRedirect: true }); // 自動で移らない（移るのは ui.redirect だけ）
+ return approveResult ?? { data: { redirect_url: `${CLAUDE}?code=OK&state=S` }, error: null }; },
+        denyAuthorization: async (id, options) => { calls.push(['deny', id]); assert.deepEqual(options, { skipBrowserRedirect: true }); // 許せないつなぎ先へ、勝手に移らない
+ return denyResult ?? { data: { redirect_url: `${CLAUDE}?error=access_denied&state=S` }, error: null }; },
       },
     },
   };
