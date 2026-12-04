@@ -81,6 +81,9 @@ export async function runConsent(deps: ConsentDeps): Promise<ConsentResult> {
   const id = pendingAuthorizationId(storage, now());
   if (!id) return 'none';
   const oauth = supa.auth.oauth;
+  // supabase-js は、許可・拒否のあと、ブラウザを自動で戻り先へ移す（skipBrowserRedirect を付けないと）。
+  // 許せないつなぎ先へも移ってしまい、知らせが読めず、だれでも登録できる戻り先へ人を連れて行くことになる。移るかどうかは、ここで決める
+  const noAutoRedirect = { skipBrowserRedirect: true };
   const { data, error } = await oauth.getAuthorizationDetails(id);
   clearPendingAuthorizationId(storage); // 1回きり（失敗しても、同じ id でやり直さない）
   if (error || !data) { ui.notify('許可の依頼を読み込めませんでした。Claude からもう一度つなぎ直してください。'); return 'error'; }
@@ -88,12 +91,12 @@ export async function runConsent(deps: ConsentDeps): Promise<ConsentResult> {
   if (!('authorization_id' in data)) { ui.redirect((data as { redirect_url: string }).redirect_url); return 'already'; }
   const host = redirectHost(data.redirect_uri);
   if (!host || !isAllowedRedirect(data.redirect_uri, local)) {
-    await oauth.denyAuthorization(id); // 戻り先へは移らず、依頼だけ閉じる
+    await oauth.denyAuthorization(id, noAutoRedirect); // 戻り先へは移らず、依頼だけ閉じる
     ui.notify(`許可できないつなぎ先からの依頼でした（${host ?? data.redirect_uri}）。何も許可していません。`);
     return 'blocked';
   }
   const answer = await ui.ask({ clientName: data.client.name, host });
-  const result = answer === 'approve' ? await oauth.approveAuthorization(id) : await oauth.denyAuthorization(id);
+  const result = answer === 'approve' ? await oauth.approveAuthorization(id, noAutoRedirect) : await oauth.denyAuthorization(id, noAutoRedirect);
   if (result.error || !result.data) { ui.notify('許可の結果を送れませんでした。もう一度つなぎ直してください。'); return 'error'; }
   ui.redirect(result.data.redirect_url);
   return answer === 'approve' ? 'approved' : 'denied';
