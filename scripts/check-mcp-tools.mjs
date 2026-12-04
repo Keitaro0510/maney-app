@@ -238,6 +238,23 @@ try {
     console.log(`■ ${name}（読むだけのつなぎ先）\n  ${out.split('\n').slice(0, 6).join('\n  ')}\n`);
   }
   console.log('読むだけのつなぎ先: 家計簿・お金・ジム・1日の予定のツールが動くことを確かめました');
+  // 提案（D46）: 読むだけのつなぎ先にだけ出る。出した提案は承認待ちになり、データはまだ変わらない
+  for (const p of ['propose_plan', 'propose_task', 'propose_card_bill', 'propose_salary', 'list_proposals']) {
+    assert.ok(roTools.includes(p), `${p} が読むだけのつなぎ先に出ていない`);
+    assert.ok(!claudeTools.includes(p), `${p} が Claude に出ている（Claude は直接書く）`);
+  }
+  const before = (await supa.from('plans').select('id')).data.length;
+  const proposed = await roCall('propose_plan', { title: '提案の確認', start_date: '2027-03-15', start_time: '19:00', note: '確認' });
+  console.log(`■ propose_plan\n  ${proposed.split('\n')[0]}\n`);
+  assert.equal((await supa.from('plans').select('id')).data.length, before, '提案だけで予定が増えた');
+  const pid = (proposed.match(/"id": "([0-9a-f-]{36})"/) || [])[1];
+  assert.ok(pid, '提案の id が返らない');
+  const pendingList = await roCall('list_proposals', { status: 'pending' });
+  assert.match(pendingList, /承認待ち/);
+  // アプリ（このスクリプトのふつうのログイン）で却下して片付ける
+  const { data: decided, error: decideErr } = await supa.rpc('decide_proposal', { p_id: pid, p_approve: false });
+  assert.equal(decideErr, null); assert.equal(decided.status, 'rejected');
+  console.log('提案: Muse の形のつなぎ先から提案でき、データは変わらず、アプリで却下できることを確かめました');
   console.log('すべて確かめました');
 } finally {
   // 片付け（途中で止まったときも）

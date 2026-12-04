@@ -246,9 +246,12 @@ flowchart LR
 | `private.share_codes` | 共有コード（1人1つ。16桁）と、共有で見せる名前（1〜20文字） | 相手に渡して、カレンダーの共有を申請してもらう（D39） |
 | `private.calendar_shares` | 見せる人・見る人・承認済みか・見る人が付けた呼び名 | 承認された相手にだけ、予定とシフトを返す（D39） |
 | `public.push_subscriptions` | 通知（Web Push）の購読情報（端末ごとに1行。送り先・暗号の鍵・端末の名前） | 朝の通知を送る（D36）。端末に結び付く情報なので、**毎日の写し・読み込み・行の履歴には入れない**（バックアップに含めない。戻したら、端末で通知を登録し直す）。登録は関数 `register_push_subscription` だけ（同じ端末を別の人が登録したら付け替える）。アプリは自分の行を読む・消すだけ |
+| `public.proposals` | Muse などからの提案（予定・タスクの追加、カードの引き落とし額・給料の実額の確定）。出どころ・中身（`payload`）・相手のメモ・状態（承認待ち・承認済み・却下）・承認の結果 | Muse の書き込みの代わり（D46）。足すのは関数 `propose` だけ（承認待ちは50件まで）、承認・却下は関数 `decide_proposal` だけ（アプリのログインだけが呼べる）。承認すると、`payload` の決まった項目から変更を作り、アプリと同じ `apply_op` で保存し、同じ取引で「承認済み」にする（二重に保存されない）。一時的なものなので、**毎日の写し・読み込み・行の履歴には入れない** |
 | `private.push_cron` | 朝の通知を呼ぶ設定（1行）。送り先の URL（空なら送らない）と、`push` 関数との合言葉 | `pg_cron` の `push-daily`（毎日 23:00 UTC ＝ 日本時間の朝8:00）が、`pg_net` で関数を呼ぶ（D36）。合言葉は DB ごとにランダムで、アプリは読めない |
 
 カレンダーの共有（D39）の2つの表は、アプリが直接は読み書きできず、関数（`get_my_share_code`・`get_my_share_name`・`set_my_share_name`・`request_calendar_share`・`list_calendar_shares`・`respond_calendar_share`・`revoke_calendar_share`・`shared_calendar` など）だけを通す。`shared_calendar` が返すのは、承認済みの相手の予定（id・タイトル・日付・時刻・色）とシフト（id・日付・時刻・バイト先の名前）だけで、予算・カード・メモ・時給などは返さない。
+
+**作成元（D46。2026-12-04）**: `plans`・`tasks`・`shifts`・`card_bill_actuals`・`salary_actuals` に `created_via`（空＝アプリ・`claude`＝Claude・`muse`＝Muse の提案を承認したもの）。入れるときにトリガー `set_created_via` が決め、あとから変えられない（Claude が送ってきた値は使わず `claude` にする。アプリが送ってきた値は、写しからの読み込みで消えないよう、そのまま残す）。画面では、予定・シフト・タスク・引き落としの実額に「Claude が追加」「Muse の提案」と小さく出す。
 
 **つなぎ先ごとの書き込みの制限（D46。2026-12-04）**: `public` の全テーブルと、`private.share_codes`・`private.calendar_shares` に、文ごとのトリガー `guard_client_write` を付けている。トークンの `client_id` から出どころ（`private.request_client_kind()`。`app`＝アプリのログイン・サーバーの処理／`claude`＝戻り先が claude.ai だけの OAuth クライアント／`other`＝それ以外）を見て、`other`（Muse など）の書き込みを止める（直接・`apply_op`・定義者権限の関数のどれでも）。読むのは止めない。**テーブルを足したら、このトリガーも付ける**（`supabase/tests/database/18_client_write_guard.test.sql` が、付け忘れを見つける）。
 

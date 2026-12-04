@@ -1,6 +1,7 @@
 // 祝日とカレンダーの画面（D20 の 9）。
 import { state } from '../state.ts';
-import { save } from '../sync.ts';
+import { save, currentRows } from '../sync.ts';
+import { viaOf } from '../proposals.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS } from '../dates.ts';
 import { followMonth } from '../clock.ts';
 import * as MoneyUI from '../ui.ts';
@@ -253,7 +254,8 @@ function buildDay(ds: string): DayItem[]{
       if(card._deleted&&!amt)return; // 削除したカードは、引き落とす分があるときだけ出す
       const billDate=new Date(y,m,billD),todayDate=new Date(gY(),gM(),gD());
       const isFuture=billDate>todayDate;
-      push(-1,itemHtml({kind:`${isFuture?'カードの引き落とし予定日':'カードの引き落とし日'}${actual?'・実額':''}`,name:esc(card.name),sub:`${fmtMD(billCycle.cs)}〜${fmtMD(billCycle.ce)} の利用分`,amt:'−'+yen(amt)}));
+      const actualVia=actual?viaOf(currentRows(),'card_bill_actuals',actual._id):''; // 実額を Muse の提案で入れたなど（D46）
+      push(-1,itemHtml({kind:`${isFuture?'カードの引き落とし予定日':'カードの引き落とし日'}${actual?'・実額':''}${actualVia?'・'+actualVia:''}`,name:esc(card.name),sub:`${fmtMD(billCycle.cs)}〜${fmtMD(billCycle.ce)} の利用分`,amt:'−'+yen(amt)}));
     }
   });
   fcList.forEach(fc=>{
@@ -272,7 +274,8 @@ function buildDay(ds: string): DayItem[]{
     // 名前とメモは、自由に入れた文字なのでエスケープする
     const title=esc(p.title);
     const check=`<label class="plan-done" title="済みにすると、予算を見込みの支出に入れません"><input type="checkbox" ${p.done?'checked':''} aria-label="「${title}」を済みにする（予算に含めない）" ${record} data-cal-action="toggle-plan"><span class="check-box${p.done?' is-done':''}" aria-hidden="true"></span></label>`;
-    const kind=['予定',timeRange(t),isMultiDay?`${ds2d(p.dateStart || p.date).getDate()}〜${ds2d(p.dateEnd || p.date).getDate()}日`:''].filter(Boolean).join('・');
+    // 作成元（Claude が追加・Muse の提案。D46）も、小さなラベルに添える
+    const kind=['予定',timeRange(t),isMultiDay?`${ds2d(p.dateStart || p.date).getDate()}〜${ds2d(p.dateEnd || p.date).getDate()}日`:'',viaOf(currentRows(),'plans',p._id)].filter(Boolean).join('・');
     const sub=[p.memo?esc(p.memo):'',p.done?'<span class="plan-done-note">済み・予算に含めない</span>':''].filter(Boolean).join('<br>');
     const main=itemHtml({kind,name:`${dotHtml(c.dot)} ${title}`,sub,lead:check,amt:(p.budget||0)>0?'−'+yen(p.budget||0):'',acts,cls:'plan-ri-main'});
     push(t.min,`<div class="ri plan-ri${p.done?' done':''}">${main}${prepHtml(p._id,title,c.dot,planList,allTasks)}</div>`);
@@ -280,7 +283,8 @@ function buildDay(ds: string): DayItem[]{
   shifts.forEach(s=>{
     const c=jobColorByName(s.job),r=calcShiftInc(s);
     const sub=[r.restMin>0?`休憩${r.restMin}分`:'',r.nightH>0?`深夜${r.nightH.toFixed(1)}h`:'',r.transport>0?`交通費 ${yen(r.transport)}`:''].filter(Boolean).join('　');
-    push(hm2min(s.start || ''),itemHtml({kind:`シフト・${s.start}〜${s.end}`,name:esc(s.job),sub,dot:c.dot,amt:'+'+yen(r.total),amtIn:true}));
+    const via=viaOf(currentRows(),'shifts',s._id);
+    push(hm2min(s.start || ''),itemHtml({kind:`シフト・${s.start}〜${s.end}${via?'・'+via:''}`,name:esc(s.job),sub,dot:c.dot,amt:'+'+yen(r.total),amtIn:true}));
   });
   lds.forEach(l=>{
     const amt=parseInt(String(l.amount));

@@ -1,0 +1,107 @@
+// Muse などからの提案（Issue #238・D46）と、作成元（だれが作ったか）の、画面を使わない部分。tests/proposals.test.mjs。
+// 提案の中身は、Muse が書いたメモ（note）ではなく、承認で保存される項目（payload）から言葉にする（メモと中身が違っても、だまされないように）
+import type { Rows } from './data.ts';
+
+type Row = Record<string, unknown>;
+const DAYS = ['日', '月', '火', '水', '木', '金', '土'];
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && /^-?\d+$/.test(v) ? Number(v) : null);
+const yen = (v: unknown): string => { const n = num(v); return n === null ? '（金額なし）' : `¥${n.toLocaleString()}`; };
+const isDate = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s);
+/** '2026-12-12' → '12/12（土）' */
+export function mdw(s: string): string {
+  if (!isDate(s)) return s || '（日付なし）';
+  const [y, m, d] = s.split('-').map(Number);
+  return `${m}/${d}（${DAYS[new Date(y, m - 1, d).getDay()]}）`;
+}
+const ym = (s: string): string => (isDate(s) ? `${Number(s.slice(0, 4))}年${Number(s.slice(5, 7))}月` : s || '（月なし）');
+const hm = (s: string): string => s.slice(0, 5);
+const nameOf = (rows: Rows, table: string, id: unknown): string | null => {
+  const r = (rows[table] || []).find(x => x.id === id);
+  return r ? str(r.name) || str(r.title) || null : null;
+};
+
+/** 作成元のラベル（アプリで作ったものは空） */
+export function viaLabel(via: unknown): string {
+  return via === 'claude' ? 'Claude が追加' : via === 'muse' ? 'Muse の提案' : '';
+}
+
+/** 行の作成元のラベル（table の id の行の created_via） */
+export function viaOf(rows: Rows, table: string, id: unknown): string {
+  if (!id) return '';
+  return viaLabel((rows[table] || []).find(r => r.id === id)?.created_via);
+}
+
+export type ProposalView = { title: string; lines: string[]; from: string; note: string };
+
+/** 提案を、承認の画面に出す言葉にする */
+export function describeProposal(p: Row, rows: Rows): ProposalView {
+  const v = (p.payload && typeof p.payload === 'object' ? p.payload : {}) as Row;
+  const from = str(p.client_name) || (p.source === 'muse' ? 'Muse' : p.source === 'claude' ? 'Claude' : 'つなぎ先');
+  const note = str(p.note);
+  if (p.kind === 'plan') {
+    const start = str(v.start_date), end = str(v.end_date) || start;
+    const time = str(v.start_time) ? `${hm(str(v.start_time))}${str(v.end_time) ? `〜${hm(str(v.end_time))}` : '〜'}` : '終日';
+    const card = v.card_id ? nameOf(rows, 'cards', v.card_id) : null;
+    const budget = num(v.budget) ?? 0;
+    return {
+      title: '予定を追加', from, note,
+      lines: [
+        `「${str(v.title)}」`,
+        `${mdw(start)}${end !== start ? `〜${mdw(end)}` : ''}　${time}`,
+        ...(budget > 0 ? [`予算 ${yen(budget)}・${v.card_id ? `カード（${card ?? '見つからないカード'}）` : '現金・口座'}`] : []),
+        ...(str(v.memo) ? [`メモ: ${str(v.memo)}`] : []),
+      ],
+    };
+  }
+  if (p.kind === 'task') {
+    const plan = v.plan_id ? nameOf(rows, 'plans', v.plan_id) : null;
+    const tags = Array.isArray(v.tags) ? v.tags.filter(t => typeof t === 'string') : [];
+    return {
+      title: 'タスクを追加', from, note,
+      lines: [
+        `「${str(v.title)}」`,
+        str(v.due_date) ? `期限 ${mdw(str(v.due_date))}` : '期限なし',
+        ...(plan ? [`予定「${plan}」の準備`] : []),
+        ...(tags.length ? [`タグ: ${tags.join('、')}`] : []),
+        ...(str(v.memo) ? [`メモ: ${str(v.memo)}`] : []),
+      ],
+    };
+  }
+  if (p.kind === 'card_bill_actual') {
+    const card = nameOf(rows, 'cards', v.card_id) ?? '見つからないカード';
+    const month = str(v.bill_month);
+    const now = (rows.card_bill_actuals || []).find(a => a.card_id === v.card_id && str(a.bill_month).slice(0, 7) === month.slice(0, 7));
+    return {
+      title: '引き落とし額を確定', from, note,
+      lines: [
+        `${card}・${ym(month)}の引き落とし`,
+        now ? `今の実額 ${yen(now.actual_amount)} → ${yen(v.actual_amount)}` : `見込み ${yen(v.estimated_amount)} → 実額 ${yen(v.actual_amount)}`,
+      ],
+    };
+  }
+  if (p.kind === 'salary_actual') {
+    const job = nameOf(rows, 'jobs', v.job_id) ?? '見つからないバイト先';
+    const month = str(v.pay_month);
+    const now = (rows.salary_actuals || []).find(a => a.job_id === v.job_id && str(a.pay_month).slice(0, 7) === month.slice(0, 7));
+    return {
+      title: '給料の実額を確定', from, note,
+      lines: [
+        `${job}・${ym(month)}の給料${str(v.paid_on) ? `（${mdw(str(v.paid_on))}に振り込み）` : ''}`,
+        now ? `今の実額 ${yen(now.actual_amount)} → ${yen(v.actual_amount)}` : `見込み ${yen(v.estimated_amount)} → 実額 ${yen(v.actual_amount)}`,
+      ],
+    };
+  }
+  return { title: '知らない種類の提案', from, note, lines: ['この提案は、このアプリでは承認できません（却下してください）'] };
+}
+
+/** 承認の結果（decide_proposal が返す apply_op の結果）を、知らせの文にする。成功なら null */
+export function decideProblem(result: unknown): string | null {
+  const r = result as { status?: string } | null;
+  if (!r) return '保存できませんでした';
+  if (r.status === 'applied' || r.status === 'rejected') return null;
+  if (r.status === 'already') return 'この提案は、もう承認か却下されています';
+  if (r.status === 'conflict') return '保存できませんでした（同じものがあるか、ほかで変更されています）。アプリを読み込み直して、もう一度お願いします';
+  if (r.status === 'stale_epoch') return 'データの移行があったため保存できませんでした。アプリを開き直してください';
+  return `保存できませんでした（${String(r.status)}）`;
+}

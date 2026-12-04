@@ -13,6 +13,7 @@ import { bindLedgerControls, onLedgerDayChanged } from './screens/ledger.ts';
 import { bindTaskControls, maybeShowStartupTasks } from './screens/tasks.ts';
 import { bindBackupControls } from './screens/backup.ts';
 import { bindHomeControls } from './screens/home.ts';
+import { bindProposalControls, refreshProposals } from './screens/proposals.ts';
 import { bindAtmControls } from './screens/atm.ts';
 import { bindMonthlyControls } from './screens/monthly.ts';
 import { bindSettingsControls } from './screens/settings.ts';
@@ -54,6 +55,7 @@ export function startBootstrap(): void {
   bindTaskControls();
   bindBackupControls();
   bindHomeControls();
+  bindProposalControls();
   bindAtmControls();
   bindMonthlyControls();
   bindSettingsControls();
@@ -94,10 +96,10 @@ export function startBootstrap(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     watcher.check();
-    void resyncRemote().then(() => maybeShowStartupTasks(true));
+    void resyncRemote().then(() => maybeShowStartupTasks(true)).then(refreshProposals); // Muse などからの提案も読み直す（D46）
   });
   window.addEventListener('focus', () => watcher.check());
   window.addEventListener('online', resyncRemote);
   captureAuthorizationId(); // Claude などからの許可の依頼（?authorization_id=...）。ログインを挟んでも忘れないよう、先に端末に置く（D37）
-  void loadData().then(maybeAskConsent);
+  void loadData().then(maybeAskConsent).then(refreshProposals);
 }
