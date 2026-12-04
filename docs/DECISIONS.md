@@ -1606,7 +1606,7 @@ D33 の4つの表情は、ここまでで出そろった。
 3. **書き込みの制限は、名前ではなく戻り先で決め、DB で止める**。戻り先が claude.ai だけのクライアントを Claude、client_id のないもの（アプリ）を今まで通りとし、それ以外（Muse を含む）は**読むだけ**。OAuth のトークンでも REST の API を直接呼べば RLS を通って書けてしまうので、MCP のツールを絞るだけでは足りない
 
 作り（2026-12-04）:
-- DB: `private.request_client_kind()`（出どころ。`public.request_client_kind()` で読める）と、`public` の全テーブル・カレンダーの共有の表に付けた文ごとのトリガー `guard_client_write`（`20261204120000_client_write_guard.sql`）。`other` の書き込みは、直接・`apply_op`・定義者権限の関数のどれでも `42501` で止まる。pgTAP（`18_client_write_guard.test.sql`）で、全テーブルに付いていること・見分け・止まること・Claude とアプリは書けることを確かめた
+- DB: `private.request_client_kind()`（出どころ。`public.request_client_kind()` で読める）と、`public` の全テーブル・カレンダーの共有の表に付けた文ごとのトリガー `guard_client_write`（`20261204032656_client_write_guard.sql`）。`other` の書き込みは、直接・`apply_op`・定義者権限の関数のどれでも `42501` で止まる。pgTAP（`18_client_write_guard.test.sql`）で、全テーブルに付いていること・見分け・止まること・Claude とアプリは書けることを確かめた
 - MCP: `request_client_kind` を読み、`claude`・`app` のときだけ書き込みのツールを出す（`other` には読むツールだけ）。読めないときは出さない
 - アプリ: 許可リストに `https://keitaro0510.github.io/maney-app/oauth-code.html` を足した。読むだけのつなぎ先には、同意画面で「読むだけです」と出す（題名も「〇〇につなぎますか？」）。`oauth-code.html` は外のファイルを読まず、コードを外へ送らない。開いたら URL からコードを消す（写すのは欄から）
 - ローカルの確かめ（`scripts/check-mcp-tools.mjs`）: Claude の形の戻り先で全ツールが通ること、コードのページの戻り先のクライアントでは、書き込みのツールが出ず、直接も `apply_op` も止まり、読めることを確かめた
