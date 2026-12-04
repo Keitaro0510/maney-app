@@ -52,6 +52,13 @@ Claude（スマホ）──OAuth──▶ Supabase Auth（認可サーバー）�
 - 同意画面は Supabase が持たない。**アプリに作る**（本実装で。D37）
 - 発行されるのは、ふつうのログインと同じ種類の JWT（`client_id` が付く）。`auth.uid()` を使う今の RLS が、そのまま効く
 
+## Muse など、Claude 以外からつなぐ（D46。2026-12-04）
+
+- **読むだけ**。書き込みは、DB のトリガー（`guard_client_write`）が止める。MCP も読むツールだけを出す
+- 戻り先（redirect_uri）は、アプリの「コードを表示するページ」 `https://keitaro0510.github.io/maney-app/oauth-code.html` にしてもらう（許可リストにあるのは、これと claude.ai だけ）
+- つなぎ方: 1. つなぐ相手（Muse）に、上の戻り先でクライアントを登録してもらい、許可の URL を出してもらう 2. その URL を、maney にログインしているブラウザで開く 3. 同意画面（「読むだけです」と出る）で「つなぐ」 4. コードのページに出た URL を、コピーして相手に渡す（相手が PKCE の合言葉と一緒にトークンに換える）
+- やめるとき: 本番の DB の `auth.oauth_clients` から、そのクライアントを消す（許可・ログインの記録も一緒に消える）
+
 ## ローカルで試す（検証のときだけ、設定を変える）
 
 リポジトリの `supabase/config.toml` は、CI が壊れないよう、MCP の設定を**切った状態**にしてある。試すときだけ変える。**変えたら、コミットしない**。
@@ -77,7 +84,7 @@ Claude（スマホ）──OAuth──▶ Supabase Auth（認可サーバー）�
    curl -si -X POST http://127.0.0.1:54321/functions/v1/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}' | grep -i '^HTTP\|www-authenticate'
    curl -s http://127.0.0.1:54321/functions/v1/mcp/oauth-protected-resource
    ```
-5. テストユーザーを作り、OAuth の一連の流れを通す
+5. テストユーザーを作り、OAuth の一連の流れを通す（`check-mcp-tools.mjs` は、Claude の形の戻り先と、読むだけのつなぎ先の両方を試す）
    ```bash
    curl -s -X POST http://127.0.0.1:54321/auth/v1/signup -H 'apikey: <ローカルの publishable key>' -H 'Content-Type: application/json' -d '{"email":"mcp-spike@example.com","password":"spike-password-123"}'
    node scripts/check-mcp-oauth.mjs

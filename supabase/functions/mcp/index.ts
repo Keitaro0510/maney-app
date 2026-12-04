@@ -1,4 +1,4 @@
-// Claude から予定・タスクを入れる・変える MCP サーバー（Issue #190・D37）。
+// Claude から予定・タスクを入れる・変える MCP サーバー（Issue #190・D37）。Muse など、Claude 以外のつなぎ先には読むツールだけを出す（Issue #238・D46）。
 // 認証は、Supabase Auth を OAuth 2.1 の認可サーバーにする。この関数は、トークンを確かめて、その人として動く（RLS が効く）。
 // 触れるのは、予定（plans）・タスク（tasks）・シフト（shifts）と、カード・バイト先の名前だけ。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録・残高・設定は、読めない・書けない。
 // 書き込みは、アプリと同じ apply_op（履歴・競合の検知・二重保存の防止つき）を通す。削除も履歴に残り、戻せる（docs/db/RESTORE.md）。
@@ -100,7 +100,10 @@ const tags = z.array(z.string().min(1).max(60)).max(20)
 
 const PLAN_ASK = '時間（開始・終了）、予算（金額）、払い方（現金かカードか。カードならどのカードか）を、ユーザーが言っていないときは、呼ぶ前に必ず聞くこと。聞いて「なし」「決まっていない」と言われたら、省いて呼ぶ。'
 
-function registerTools(server: McpServer, db: Db): void {
+/** canWrite: 書き込みのツールを出すか。Claude（とアプリ）だけ。Muse など、それ以外のつなぎ先は読むだけ（D46。DB のトリガーでも止める） */
+function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
+  // deno-lint-ignore no-explicit-any
+  const writeTool: typeof server.registerTool = canWrite ? server.registerTool.bind(server) : ((() => undefined) as any)
   // ---------- 読む ----------
   server.registerTool('list_cards', {
     description: '登録されているカードの名前の一覧（予定の払い方で、カード払いのときに、どのカードか確かめるため）。',
@@ -189,7 +192,7 @@ function registerTools(server: McpServer, db: Db): void {
 
   // ---------- シフト ----------
   const SHIFT_ASK = '休憩（分）を、ユーザーが言っていないときは、呼ぶ前に聞くこと（「なし」と言われたら 0）。バイト先が1つだけなら、聞かずにそれでよい。複数あって指定がないときは、list_jobs で確かめて聞く。'
-  server.registerTool('add_shift', {
+  writeTool('add_shift', {
     description: `バイトのシフトを1件追加する。${SHIFT_ASK} 時給は指定しない（バイト先の時給が自動で入る）。退勤は、出勤より後の時刻にする（日をまたぐシフトは、アプリでも入れられない）。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じバイト先・同じ日・同じ時間のシフトがすでにあるときは、入れずに知らせる。シフトを入れると、今年の収入の予想が変わる。`,
     inputSchema: z.object({
       job: z.string().min(1).max(100).describe('バイト先の名前'),
@@ -214,7 +217,7 @@ function registerTools(server: McpServer, db: Db): void {
     return text(`シフトを追加しました: ${describeShift(formatShift({ ...built.value, id: rowId }, await jobNamesOf(db)))}`, { id: rowId })
   })
 
-  server.registerTool('update_shift', {
+  writeTool('update_shift', {
     description: 'シフトを変える（バイト先・日付・出勤・退勤・休憩）。変えたい項目だけ渡す。時間を変えるときは、出勤と退勤の両方がそろって、退勤が出勤より後になること。バイト先を変えると、時給も新しいバイト先のものになる。id は list_shifts で確かめる。シフトを変えると、今年の収入の予想が変わる。',
     inputSchema: z.object({
       id,
@@ -237,7 +240,7 @@ function registerTools(server: McpServer, db: Db): void {
     return text(`シフトを変えました: ${describeShift(formatShift({ ...current, ...built.value.merged }, names))}`)
   })
 
-  server.registerTool('delete_shift', {
+  writeTool('delete_shift', {
     description: 'シフトを削除する。削除は履歴に残り、あとから戻せるが、ユーザーに、どのシフトを消すか確かめてから呼ぶこと。シフトを消すと、今年の収入の予想が変わる。id は list_shifts で確かめる。',
     inputSchema: z.object({ id }),
     annotations: { destructiveHint: true },
@@ -250,7 +253,7 @@ function registerTools(server: McpServer, db: Db): void {
   })
 
   // ---------- 予定 ----------
-  server.registerTool('add_plan', {
+  writeTool('add_plan', {
     description: `予定を1件追加する。${PLAN_ASK} カードで払うときは、先に list_cards でカードの名前を確かめる。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じタイトル・同じ日の予定がすでにあるときは、入れずに知らせる。`,
     inputSchema: z.object({
       title: z.string().min(1).max(200),
@@ -279,7 +282,7 @@ function registerTools(server: McpServer, db: Db): void {
     return text(`予定を追加しました: ${describePlan(formatPlan({ ...built.value, id: rowId }, cards))}`, { id: rowId })
   })
 
-  server.registerTool('update_plan', {
+  writeTool('update_plan', {
     description: `予定を変える（日付・時間・予算・払い方・タイトル・メモ・済み）。変えたい項目だけ渡す。はじめの日だけ変えると、期間の長さを保って終わりの日もずれる。時間を消して終日にするときは start_time に null。カード払いから現金にするときは payment を cash に。id は list_plans で確かめる。時間・予算・払い方を足したり変えたりするとき、ユーザーが具体的に言っていなければ、聞いてから呼ぶこと。`,
     inputSchema: z.object({
       id,
@@ -315,7 +318,7 @@ function registerTools(server: McpServer, db: Db): void {
     return text(`予定を変えました: ${describePlan(formatPlan({ ...current, ...built.value.merged }, cards))}${note}`)
   })
 
-  server.registerTool('delete_plan', {
+  writeTool('delete_plan', {
     description: '予定を削除する。削除は履歴に残り、あとから戻せるが、ユーザーに、どの予定を消すか確かめてから呼ぶこと。id は list_plans で確かめる。準備のタスクがひもづいている予定は、prep_tasks を省くと消さずに件数を返すので、「一緒に消す（delete）」か「タスクは残す（keep。ひもづけだけ外す）」かをユーザーに聞いてから、prep_tasks を付けて呼び直す。',
     inputSchema: z.object({
       id,
@@ -339,7 +342,7 @@ function registerTools(server: McpServer, db: Db): void {
   })
 
   // ---------- タスク ----------
-  server.registerTool('add_task', {
+  writeTool('add_task', {
     description: 'タスク（やること）を1件追加する。期限（日付）は、ユーザーが言っていなければ、聞いてよい（なければ省く）。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じタイトル・同じ期限の、まだ終えていないタスクがあるときは、入れずに知らせる。予定の準備（「旅行の前に宿を予約する」など）なら、list_plans で予定の id を確かめて plan_id に渡すと、その予定の準備のタスクになる（アプリの予定の詳細に出る）。何日もある予定は、どの日の id を渡しても、初日の予定にひもづく。',
     inputSchema: z.object({
       title: z.string().min(1).max(200),
@@ -365,7 +368,7 @@ function registerTools(server: McpServer, db: Db): void {
     return text(`タスクを追加しました: ${describeTask(formatTask({ ...built.value, id: rowId }, linked ? [linked.anchor] : []))}`, { id: rowId })
   })
 
-  server.registerTool('update_task', {
+  writeTool('update_task', {
     description: 'タスクを変える（タイトル・期限・メモ・タグ・ひもづく予定）。変えたい項目だけ渡す。期限をなくすときは due_date に null。予定の準備にするときは plan_id に予定の id（何日もある予定は初日にひもづく）、ひもづけを外すときは null。id は list_tasks で確かめる。済みにするときは complete_task を使う。',
     inputSchema: z.object({
       id,
@@ -390,7 +393,7 @@ function registerTools(server: McpServer, db: Db): void {
     return text(`タスクを変えました: ${describeTask(formatTask({ ...current, ...built.value.merged }, await plansForGroup(db)))}`)
   })
 
-  server.registerTool('complete_task', {
+  writeTool('complete_task', {
     description: 'タスクを済みにする（done を false にすると、未完了に戻す）。id は list_tasks で確かめる。',
     inputSchema: z.object({ id, done: z.boolean().default(true) }),
     annotations: { idempotentHint: true },
@@ -404,7 +407,7 @@ function registerTools(server: McpServer, db: Db): void {
     return text(`タスクを${done ? '済みにしました' : '未完了に戻しました'}: ${describeTask(formatTask({ ...current, completed_at }))}`)
   })
 
-  server.registerTool('delete_task', {
+  writeTool('delete_task', {
     description: 'タスクを削除する。削除は履歴に残り、あとから戻せるが、ユーザーに、どのタスクを消すか確かめてから呼ぶこと。終えたタスクは、消さずに complete_task で済みにするのがふつう。id は list_tasks で確かめる。',
     inputSchema: z.object({ id }),
     annotations: { destructiveHint: true },
@@ -433,10 +436,13 @@ Deno.serve(
     // 1. MCP クライアントに「どこで認証するか」を教える 2. その人のトークンを確かめ、その人として動くクライアントを渡す
     [withOAuthProtectedResource(), withSupabase({ auth: 'user' })],
     async (req, { supabase }) => {
+      // どのつなぎ先か（D46）。読めなければ、書き込みを出さない（安全な側に倒す）
+      const { data: kind } = await supabase.rpc('request_client_kind')
+      const canWrite = kind === 'claude' || kind === 'app'
       // Edge Functions は状態を持たないので、リクエストごとにサーバーを作る
       const handler = createMcpHandler(() => {
         const server = new McpServer({ name: 'maney', version: '0.1.0' })
-        registerTools(server, supabase)
+        registerTools(server, supabase, canWrite)
         return server
       })
       return handler.fetch(req)

@@ -27,7 +27,8 @@ function supaTarget(command) {
 }
 
 // まだ Vite を通さないファイル（そのまま公開する）
-const STATIC_FILES = ['css', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+// oauth-code.html: MCP の OAuth で、自分で戻り先を持たないクライアント（Muse）のための、コードを表示するページ（D46）。Vite を通さず、そのまま出す
+const STATIC_FILES = ['css', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'oauth-code.html'];
 
 function copyStaticFiles() {
   let outDir;
