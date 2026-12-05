@@ -74,7 +74,9 @@ export default defineConfig(({ command }) => {
     minify: supa.target === 'prod',
     sourcemap: supa.target === 'prod',
     cssMinify: false,
-    // トップレベルの await（ES2022）を使えない対象にする。使うと、待っている間に js/ の <script> が先に動いてしまう（D17）
+    // トップレベルの await（ES2022）を使えない対象にしている（D17）。
+    // 始めの理由（待っている間に js/ の <script> が先に動く）は、js/ を消したので今はない。
+    // ただ es2022 に上げても得るものがほとんどないので、そのままにしている（2026-12-05）。使いたくなったら、下の onLog の止める処理と一緒に外す
     target: 'es2021',
     modulePreload: false, // Service Worker がビルドした全ファイルを先読みする
     rolldownOptions: {
