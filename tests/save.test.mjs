@@ -174,17 +174,17 @@ test('設定を変えると、設定の行の更新になる', () => {
 });
 
 test('数値にできない金額はエラーにする（DB に送らない）', () => {
-  assert.throws(() => changesAfter(st => { st.wds.push({ date: '2026-10-30', amount: 'abc' }); }), /数値ではありません/);
+  assert.throws(() => changesAfter(st => { st.budget = 'abc'; }), /数値ではありません/);
 });
 
 test('変更を重ねた行から作った st は、変えた内容になっている', () => {
   const base = fixture.rows;
   const st = rowsToSt(base);
-  st.wds.push({ date: '2026-10-30', amount: 1000 });
+  st.catExp.push('日用品');
   st.budget = 70000;
   const after = stToRows(st, base, options());
-  const rebuilt = rowsToSt(applyChanges(base, diffRows(base, after), NOW));
-  assert.equal(rebuilt.wds.length, 3);
+  const rebuilt = rowsToSt(applyChanges(base, diffRows(base, after, COMPAT_TABLES), NOW));
+  assert.ok(rebuilt.catExp.includes('日用品'));
   assert.equal(rebuilt.budget, 70000);
   assert.deepStrictEqual(diffRows(after, stToRows(rebuilt, after, options())), [], '作り直した st から、もう一度変更は出ない');
 });
@@ -310,10 +310,9 @@ const task = {
 };
 const withTasks = { ...fixture.rows, tasks: [task] };
 
-test('固定費と tasks は互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
-  assert.deepStrictEqual(DIRECT_TABLES, ['fixed_costs', 'tasks']);
-  assert.ok(TABLES.includes('tasks') && TABLES.includes('fixed_costs'));
-  assert.ok(!COMPAT_TABLES.includes('tasks') && !COMPAT_TABLES.includes('fixed_costs'));
+test('固定費・引き出し・tasks は互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
+  assert.deepStrictEqual(DIRECT_TABLES, ['fixed_costs', 'withdrawals', 'tasks']);
+  for (const t of DIRECT_TABLES) assert.ok(TABLES.includes(t) && !COMPAT_TABLES.includes(t), t);
   assert.ok(!TABLES.includes('fixed_incomes'), '固定収入は固定費にまとめたので読まない（D14）');
   assert.deepStrictEqual([...COMPAT_TABLES, ...DIRECT_TABLES].sort(), [...TABLES].sort());
 });
@@ -347,6 +346,24 @@ test('互換の st から保存しても、固定費（毎月のお金）は消�
   const after = stToRows(st, fixture.rows, options());
   assert.ok(!('fixed_costs' in after), '互換の st は固定費を持たない');
   assert.deepStrictEqual(diffRows(fixture.rows, after, COMPAT_TABLES).map(c => `${c.table}:${c.action}`), ['ledger_entries:insert']);
+});
+
+test('互換の st から保存しても、ATM の引き出しは消えない（D47 の手順1）', () => {
+  const st = rowsToSt(fixture.rows);
+  st.budget = 70000;
+  const after = stToRows(st, fixture.rows, options());
+  assert.ok(!('withdrawals' in after), '互換の st は引き出しを持たない');
+  assert.deepStrictEqual(diffRows(fixture.rows, after, COMPAT_TABLES).map(c => `${c.table}:${c.action}`), ['settings:update']);
+});
+
+test('ATM の引き出しは、直接保存の入り口から保存できる（D47 の手順1）', () => {
+  const changes = [
+    { table: 'withdrawals', action: 'insert', id: 'w-new', row: { date: '2026-10-30', amount: 1000, position: 2 } },
+    { table: 'withdrawals', action: 'delete', id: fixture.rows.withdrawals[0].id },
+  ];
+  assert.equal(checkDirectChanges(changes), changes);
+  const rows = applyChanges(fixture.rows, changes, NOW);
+  assert.deepStrictEqual(rows.withdrawals.map(w => [w.date, w.amount]), [['2026-09-10', 9000], ['2026-10-30', 1000]]);
 });
 
 test('固定費（毎月のお金）は直接保存できる。「来月から金額を変える」は1つの操作で2行を変える', () => {

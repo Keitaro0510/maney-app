@@ -23,13 +23,13 @@ function device(supa) {
       edit(d.st);
       const now = new Date().toISOString();
       const before = d.rows();
-      // js/app.js の save() と同じく、互換の st が持つテーブルだけを比べる（固定費・タスクは直接保存。D1・D14）
+      // src/sync.ts の save() と同じく、互換の st が持つテーブルだけを比べる（固定費・引き出し・タスクは直接保存。D1・D14・D47）
       const changes = diffRows(before, stToRows(d.st, before, { newId: () => crypto.randomUUID(), now }), COMPAT_TABLES);
       if (changes.length) d.outbox.push(makeOp(changes, { id: crypto.randomUUID(), epoch: d.server.epoch, now, server: d.server, outbox: d.outbox }));
       d.rebuild();
       return changes;
     },
-    // js/app.js の saveRows() と同じ（st を通さないテーブル）
+    // src/sync.ts の saveRows() と同じ（st を通さないテーブル）
     saveRows(changes) {
       const now = new Date().toISOString();
       d.outbox.push(makeOp(checkDirectChanges(changes), { id: crypto.randomUUID(), epoch: d.server.epoch, now, server: d.server, outbox: d.outbox }));
@@ -49,10 +49,10 @@ function device(supa) {
   return d;
 }
 
-// 新しいユーザーの st（js/app.js の st の初期値と同じ）
+// 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-10-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
-  ledger: [], cards: [], wds: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0, plans: [],
+  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0, plans: [],
   catExp: ['食費', '交通費', 'その他'], catInc: ['給与', 'その他'],
 });
 
@@ -104,13 +104,13 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   });
   a.save(st => {
     st.plans.push({ id: Date.now(), title: '旅行', date: '2026-11-01', dateStart: '2026-11-01', dateEnd: '2026-11-02', timeStart: '', timeEnd: '', budget: 30000, memo: '', color: 'green', done: false, planCardIdx: 0 });
-    st.wds.push({ date: '2026-10-05', amount: 3000 });
     st.actualInputs.push({ type: 'card', cardKey: 'card-0-2026-10', cardIdx: 0, billY: 2026, billM: 9, actualAmount: 1200, estimatedAmount: 1200 });
     st.actualInputs.push({ type: 'shift', job: 'カフェ', salaryKey: 'カフェ|2026-11', date: '2026-11-25', actualAmount: 13000, estimatedAmount: 13000 });
   });
-  // 毎月のお金（固定費）は st を通さずに保存する（D14）
+  // 毎月のお金（固定費。D14）と ATM の引き出し（D47 の手順1）は、st を通さずに保存する
   const cardId = a.rows().cards[0].id;
   a.saveRows([
+    { table: 'withdrawals', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-05', amount: 3000, position: 0 } },
     { table: 'fixed_costs', action: 'insert', id: crypto.randomUUID(), row: { name: '家賃', amount: 50000, day: 27, kind: 'expense', payment_method: 'bank', card_id: null, start_month: '2026-10-01', end_month: null, position: 0 } },
     { table: 'fixed_costs', action: 'insert', id: crypto.randomUUID(), row: { name: '音楽', amount: 980, day: 2, kind: 'expense', payment_method: 'card', card_id: cardId, start_month: null, end_month: null, position: 1 } },
     { table: 'fixed_costs', action: 'insert', id: crypto.randomUUID(), row: { name: '仕送り', amount: 30000, day: 25, kind: 'income', payment_method: null, card_id: null, start_month: null, end_month: null, position: 2 } },
@@ -129,6 +129,7 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   const fresh = device(alice.supa);
   await fresh.load();
   assert.deepStrictEqual(comparable(fresh.st), local, '別の端末で読み込んでも、同じ画面のデータになる');
+  assert.deepStrictEqual(fresh.rows().withdrawals.map(w => [w.date, w.amount]), [['2026-10-05', 3000]], '引き出しの行も同じ');
   assert.equal(fresh.st.ledger[0].amount, 1500);
   assert.equal(fresh.st.shifts.length, 1);
   assert.equal(fresh.st.cards[0]._deleted, true);
@@ -161,19 +162,21 @@ test('2台の端末の競合: 別の端末が消した記録を編集すると�
   const b = device(alice.supa);
   await a.load();
   await b.load();
-  const id = a.st.wds[0]._id;
+  const w = a.rows().withdrawals[0];
+  const id = w.id;
 
-  a.save(st => { st.wds = st.wds.filter(w => w._id !== id); });
+  a.saveRows([{ table: 'withdrawals', action: 'delete', id }]);
   assert.equal((await a.flush()).kind, 'done');
 
-  b.save(st => { st.wds.find(w => w._id === id).amount = 4000; });
+  // 作り直せるように、更新でも行の中身をすべて送る
+  b.saveRows([{ table: 'withdrawals', action: 'update', id, row: { date: w.date, amount: 4000, position: w.position } }]);
   const res = await b.flush();
   assert.equal(res.conflicts[0].reason, 'missing');
   b.outbox = rewriteForOverwrite(b.outbox, res.op, res.conflicts, crypto.randomUUID());
   assert.equal((await b.flush()).kind, 'done');
 
   await a.load();
-  assert.deepStrictEqual(a.st.wds.map(w => [w._id, w.amount]), [[id, 4000]]);
+  assert.deepStrictEqual(a.rows().withdrawals.map(x => [x.id, x.amount]), [[id, 4000]]);
 });
 
 test('2台の端末の競合: 同じ月の給与の実績を別々に登録すると、サーバーの行をこの端末の内容で更新できる', { skip }, async () => {
@@ -201,15 +204,16 @@ test('2台の端末の競合: 同じ月の給与の実績を別々に登録す�
 test('送れていない操作が続いていても、前の操作が保存できてから送る（base を引き継ぐ）', { skip }, async () => {
   const a = device(alice.supa);
   await a.load();
-  a.save(st => { st.wds.push({ date: '2026-10-20', amount: 700 }); });
-  a.save(st => { st.wds.at(-1).amount = 800; });
-  a.save(st => { st.wds.pop(); });
+  const id = crypto.randomUUID();
+  a.saveRows([{ table: 'withdrawals', action: 'insert', id, row: { date: '2026-10-20', amount: 700, position: 9 } }]);
+  a.saveRows([{ table: 'withdrawals', action: 'update', id, row: { date: '2026-10-20', amount: 800, position: 9 } }]);
+  a.saveRows([{ table: 'withdrawals', action: 'delete', id }]);
   assert.equal(a.outbox.length, 3);
   assert.equal(a.outbox[1].changes[0].base, `pending:${a.outbox[0].id}`);
   assert.equal((await a.flush()).kind, 'done');
   const fresh = device(alice.supa);
   await fresh.load();
-  assert.ok(!fresh.st.wds.some(w => w.date === '2026-10-20'));
+  assert.ok(!fresh.rows().withdrawals.some(w => w.date === '2026-10-20'));
 });
 
 test('ほかのユーザーには、何も見えない', { skip }, async () => {

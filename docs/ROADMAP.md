@@ -143,7 +143,7 @@ DB整備の方針は [PLAN.md](../archive/db-review/PLAN.md) で決め、2026-10
 
 `src/compat.ts`（D9）を、テーブルごとに少しずつ消す。1つのテーブル = 1つの PR。グラフ・分析のタブの作り込みより先にやる。移し方は [D47](DECISIONS.md)。
 
-- [ ] 1. ATM の引き出し（`withdrawals`）
+- [x] 1. ATM の引き出し（`withdrawals`）（2026-12-05。`src/withdrawals.ts`・`src/screens/atm.ts`・カレンダー。行を型付きで読む `rowsOf`（`src/sync.ts`）を足した。履歴の削除は並びの番号ではなく行の ID で消す）　ブランチ: `refactor/compat-withdrawals`
 - [ ] 2. 予定（`plans`）
 - [ ] 3. 家計簿（`ledger_entries`）
 - [ ] 4. シフト・バイト先・給与の実績（`shifts`・`jobs`・`salary_actuals`）
