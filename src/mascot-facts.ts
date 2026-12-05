@@ -2,7 +2,8 @@
 // 画面を使わない関数だけ置く（テストできるように）。文は、責めずに一緒に見る言い方にする（D33）。
 import { weekdayAverages, weekdayRangeStart } from './analysis.ts';
 import { DAYS } from './dates.ts';
-import type { StLedger, StShift } from './compat.ts';
+import type { StShift } from './compat.ts';
+import type { LedgerFacts } from './ledger.ts';
 import type { PlanRow } from './rows.ts';
 import { hhmm, sortPlans } from './plans.ts';
 
@@ -65,7 +66,7 @@ export const WEEKDAY_MIN_SPAN_DAYS = 56;
 
 /** 今日の曜日の、1日あたりの支出が、全体の平均より多いか少ないか（直近6か月。記録を付けはじめた日より前は数えない）。
  *  記録の期間が8週間に満たない・支出がないときは、あてにならないので null */
-export function weekdayFact(ledger: StLedger[], today: string): MascotFacts['weekday'] {
+export function weekdayFact(ledger: LedgerFacts[], today: string): MascotFacts['weekday'] {
   const first = weekdayRangeStart(ledger, 'all', today); // いちばん古い支出の日
   const sixMonths = weekdayRangeStart(ledger, '6m', today);
   if (!first || !sixMonths) return null;
@@ -81,7 +82,7 @@ export function weekdayFact(ledger: StLedger[], today: string): MascotFacts['wee
 }
 
 export type FactsInput = {
-  ledger: StLedger[]; payDays: number[]; budget: number; today: string;
+  ledger: LedgerFacts[]; payDays: number[]; budget: number; today: string;
   plans?: PlanRow[]; shifts?: StShift[]; holiday?: string | null;
 };
 
@@ -123,16 +124,16 @@ export function todayPlansFact(plans: PlanRow[], today: string): { title: string
 
 /** 先月との比べ。先月の収支が黒字なら saved。先月の同じ日までの支出（3000円以上のとき）と比べて、差が1000円以上かつ15%以上なら compare。
  *  月の初め（7日まで）は、比べるものが少ないので compare は null */
-export function lastMonthFact(ledger: StLedger[], today: string): MascotFacts['lastMonth'] {
+export function lastMonthFact(ledger: LedgerFacts[], today: string): MascotFacts['lastMonth'] {
   const [, , d] = parse(today);
   const thisKey = today.slice(0, 7), lastKey = prevMonthKey(today);
   let lastIncome = 0, lastExpense = 0, lastSame = 0, thisSoFar = 0;
   for (const l of ledger) {
     const amount = Number(l.amount) || 0;
     if (l.date.startsWith(lastKey)) {
-      if (l.type === 'income') lastIncome += amount;
-      else if (l.type === 'expense') { lastExpense += amount; if (Number(l.date.slice(8, 10)) <= d) lastSame += amount; }
-    } else if (l.date.startsWith(thisKey) && l.type === 'expense' && l.date <= today) thisSoFar += amount;
+      if (l.kind === 'income') lastIncome += amount;
+      else if (l.kind === 'expense') { lastExpense += amount; if (Number(l.date.slice(8, 10)) <= d) lastSame += amount; }
+    } else if (l.date.startsWith(thisKey) && l.kind === 'expense' && l.date <= today) thisSoFar += amount;
   }
   const net = lastIncome - lastExpense;
   const saved = lastIncome > 0 && net > 0 ? net : null;
@@ -144,7 +145,7 @@ export function lastMonthFact(ledger: StLedger[], today: string): MascotFacts['l
 /** セリフの材料をまとめる。今月の支出は、家計簿の記録だけ（ホームの予算バーと同じ） */
 export function mascotFacts(i: FactsInput): MascotFacts {
   const month = i.today.slice(0, 7);
-  const spent = i.ledger.filter(l => l.type === 'expense' && l.date.startsWith(month)).reduce((a, l) => a + (Number(l.amount) || 0), 0);
+  const spent = i.ledger.filter(l => l.kind === 'expense' && l.date.startsWith(month)).reduce((a, l) => a + (Number(l.amount) || 0), 0);
   return {
     daysToPayday: daysToPayday(i.today, i.payDays), budget: budgetFact(spent, i.budget, i.today), weekday: weekdayFact(i.ledger, i.today),
     holiday: i.holiday || null,

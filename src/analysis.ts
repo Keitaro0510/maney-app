@@ -1,12 +1,13 @@
 // 分析の計算（D28）。画面を使わない関数だけ置く（テストできるように）。
 import { addM, toDS, DAYS } from './dates.ts';
-import type { StLedger, StJob, StShift } from './compat.ts';
+import type { StJob, StShift } from './compat.ts';
+import type { LedgerFacts } from './ledger.ts';
 import type { PlanRow } from './rows.ts';
 
 export type MonthTotal = { y: number; m: number; label: string; income: number; expense: number; net: number };
 
 /** 家計簿の記録から、y 年 m 月（m は 0 から）で終わる直近 months か月の、月ごとの収入・支出・収支を出す。記録のない月は 0 */
-export function monthlyTotals(ledger: StLedger[], endY: number, endM: number, months = 12): MonthTotal[] {
+export function monthlyTotals(ledger: LedgerFacts[], endY: number, endM: number, months = 12): MonthTotal[] {
   const list: MonthTotal[] = [];
   for (let i = months - 1; i >= 0; i--) {
     const { y, m } = addM(endY, endM, -i);
@@ -17,8 +18,8 @@ export function monthlyTotals(ledger: StLedger[], endY: number, endM: number, mo
     const t = byKey.get(l.date.slice(0, 7)); // 日付の文字列の「年-月」。時刻のずれを避ける
     if (!t) continue;
     const amount = Number(l.amount) || 0;
-    if (l.type === 'income') t.income += amount;
-    else if (l.type === 'expense') t.expense += amount;
+    if (l.kind === 'income') t.income += amount;
+    else if (l.kind === 'expense') t.expense += amount;
   }
   for (const t of list) t.net = t.income - t.expense;
   return list;
@@ -50,12 +51,12 @@ export type MonthHeat = {
 };
 
 /** y 年 m 月（m は 0 から）の、日ごとの支出。level は、その月でいちばん多い日を基準にした濃さ（0＝使っていない、4＝最多に近い） */
-export function dailyExpenseHeat(ledger: StLedger[], y: number, m: number): MonthHeat {
+export function dailyExpenseHeat(ledger: LedgerFacts[], y: number, m: number): MonthHeat {
   const dim = new Date(y, m + 1, 0).getDate();
   const cells: DayCell[] = Array.from({ length: dim }, (_, i) => ({ day: i + 1, amount: 0, count: 0, level: 0 }));
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
   for (const l of ledger) {
-    if (l.type !== 'expense' || !l.date.startsWith(prefix)) continue;
+    if (l.kind !== 'expense' || !l.date.startsWith(prefix)) continue;
     const cell = cells[Number(l.date.slice(8, 10)) - 1];
     if (!cell) continue;
     cell.amount += Number(l.amount) || 0;
@@ -86,15 +87,15 @@ export type CatSpend = { cat: string; amount: number; hours: number };
 export type SpendPeriod = { total: number; hours: number; top: CatSpend[] };
 
 /** 期間の支出の合計・時間・支出の多いカテゴリ上位 n 個。m が null なら y 年ぜんぶ、数字ならその月（m は 0 から）。wage が null なら時間は 0 */
-export function spendInWork(ledger: StLedger[], y: number, m: number | null, wage: number | null, n = 3): SpendPeriod {
+export function spendInWork(ledger: LedgerFacts[], y: number, m: number | null, wage: number | null, n = 3): SpendPeriod {
   const prefix = m === null ? `${y}-` : `${y}-${String(m + 1).padStart(2, '0')}-`;
   const byCat = new Map<string, number>();
   let total = 0;
   for (const l of ledger) {
-    if (l.type !== 'expense' || !l.date.startsWith(prefix)) continue;
+    if (l.kind !== 'expense' || !l.date.startsWith(prefix)) continue;
     const amount = Number(l.amount) || 0;
     total += amount;
-    byCat.set(l.cat, (byCat.get(l.cat) || 0) + amount);
+    byCat.set(l.category, (byCat.get(l.category) || 0) + amount);
   }
   const top = [...byCat.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n)
     .map(([cat, amount]) => ({ cat, amount, hours: wage ? workHours(amount, wage) : 0 }));
@@ -106,7 +107,7 @@ export type WeekdayRange = 'all' | '3m' | '6m' | '12m';
 
 /** 期間の最初の日（'YYYY-MM-DD'）。3m・6m・12m は today から 3・6・12 か月さかのぼった日の翌日（今日を含めて 3・6 か月分）。
  *  all は支出の記録でいちばん古い日。支出が1件もなければ null */
-export function weekdayRangeStart(ledger: StLedger[], range: WeekdayRange, today: string): string | null {
+export function weekdayRangeStart(ledger: LedgerFacts[], range: WeekdayRange, today: string): string | null {
   if (range !== 'all') {
     const months = Number.parseInt(range, 10); // '3m'・'6m'・'12m'
     const [y, m, d] = today.split('-').map(Number);
@@ -115,20 +116,20 @@ export function weekdayRangeStart(ledger: StLedger[], range: WeekdayRange, today
     return toDS(s.getFullYear(), s.getMonth(), s.getDate());
   }
   let first: string | null = null;
-  for (const l of ledger) if (l.type === 'expense' && l.date <= today && (first === null || l.date < first)) first = l.date;
+  for (const l of ledger) if (l.kind === 'expense' && l.date <= today && (first === null || l.date < first)) first = l.date;
   return first;
 }
 
 /** 曜日ごとの支出の平均（1日あたり）。start〜end（'YYYY-MM-DD'。両端を含む）の、支出の記録がない日も 0 円として日数に数える。
  *  日曜が先頭（dow = 0）。期間の外の記録は数えない */
-export function weekdayAverages(ledger: StLedger[], start: string, end: string): WeekdayAvg[] {
+export function weekdayAverages(ledger: LedgerFacts[], start: string, end: string): WeekdayAvg[] {
   const list: WeekdayAvg[] = DAYS.map((label, dow) => ({ dow, label, total: 0, days: 0, avg: 0 }));
   const [sy, sm, sd] = start.split('-').map(Number);
   const [ey, em, ed] = end.split('-').map(Number);
   const last = new Date(ey, em - 1, ed).getTime();
   for (let t = new Date(sy, sm - 1, sd); t.getTime() <= last; t.setDate(t.getDate() + 1)) list[t.getDay()].days += 1;
   for (const l of ledger) {
-    if (l.type !== 'expense' || l.date < start || l.date > end) continue;
+    if (l.kind !== 'expense' || l.date < start || l.date > end) continue;
     const [y, m, d] = l.date.split('-').map(Number);
     list[new Date(y, m - 1, d).getDay()].total += Number(l.amount) || 0;
   }
@@ -150,7 +151,7 @@ export const OTHER_CAT = 'その他';
 /** 支出のカテゴリ別の月推移。endY・endM（m は 0 から）で終わる直近 months か月。
  *  期間の合計が多い上位 topN 個のカテゴリを別々に、残りは「その他」にまとめる（積み上げ棒にして見やすいように）。
  *  並びは、合計の多い順（同額ならカテゴリ名順）で、「その他」は最後。記録のない月は 0 */
-export function categoryTrend(ledger: StLedger[], endY: number, endM: number, months = 6, topN = 5): CategoryTrend {
+export function categoryTrend(ledger: LedgerFacts[], endY: number, endM: number, months = 6, topN = 5): CategoryTrend {
   const keys: string[] = [], labels: string[] = [];
   for (let i = months - 1; i >= 0; i--) {
     const { y, m } = addM(endY, endM, -i);
@@ -160,12 +161,12 @@ export function categoryTrend(ledger: StLedger[], endY: number, endM: number, mo
   const index = new Map(keys.map((k, i) => [k, i]));
   const byCat = new Map<string, number[]>();
   for (const l of ledger) {
-    if (l.type !== 'expense') continue;
+    if (l.kind !== 'expense') continue;
     const i = index.get(l.date.slice(0, 7));
     if (i === undefined) continue;
-    const row = byCat.get(l.cat) ?? new Array<number>(months).fill(0);
+    const row = byCat.get(l.category) ?? new Array<number>(months).fill(0);
     row[i] += Number(l.amount) || 0;
-    byCat.set(l.cat, row);
+    byCat.set(l.category, row);
   }
   const all: CatSeries[] = [...byCat.entries()]
     .map(([cat, amounts]) => ({ cat, amounts, total: amounts.reduce((a, v) => a + v, 0) }))
@@ -186,14 +187,14 @@ export type DayOfMonthAvg = { day: number; total: number; days: number; avg: num
 
 /** 月の中の日にち（1〜31日）ごとの支出の平均（1日あたり）。start〜end（両端を含む）で、その日にちが何回あったかで割る
  *  （記録のない日は 0 円。29〜31日は、その日がある月だけ数える）。給料日・締め日の前後の傾向を見るため */
-export function dayOfMonthAverages(ledger: StLedger[], start: string, end: string): DayOfMonthAvg[] {
+export function dayOfMonthAverages(ledger: LedgerFacts[], start: string, end: string): DayOfMonthAvg[] {
   const list: DayOfMonthAvg[] = Array.from({ length: 31 }, (_, i) => ({ day: i + 1, total: 0, days: 0, avg: 0 }));
   const [sy, sm, sd] = start.split('-').map(Number);
   const [ey, em, ed] = end.split('-').map(Number);
   const last = new Date(ey, em - 1, ed).getTime();
   for (let t = new Date(sy, sm - 1, sd); t.getTime() <= last; t.setDate(t.getDate() + 1)) list[t.getDate() - 1].days += 1;
   for (const l of ledger) {
-    if (l.type !== 'expense' || l.date < start || l.date > end) continue;
+    if (l.kind !== 'expense' || l.date < start || l.date > end) continue;
     const cell = list[Number(l.date.slice(8, 10)) - 1];
     if (cell) cell.total += Number(l.amount) || 0;
   }
@@ -230,7 +231,7 @@ export function eventDaySet(plans: Pick<PlanRow, 'start_date' | 'end_date'>[], s
 }
 
 /** start〜end（両端を含む）の毎日を、「予定かシフトのある日」とない日に分けて、1日あたりの平均支出を出す。記録のない日は 0 円 */
-export function compareEventDays(ledger: StLedger[], events: Set<string>, start: string, end: string): EventCompare {
+export function compareEventDays(ledger: LedgerFacts[], events: Set<string>, start: string, end: string): EventCompare {
   const withEvent = { days: 0, total: 0, avg: 0 }, without = { days: 0, total: 0, avg: 0 };
   const [sy, sm, sd] = start.split('-').map(Number);
   const [ey, em, ed] = end.split('-').map(Number);
@@ -239,7 +240,7 @@ export function compareEventDays(ledger: StLedger[], events: Set<string>, start:
     (events.has(toDS(t.getFullYear(), t.getMonth(), t.getDate())) ? withEvent : without).days += 1;
   }
   for (const l of ledger) {
-    if (l.type !== 'expense' || l.date < start || l.date > end) continue;
+    if (l.kind !== 'expense' || l.date < start || l.date > end) continue;
     (events.has(l.date) ? withEvent : without).total += Number(l.amount) || 0;
   }
   for (const g of [withEvent, without]) g.avg = g.days ? Math.round(g.total / g.days) : 0;

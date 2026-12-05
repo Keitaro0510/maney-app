@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { skip, createUser, URL_, SERVICE } from './helpers.mjs';
 import { syncDevice } from '../sync-device.mjs';
 
-// 新しいユーザーの st（js/app-core.js の defaultSt と同じ形）
+// 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
-  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
+  cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
 });
 
@@ -30,12 +30,17 @@ before(async () => { if (!skip) user = await createUser('flow'); });
 test('保存すると DB に入り、別の端末で読み込むと見える', { skip }, async () => {
   const a = device(user.supa);
   await a.load();
-  await a.save(st => st.ledger.push({ date: '2026-11-02', amount: 800, name: '本物のランチ', cat: st.catExp[0], type: 'expense', pay: '現金', memo: '' }));
+  // 新しいユーザーは、まずカテゴリの行を作ってから家計簿を保存する（画面の categoryIdFor と同じ。D47 の手順3）
+  await a.save(() => {});
+  const food = (await a.rows()).categories.find(c => c.kind === 'expense' && c.name === '食費').id;
+  await a.saveRows([{ table: 'ledger_entries', action: 'insert', id: crypto.randomUUID(), row: {
+    date: '2026-11-02', kind: 'expense', amount: 800, name: '本物のランチ', memo: '', category_id: food, payment_method: 'cash', card_id: null, position: 0,
+  } }]);
   assert.equal(a.sendBlocked, null);
   assert.equal(a.outbox.length, 0);
   const b = device(user.supa);
   await b.load();
-  assert.ok(b.st.ledger.some(l => l.name === '本物のランチ' && l.amount === 800));
+  assert.ok((await b.rows()).ledger_entries.some(l => l.name === '本物のランチ' && l.amount === 800));
 });
 
 test('通信できないと送信待ちに残り、「もう一度送る」で DB に入る', { skip }, async () => {

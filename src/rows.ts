@@ -40,3 +40,8 @@ export type DbRows = {
   ledger_entries?: LedgerEntryRow[]; shifts?: ShiftRow[]; plans?: PlanRow[]; fixed_costs?: FixedCostRow[];
   withdrawals?: WithdrawalRow[]; salary_actuals?: SalaryActualRow[]; card_bill_actuals?: CardBillActualRow[]; tasks?: TaskRow[];
 };
+
+/** 一覧のテーブルの並び順（position、同じなら id）。DB から読むときと同じ順。元の配列は変えない */
+export function sortByPosition<T extends { position?: number | null; id: string }>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) => ((a.position ?? 0) - (b.position ?? 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}

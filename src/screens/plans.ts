@@ -2,11 +2,11 @@
 import { renderHome } from './home.ts';
 import { rowsOf, saveRows } from '../sync.ts';
 import { getToday, ds2d, toDS, DAYS } from '../dates.ts';
-import { budgetsForDays, planFields, insertPlan, updatePlan, deletePlanChange, nextPlanPosition, sortPlans, hhmm } from '../plans.ts';
+import { budgetsForDays, planFields, insertPlan, updatePlan, deletePlanChange, nextPlanPosition, hhmm } from '../plans.ts';
 import { PLAN_COLORS, COLOR_NAMES } from '../palette.ts';
 import * as ui from '../ui.ts';
 import { renderCal, refreshDayViews } from './calendar.ts';
-import type { PlanRow } from '../rows.ts';
+import { sortByPosition, type PlanRow } from '../rows.ts';
 import { taskRows } from './tasks.ts';
 
 const findPlan = (id: string | null): PlanRow | undefined => (id ? rowsOf('plans').find(p => p.id === id) : undefined);
@@ -51,7 +51,7 @@ let planCardId: string | null=null; // null=現金、ほかはカードの行の
 export function renderPlanPayChips(): void{
   if(!ui.elementById('plan-pay-chips'))return;
   // 削除済みのカードは、今その予定が使っているときだけ出す
-  const cards=sortPlans(rowsOf('cards')).filter(c=>!c.deleted_at||c.id===planCardId);
+  const cards=sortByPosition(rowsOf('cards')).filter(c=>!c.deleted_at||c.id===planCardId);
   const chip=(id: string, name: string, sel: boolean): string=>`<button type="button" class="pay-chip${sel?' sel':''}" data-plan-action="pay" data-card-id="${ui.escapeHtml(id)}">${ui.escapeHtml(name)}</button>`;
   ui.elementById('plan-pay-chips').innerHTML=chip('','現金',!planCardId)+cards.map(c=>chip(c.id,c.name,c.id===planCardId)).join('');
   const hint=ui.elementById('plan-pay-hint');

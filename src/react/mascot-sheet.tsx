@@ -11,6 +11,7 @@ import { isMascotNight, playAction } from '../mascot-motion.ts';
 import { recordStreak } from '../streak.ts';
 import { getToday } from '../dates.ts';
 import { useAppState } from './use-app-state.ts';
+import { rowsOf } from '../sync.ts';
 import { mountReactLayer, unmountReactLayer } from './mount.tsx';
 
 const LAYER = 'mascot-sheet';
@@ -30,9 +31,9 @@ function PoseIcon({ name }: { name: ActionName }) {
 
 /** 記録の連続と王冠のこと（データが変わったら描き直す）。夜は、眠っていることを伝える */
 function SheetNote({ night }: { night: boolean }) {
-  const state = useAppState();
+  useAppState(); // データが変わったら描き直す
   if (night) return <p className="mascot-sheet-note">おやすみ中。押すと起きて、のびをするよ</p>;
-  const streak = recordStreak(state.st.ledger.map(l => l.date), getToday()).current;
+  const streak = recordStreak(rowsOf('ledger_entries').map(l => l.date), getToday()).current;
   const text = streak >= CROWN_STREAK
     ? `記録 ${streak}日連続。王冠をかぶっているよ`
     : streak > 0

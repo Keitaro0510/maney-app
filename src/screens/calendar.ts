@@ -1,6 +1,6 @@
 // 祝日とカレンダーの画面（D20 の 9）。
 import { state } from '../state.ts';
-import { save, saveRows, currentRows, rowsOf } from '../sync.ts';
+import { saveRows, currentRows, rowsOf } from '../sync.ts';
 import { withdrawalsOn } from '../withdrawals.ts';
 import { viaOf } from '../proposals.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS } from '../dates.ts';
@@ -11,7 +11,7 @@ import { taskRows, planRows, openTaskSheet, openNewTaskSheet, onTasksChanged } f
 import { monthShifts, jobPayDay, jobCloseDayNum, getActualSalary, totalShiftIncForJob, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
 import { plansOnDay, planTimeOnDay, hm2min, planGroup, updatePlan } from '../plans.ts';
-import { getLedgerForDay, ledgerPayLabel } from '../ledger.ts';
+import { ledgerEntries, onDay, payLabel } from '../ledger.ts';
 import { cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
 import { jobColorByName, planColor } from '../palette.ts';
 import { renderHome } from './home.ts';
@@ -222,7 +222,7 @@ const timeRange=(t: { start: string; end: string }): string=>t.start&&t.end?`${t
 type DayItem = { sort: number; html: string };
 function buildDay(ds: string): DayItem[]{
   const d=ds2d(ds), y=d.getFullYear(), m=d.getMonth(), day=d.getDate();
-  const shifts=state.st.shifts.filter(s=>s.date===ds),lds=getLedgerForDay(ds),wdList=withdrawalsOn(rowsOf('withdrawals'),ds),
+  const shifts=state.st.shifts.filter(s=>s.date===ds),lds=onDay(ledgerEntries(currentRows()),ds),wdList=withdrawalsOn(rowsOf('withdrawals'),ds),
         plans=plansOnDay(rowsOf('plans'),ds),fcList=monthlyRowsIn(y,m).filter(fc=>monthDay(y,m,fc.day)===day);
   const items: DayItem[]=[];
   const push=(sort: number,html: string): void=>{items.push({sort,html});};
@@ -288,11 +288,12 @@ function buildDay(ds: string): DayItem[]{
     const via=viaOf(currentRows(),'shifts',s._id);
     push(hm2min(s.start || ''),itemHtml({kind:`シフト・${s.start}〜${s.end}${via?'・'+via:''}`,name:esc(s.job),sub,dot:c.dot,amt:'+'+yen(r.total),amtIn:true}));
   });
+  const cards=rowsOf('cards');
   lds.forEach(l=>{
-    const amt=parseInt(String(l.amount));
-    const lidx=state.st.ledger.indexOf(l),record=`data-cal-kind="ledger" data-index="${lidx}" data-id="${l._id}"`;
+    const amt=l.amount;
+    const record=`data-cal-kind="ledger" data-id="${MoneyUI.escapeHtml(l.id)}"`;
     const acts=`<button type="button" class="btn sm edit" ${record} data-cal-action="edit-ledger">編集</button><button type="button" class="btn sm del" ${record} data-cal-action="delete-ledger">削除</button>`;
-    push(-1,itemHtml({kind:`${l.type==='expense'?'支出':'収入'}・${esc(l.cat)}・${esc(ledgerPayLabel(l))}`,name:esc(l.name),amt:(l.type==='expense'?'−':'+')+yen(amt),amtIn:l.type!=='expense',acts}));
+    push(-1,itemHtml({kind:`${l.kind==='expense'?'支出':'収入'}・${esc(l.category)}・${esc(payLabel(l,cards))}`,name:esc(l.name),amt:(l.kind==='expense'?'−':'+')+yen(amt),amtIn:l.kind!=='expense',acts}));
   });
 
   items.sort((a,b)=>a.sort-b.sort); // 終日(-1)が先頭、以降は時刻昇順。同値はstable sortでpush順を維持
@@ -328,14 +329,6 @@ export function closeDayDetail(): void{
 // 日の詳細のボタンが指す記録（list の idx 番目）が、描いたときと同じ記録（id）かを確かめる。
 // 画面が古いと、番号が別の記録を指していることがある（別の端末で消した・読み込み直した）。
 // 違えば何もせず、日の詳細を描き直す
-export function sameRecord(kind: 'ledger', idx: number, id: string): boolean{
-  const list = state.st[kind];
-  if(list[idx] && list[idx]._id===id) return true;
-  console.warn('日の詳細が古かったので、描き直しました');
-  refreshDayViews();
-  return false;
-}
-
 // 月表示タップ時の日詳細（#day-detail、常設カード）。時刻ガターは出さず現行の見た目を維持
 export function dayClick(ds: string): void{
   selDay=ds;
@@ -426,11 +419,11 @@ export function bindCalendarControls(): void {
         else deletePlan(id, action);
       }
       else if (name === 'edit-ledger' || name === 'delete-ledger') {
-        const index = Number(action.dataset.index);
+        // 家計簿も行の ID で開く・消す（もうなければ、日の詳細を描き直す）
         const id = action.dataset.id;
-        if (action.dataset.calKind !== 'ledger' || !Number.isInteger(index) || !id || !sameRecord('ledger', index, id)) return;
-        if (name === 'edit-ledger') openLdgEdit(index);
-        else delLedger(index);
+        if (!id) return;
+        if (name === 'edit-ledger') openLdgEdit(id);
+        else delLedger(id);
       }
       return;
     }

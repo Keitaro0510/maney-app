@@ -1,13 +1,12 @@
 // 予定（plans の行）を読む補助と、保存する変更（D20 の 6・D47 の手順2）。ホーム・カレンダー・入力画面が使う。
 // 互換の st を通さず、DB の行を直接読み書きする。画面を使わないので、Node でテストできる
-import type { PlanRow } from './rows.ts';
+import { sortByPosition, type PlanRow } from './rows.ts';
 
 /** 日付と時刻の列（共有の予定 SharedPlan もこの形） */
 export type PlanTimes = Pick<PlanRow, 'start_date' | 'end_date' | 'start_time' | 'end_time'>;
 
 /** 並び順（position、同じなら id）。DB から読むときと同じ順 */
-export const sortPlans = <T extends { position?: number; id: string }>(rows: readonly T[]): T[] =>
-  [...rows].sort((a, b) => ((a.position ?? 0) - (b.position ?? 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+export const sortPlans = sortByPosition;
 
 /** その日（'YYYY-MM-DD'）にかかる予定。期間予定は、初日から最終日まで。並び順のまま */
 export function plansOnDay<T extends PlanTimes & { position?: number; id: string }>(rows: readonly T[], ds: string): T[] {
