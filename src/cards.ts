@@ -47,5 +47,3 @@ export function cardBillAmount(card: StCard, ci: number, y: number, m: number): 
   const actual = getActualCard(ci, y, m);
   return actual ? parseInt(String(actual.actualAmount)) : cardCycleForBillMonth(card, ci, y, m).amount;
 }
-
-export const LEGACY_CARDS = { cardActualKey, getActualCard, setActualCard, cardRowOf, cardCloseDay, cardCycleForBillMonth, cycle, cardBillForGraphDate, cardBillForDate, cardBillAmount };

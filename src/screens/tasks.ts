@@ -3,7 +3,6 @@
 // - 開いたときの一覧（#task-startup）: 期限切れ・今日・2週間以内。開くたびに出し、「今日は表示しない」で止める
 // - ホームの1行（#home-tasks）
 // 完了できるのは、タブと開いたときの一覧の2か所だけ（D10）。
-// HTML に残る互換の関数だけ、src/main.ts が LEGACY_TASKS を window に出す（D18 の手順5）。
 import { renderHome } from './home.ts';
 import { state } from '../state.ts';
 import { currentRows, saveRows, userKey } from '../sync.ts';
@@ -427,4 +426,3 @@ export function bindTaskControls(): void {
 }
 
 /** 画面比較の道具が呼ぶ入口。HTML からは呼ばない。 */
-export const LEGACY_TASKS = { openTaskSheet };

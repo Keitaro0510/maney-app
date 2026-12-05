@@ -1,7 +1,6 @@
 // 保存・送信・読み込みの流れ（D19 の手順4）。js/app-core.js から移した。
-// - 状態は src/state.ts の入れ物。DOM には触らず、起動するときに js/ から渡す UiPort だけを呼ぶ（バナーのボタンで動かす操作も、ここで作って渡す）
-// - Supabase のクライアントと、st の既定値（defaultSt・fixDefaults）も js/ から受け取る（クライアントを作るのは、手順5で src/ に移す）
-// - まだ js/ の画面のために、src/main.ts が LEGACY_SYNC を window に同じ名前で出す（期限付きの互換の層。D19）
+// - 状態は src/state.ts の入れ物。DOM には触らず、起動するときに src/main.ts から渡す UiPort だけを呼ぶ（バナーのボタンで動かす操作も、ここで作って渡す）
+// - Supabase のクライアント（src/supa.ts が作る）と、st の既定値（defaultSt・fixDefaults）も src/main.ts から受け取る
 //
 // サーバーの写し（server）: 新しいテーブルから読んだ行と、その updated_at。src/data.ts で読む
 // 送信待ち（outbox）: まだ送れていない操作の列。この端末に保存し、再起動しても残す
@@ -18,7 +17,7 @@ import { state } from './state.ts';
 /** 同期のバナーのボタン */
 export interface BannerAction { label: string; onclick: () => unknown; primary?: boolean }
 
-/** 流れが画面に頼むこと（js/ が実装を渡す。D19） */
+/** 流れが画面に頼むこと（実装は src/navigation.ts の appUi。D19） */
 export interface UiPort {
   showBanner(msg: string, actions: BannerAction[]): void;
   hideBanner(): void;
@@ -37,7 +36,7 @@ export interface SyncDeps {
   ui: UiPort;
   /** 端末の保存場所のキーの頭（本番は maney:prod:。src/env.ts） */
   storagePrefix: string;
-  /** st の既定値と、足りない項目を埋める処理（js/app-core.js） */
+  /** st の既定値と、足りない項目を埋める処理（src/state.ts） */
   defaultSt(): St;
   fixDefaults(): void;
   /** テストで差し替える */
@@ -49,7 +48,7 @@ export interface SyncDeps {
 type Deps = Required<SyncDeps>;
 let deps: Deps | null = null;
 
-/** 起動するときに、js/app-core.js が1回呼ぶ（テストは何度でも呼んでよい） */
+/** 起動するときに、src/main.ts が1回呼ぶ（テストは何度でも呼んでよい） */
 export function initSync(d: SyncDeps): void {
   deps = {
     storage: globalThis.localStorage,
@@ -367,8 +366,3 @@ export function showSendError(op: Op, error: unknown): void {
       { label: 'もう一度送る', onclick: () => { state.sendBlocked = null; ui.hideBanner(); void flushOutbox(); }, primary: true },
     ]);
 }
-
-/** まだ js/ の画面が名前で使うもの（src/main.ts が window に出す。期限付きの互換の層。D19） */
-export const LEGACY_SYNC = {
-  TABLE_LABELS, currentRows, rebuildSt, loadStored, save, saveRows, flushOutbox, loadRemote, resyncRemote,
-};

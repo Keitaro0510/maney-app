@@ -307,5 +307,3 @@ export function bindLedgerControls(): void {
   });
 }
 
-export const LEGACY_LEDGER_SCREEN = { openLedgerModal, openLdgEdit };
-

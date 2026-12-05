@@ -10,7 +10,6 @@
 // - 変換は DB の逆の変換（private.export_to_user_data）と同じ。テスト（tests/compat.test.mjs）で一致を確かめている
 // - st の各記録には、元の行の id を `_id` として持たせる（編集で ID を引き継ぐため）。
 //   削除済みのカード・バイト先は `_deleted: true` を持つ（計算には使い続け、選択肢からは外す）
-// js/ の画面からは window.MoneyCompat で使う（src/main.ts。D17）
 import type { Row, Rows } from './data.ts';
 import type { CardBillActualRow, CategoryRow, DbRows, LedgerEntryRow, PlanRow, SalaryActualRow, ShiftRow } from './rows.ts';
 
@@ -141,7 +140,7 @@ export function rowsToSt(rows: DbRows): St | null {
       planCardIdx: p.card_id ? cardIndex.get(p.card_id) : null,
     }), p) as StPlan),
 
-    // 固定費（毎月のお金）は st に入れない。画面が行を直接読み書きする（D14。js/monthly-ui.js）。
+    // 固定費（毎月のお金）は st に入れない。画面が行を直接読み書きする（D14。src/screens/monthly.ts）。
     // 固定収入（fixed_incomes）は固定費の「収入」にまとめた
 
     wds: sorted(rows.withdrawals).map(w => withMeta({ date: w.date, amount: w.amount }, w)),

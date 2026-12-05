@@ -1,7 +1,6 @@
-// 毎月のお金（fixed_costs の行。D14）の計算。画面は js/monthly-ui.js。ここは画面を使わないので、Node でテストできる。
+// 毎月のお金（fixed_costs の行。D14）の計算。画面は src/screens/monthly.ts。ここは画面を使わないので、Node でテストできる。
 // 行は DB の形のまま: { id, name, amount, day, kind, payment_method, card_id, start_month, end_month, position }
 // start_month・end_month は月の1日（'YYYY-MM-01'）。空なら「前から続いている」「やめていない」。日付は 'YYYY-MM-DD'（端末の時刻での日付）
-// js/ の画面からは window.MoneyMonthly で使う（src/main.ts。D17）
 
 /** fixed_costs の行（docs/db/SCHEMA.md）。position は DB で not null */
 export interface MonthlyRow {
