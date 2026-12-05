@@ -503,6 +503,14 @@ test('予定を編集して保存し、カード払いを選ぶと、開き直�
   await detail.locator('.plan-ri', { hasText: '送別会' }).locator('[data-cal-action="edit-plan"]').click();
   await expect(page.locator('#plan-title')).toHaveValue('送別会');
   await expect(page.locator('#plan-pay-chips .pay-chip.sel')).toHaveText(cardName);
+  // 元に戻す（現金に戻せることも確かめる）。あとのテストの画面（月の表の高さ・写真）を変えないように
+  await page.locator('#plan-title').fill('飲み会');
+  await page.locator('#plan-pay-chips .pay-chip').first().click();
+  await expect(page.locator('#plan-pay-hint')).toContainText('現金・口座払い');
+  await page.locator('#plan-mbg [data-plan-action="save"]').click();
+  await expect(detail).toContainText('飲み会');
+  await detail.locator('.plan-ri', { hasText: '飲み会' }).locator('[data-cal-action="edit-plan"]').click();
+  await expect(page.locator('#plan-pay-chips .pay-chip.sel')).toHaveText('現金');
   await closeAll(page);
 });
 
