@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { daysToPayday, budgetFact, weekdayFact, mascotFacts, factLines } from '../src/mascot-facts.ts';
 import { mascotView } from '../src/mascot.ts';
 
-const ex = (date, amount) => ({ date, type: 'expense', amount, name: '', cat: '', pay: '' });
+const ex = (date, amount) => ({ date, kind: 'expense', amount, category: '' });
 
 test('daysToPayday: 今日が給料日なら0・今月の後ろ・来月・年またぎ・複数の給料日は近いほう', () => {
   assert.equal(daysToPayday('2026-11-25', [25]), 0);
@@ -50,7 +50,7 @@ test('weekdayFact: その曜日が多い・少ない。日数が足りない・�
 });
 
 test('mascotFacts: 今月の支出は家計簿の記録だけ（収入・先月は数えない）', () => {
-  const f = mascotFacts({ ledger: [ex('2026-11-02', 4000), ex('2026-11-10', 5000), ex('2026-10-30', 99999), { ...ex('2026-11-11', 99999), type: 'income' }], payDays: [25], budget: 30000, today: '2026-11-15' });
+  const f = mascotFacts({ ledger: [ex('2026-11-02', 4000), ex('2026-11-10', 5000), ex('2026-10-30', 99999), { ...ex('2026-11-11', 99999), kind: 'income' }], payDays: [25], budget: 30000, today: '2026-11-15' });
   assert.equal(f.budget.pct, 30); // 9000 ÷ 30000
   assert.equal(f.daysToPayday, 10);
 });
@@ -106,7 +106,7 @@ const shift = (date, start = '17:00', end = '22:00', extra = {}) => ({ job: 'カ
 // 予定は plans の行の形（D47 の手順2）
 let planSeq = 0;
 const plan = (title, start_date, end_date = start_date, extra = {}) => ({ id: `p${planSeq}`, position: planSeq++, title, start_date, end_date, start_time: null, end_time: null, done: false, ...extra });
-const inc = (date, amount) => ({ date, type: 'income', amount, name: '', cat: '', pay: '' });
+const inc = (date, amount) => ({ date, kind: 'income', amount, category: '' });
 
 test('tomorrowOf: 月末・年末・うるう日をまたぐ', () => {
   assert.equal(tomorrowOf('2026-11-30'), '2026-12-01');

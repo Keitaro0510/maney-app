@@ -13,7 +13,7 @@ const NOW = '2026-11-02T00:00:00.000Z';
 // 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
-  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
+  cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
 });
 
@@ -51,16 +51,20 @@ async function loaded(options = {}) {
   return { supa, d };
 }
 
-const addLunch = st => st.ledger.push({ date: '2026-11-02', amount: 800, name: 'テストのランチ', cat: st.catExp[0], type: 'expense', pay: '現金', memo: '' });
-const hasLunch = rows => rows.ledger_entries.some(r => r.name === 'テストのランチ');
+// 家計簿の記録を1件足す（家計簿は st を通さず、行を直接保存する。D47 の手順3）。送信待ち・競合などの流れは save() と同じ仕組みを通る
+const FOOD = fixture.rows.categories.find(c => c.kind === 'expense' && c.name === '食費').id;
+const addLunch = d => d.saveRows([{ table: 'ledger_entries', action: 'insert', id: crypto.randomUUID(), row: {
+  date: '2026-11-02', kind: 'expense', amount: 800, name: 'テストのランチ', memo: '', category_id: FOOD, payment_method: 'cash', card_id: null, position: 99,
+} }]);
+const hasLunch = rows => (rows.ledger_entries || []).some(r => r.name === 'テストのランチ');
 
 test('保存すると送信待ちに積んで送り、受け付けられたら写しに入って送信待ちが空になる', async () => {
   const { supa, d } = await loaded();
-  await d.save(addLunch);
+  await addLunch(d);
   assert.equal(supa.sent.length, 1);
   assert.equal(d.outbox.length, 0);
   assert.ok(hasLunch(d.server.rows));
-  assert.ok(d.st.ledger.some(l => l.name === 'テストのランチ'));
+  assert.ok(hasLunch(await d.rows()));
   assert.equal(d.banner, null); // 送り終えたらバナーを消す
   assert.ok(d.calls.some(c => c[0] === 'updateSyncStatus'));
   // 端末の保存場所にも写しと送信待ちを入れる
@@ -71,7 +75,7 @@ test('保存すると送信待ちに積んで送り、受け付けられたら�
 test('通信できないと、送信待ちに残してバナーを出し、「もう一度送る」で送れる', async () => {
   const { supa, d } = await loaded();
   supa.mode = 'offline';
-  await d.save(addLunch);
+  await addLunch(d);
   assert.equal(d.outbox.length, 1);
   assert.equal(d.sendBlocked, null); // 通信の失敗では止めない（戻ったら送る）
   assert.match(d.banner.msg, /通信できないため、送れていない変更が1件あります/);
@@ -85,7 +89,7 @@ test('通信できないと、送信待ちに残してバナーを出し、「�
 test('受け付けられない（制約違反など）と止め、「この変更を捨てる」で送信待ちから外して st を戻す', async () => {
   const { supa, d } = await loaded();
   supa.mode = 'error';
-  await d.save(addLunch);
+  await addLunch(d);
   assert.equal(d.sendBlocked, 'error');
   assert.match(d.banner.msg, /受け付けませんでした。\nnew row violates check constraint/);
   await d.save(st => { st.budget = 12345; }); // 止めている間は送らない
@@ -96,13 +100,13 @@ test('受け付けられない（制約違反など）と止め、「この変�
   assert.equal(d.sendBlocked, null);
   assert.equal(d.outbox.length, 0); // 捨てた操作のあとの操作は送れた
   assert.equal(supa.sent.length, 2);
-  assert.ok(!d.st.ledger.some(l => l.name === 'テストのランチ'));
+  assert.ok(!hasLunch(await d.rows()));
 });
 
 test('受け付けられないとき「もう一度送る」で、同じ操作を送り直す', async () => {
   const { supa, d } = await loaded();
   supa.mode = 'error';
-  await d.save(addLunch);
+  await addLunch(d);
   supa.mode = 'ok';
   await d.click('もう一度送る');
   assert.equal(d.sendBlocked, null);
@@ -113,7 +117,7 @@ test('受け付けられないとき「もう一度送る」で、同じ操作�
 test('競合すると止めて理由を出し、「この端末の内容で上書き」で書き換えて送り、読み込み直す', async () => {
   const { supa, d } = await loaded();
   supa.mode = 'conflict';
-  await d.save(addLunch);
+  await addLunch(d);
   assert.equal(d.sendBlocked, 'conflict');
   assert.match(d.banner.msg, new RegExp(`・${TABLE_LABELS.ledger_entries}: 別の端末で削除されています`));
   supa.mode = 'ok';
@@ -128,19 +132,19 @@ test('競合すると止めて理由を出し、「この端末の内容で上�
 test('競合して「サーバーの内容にする」と、送信待ちを捨ててサーバーから読み込み直す', async () => {
   const { supa, d } = await loaded();
   supa.mode = 'conflict';
-  await d.save(addLunch);
+  await addLunch(d);
   supa.tables = structuredClone(fixture.rows);
   await d.click('サーバーの内容にする');
   assert.equal(d.sendBlocked, null);
   assert.equal(d.outbox.length, 0);
   assert.equal(d.remoteReady, true);
-  assert.ok(!d.st.ledger.some(l => l.name === 'テストのランチ'));
+  assert.ok(!hasLunch(await d.rows()));
 });
 
 test('まだサーバーから読み込めていないときは保存せず、「もう一度読み込む」を出す', async () => {
   const supa = fakeSupa();
   const d = syncDevice(supa, { userId: 'u1', defaultSt: emptySt });
-  await d.save(addLunch);
+  await addLunch(d);
   assert.equal(d.outbox.length, 0);
   assert.match(d.banner.msg, /まだサーバーから読み込めていない/);
   assert.equal(await d.saveRows([{ table: 'tasks', action: 'insert', id: crypto.randomUUID(), row: { title: 'x' } }]), false);
@@ -152,11 +156,11 @@ test('まだサーバーから読み込めていないときは保存せず、�
 
 test('st を行に戻せないときは、変えた内容を取り消して知らせる（送信待ちには積まない）', async () => {
   const { supa, d } = await loaded();
-  await d.save(st => { st.ledger.push(null); }); // 行に戻すときに止まる形
+  await d.save(st => { st.cards.push(null); }); // 行に戻すときに止まる形
   assert.equal(d.outbox.length, 0);
   assert.equal(supa.sent.length, 0);
   assert.match(d.banner.msg, /保存できませんでした。変えた内容は取り消しました。/);
-  assert.ok(!d.st.ledger.includes(null)); // 今の行から作り直した
+  assert.ok(!d.st.cards.includes(null)); // 今の行から作り直した
   assert.ok(d.calls.some(c => c[0] === 'renderCurrentSection'));
 });
 
@@ -166,7 +170,7 @@ test('行を直接保存する入り口（saveRows）は、1回の呼び出し�
   assert.equal(await d.saveRows([{ table: 'tasks', action: 'insert', id, row: { title: 'テストのタスク', position: 0 } }]), true);
   assert.equal(supa.sent.length, 1);
   assert.ok((await d.rows()).tasks.some(t => t.id === id));
-  assert.equal(await d.saveRows([{ table: 'ledger_entries', action: 'insert', id: crypto.randomUUID(), row: {} }]), false);
+  assert.equal(await d.saveRows([{ table: 'shifts', action: 'insert', id: crypto.randomUUID(), row: {} }]), false);
   assert.equal(supa.sent.length, 1);
   assert.match(d.banner.msg, /保存できませんでした。/);
 });
@@ -197,7 +201,7 @@ test('予定を消すときは、ひもづいたタスクの変更と同じ1つ�
 
 test('直接の保存の形が違えば、何も積まずに知らせる', async () => {
   const { supa, d } = await loaded();
-  await d.saveRows([{ table: 'ledger_entries', action: 'delete', id: 'x' }]);
+  await d.saveRows([{ table: 'shifts', action: 'delete', id: 'x' }]);
   assert.equal(supa.sent.length, 0);
   assert.match(d.banner.msg, /保存できませんでした。/);
 });

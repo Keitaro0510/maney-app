@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { monthlyTotals } from '../src/analysis.ts'; // Node が型を消して読む（D17）
 
-const e = (date, type, amount) => ({ date, type, amount, name: '', cat: '', pay: '' });
+// 家計簿の記録は、行にカテゴリの名前を添えた形（src/ledger.ts の LedgerEntry。D47 の手順3）
+const e = (date, kind, amount) => ({ date, kind, amount, category: '' });
 
 test('monthlyTotals: 終わりの月までの月数だけ、古い順に並ぶ', () => {
   const t = monthlyTotals([], 2026, 10, 12); // 2026年11月まで
@@ -86,7 +87,7 @@ test('workHours・fmtHours: 時間の計算と見せ方', () => {
 });
 
 test('spendInWork: 期間の支出・時間・カテゴリの上位（支出だけ）', () => {
-  const c = (date, type, amount, cat) => ({ date, type, amount, name: '', cat, pay: '' });
+  const c = (date, kind, amount, category) => ({ date, kind, amount, category });
   const led = [c('2026-11-01', 'expense', 3000, '食費'), c('2026-11-09', 'expense', 6000, '娯楽'), c('2026-11-20', 'expense', 1000, '食費'),
     c('2026-11-21', 'income', 99999, '給料'), c('2026-10-01', 'expense', 500, '食費'), c('2026-11-22', 'expense', 200, '交通'), c('2026-11-23', 'expense', 100, '日用品')];
   const m = spendInWork(led, 2026, 10, 1000);
@@ -144,7 +145,7 @@ test('topWeekday: 平均が最大の曜日。支出がなければ null', () => 
 
 // ---- カテゴリ別の月推移（D32） ----
 import { categoryTrend } from '../src/analysis.ts';
-const ec = (date, cat, amount) => ({ date, type: 'expense', amount, name: '', cat, pay: '' });
+const ec = (date, category, amount) => ({ date, kind: 'expense', amount, category });
 
 test('categoryTrend: 月の並び（古い順・年またぎ）とカテゴリごとの月別の合計', () => {
   const t = categoryTrend([ec('2025-12-05', '食費', 1000), ec('2026-01-10', '食費', 500), ec('2026-01-20', '交通', 300), ec('2026-01-21', '食費', '200')], 2026, 0, 3);
@@ -162,7 +163,7 @@ test('categoryTrend: 上位 n 個のほかは「その他」にまとめて最�
 });
 
 test('categoryTrend: 同額はカテゴリ名順・範囲の外と収入と0円は数えない・支出なしは空', () => {
-  const t = categoryTrend([ec('2026-01-01', 'B', 100), ec('2026-01-02', 'A', 100), ec('2024-01-01', 'Z', 999), { ...ec('2026-01-03', 'X', 999), type: 'income' }, ec('2026-01-04', 'Y', 0)], 2026, 0, 1);
+  const t = categoryTrend([ec('2026-01-01', 'B', 100), ec('2026-01-02', 'A', 100), ec('2024-01-01', 'Z', 999), { ...ec('2026-01-03', 'X', 999), kind: 'income' }, ec('2026-01-04', 'Y', 0)], 2026, 0, 1);
   assert.deepEqual(t.series.map(s => s.cat), ['A', 'B']);
   const none = categoryTrend([], 2026, 0, 3);
   assert.deepEqual(none.series, []);
@@ -188,7 +189,7 @@ test('dayOfMonthAverages: 日にちごとに、その日にちが何回あった
 });
 
 test('dayOfMonthAverages: 期間の途中から・外の記録と収入は数えない', () => {
-  const t = dayOfMonthAverages([ec('2026-01-10', 'A', 999), ec('2026-01-20', 'A', 500), { ...ec('2026-01-20', 'A', 999), type: 'income' }], '2026-01-15', '2026-02-15');
+  const t = dayOfMonthAverages([ec('2026-01-10', 'A', 999), ec('2026-01-20', 'A', 500), { ...ec('2026-01-20', 'A', 999), kind: 'income' }], '2026-01-15', '2026-02-15');
   assert.equal(t[9].days, 1); // 10日は2/10だけ
   assert.equal(t[9].total, 0);
   assert.equal(t[19].avg, 500);
@@ -228,7 +229,7 @@ test('eventDaySet: 終わりの日がない・終わりが前・長すぎる予�
 test('compareEventDays: 予定・シフトのある日とない日で、1日あたりの平均を出す', () => {
   // 2026-01-01〜01-10。予定の日: 1・2・3日、シフトの日: 3日・10日 → 4日分
   const ev = eventDaySet([plan('2026-01-01', '2026-01-03')], [shift('2026-01-03'), shift('2026-01-10')]);
-  const r = compareEventDays([ec('2026-01-02', 'A', 800), ec('2026-01-03', 'A', 400), ec('2026-01-05', 'A', 600), ec('2025-12-31', 'A', 999), { ...ec('2026-01-06', 'A', 999), type: 'income' }], ev, '2026-01-01', '2026-01-10');
+  const r = compareEventDays([ec('2026-01-02', 'A', 800), ec('2026-01-03', 'A', 400), ec('2026-01-05', 'A', 600), ec('2025-12-31', 'A', 999), { ...ec('2026-01-06', 'A', 999), kind: 'income' }], ev, '2026-01-01', '2026-01-10');
   assert.deepEqual(r.withEvent, { days: 4, total: 1200, avg: 300 });
   assert.deepEqual(r.without, { days: 6, total: 600, avg: 100 });
 });

@@ -13,7 +13,7 @@ import { recordStreak } from '../streak.ts';
 import { cycle, getActualCard, cardCloseDay } from '../cards.ts';
 import { jobPayDay, jobCloseDayNum, totalShiftIncForJob, getActualSalary, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
-import { monthLedger } from '../ledger.ts';
+import { ledgerEntries, inMonth } from '../ledger.ts';
 import { plansOnDay } from '../plans.ts';
 import { planColor } from '../palette.ts';
 import { renderHomeTasks } from './tasks.ts';
@@ -88,11 +88,11 @@ export function renderHome(): void{const y=gY(),m=gM(),d=gD();
 // マスコットの棒人間（D33・D42）。表情（姿勢）とセリフは src/mascot.ts が決める。動かすのは src/mascot-motion.ts
 let holidayAskedFor: string | null=null; // 今日の祝日を、もう調べに行ったか（1日1回。ネットにつながらなければ、祝日なしで動く）
 function renderMascot(spendable: number): void{
-  const today=getToday(),dates=state.st.ledger.map(l=>l.date);
+  const today=getToday(),ledger=ledgerEntries(currentRows()),dates=ledger.map(l=>l.date);
   if(holidayAskedFor!==today){holidayAskedFor=today;void ensureHolidays([today]).then(()=>{if(getHoliday(today))renderMascot(spendable);});}
   const jobs=state.st.jobs.filter(j=>!j._deleted);
   const facts=mascotFacts({
-    ledger:state.st.ledger,payDays:jobs.length?jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10],budget:Number(state.st.budget)||0,today,
+    ledger,payDays:jobs.length?jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10],budget:Number(state.st.budget)||0,today,
     plans:rowsOf('plans'),shifts:state.st.shifts,holiday:getHoliday(today),
   });
   const v=mascotView({spendable,streak:recordStreak(dates,today).current,recordedToday:dates.includes(today),daysSinceRecord:daysSinceRecord(dates,today),facts,hour:getNow().getHours(),today});
@@ -134,7 +134,7 @@ let closeHomeMoreFn: (() => void) | null=null;
 export function openHomeMore(opener: HTMLElement): void{closeHomeMoreFn=MoneyUI.openSheet(MoneyUI.dialogById('home-more'),opener);renderHomeMore();}
 export function closeHomeMore(): void{if(closeHomeMoreFn)closeHomeMoreFn();}
 function renderHomeBudget(): void{
-  const y=gY(),m=gM(),lexp=monthLedger(y,m).filter(l=>l.type==='expense').reduce((a,l)=>a+parseInt(String(l.amount)),0);
+  const y=gY(),m=gM(),lexp=inMonth(rowsOf('ledger_entries'),y,m).filter(l=>l.kind==='expense').reduce((a,l)=>a+l.amount,0);
   const bud=state.st.budget||0,pct=bud>0?Math.min(100,Math.round(lexp/bud*100)):0;
   MoneyUI.elementById('h-budlbl').textContent='予算 ¥'+bud.toLocaleString();
   MoneyUI.elementById('h-budused').textContent='支出 ¥'+lexp.toLocaleString();

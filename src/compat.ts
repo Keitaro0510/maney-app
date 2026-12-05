@@ -11,7 +11,7 @@
 // - st の各記録には、元の行の id を `_id` として持たせる（編集で ID を引き継ぐため）。
 //   削除済みのカード・バイト先は `_deleted: true` を持つ（計算には使い続け、選択肢からは外す）
 import type { Row, Rows } from './data.ts';
-import type { CardBillActualRow, CategoryRow, DbRows, LedgerEntryRow, SalaryActualRow, ShiftRow } from './rows.ts';
+import type { CardBillActualRow, CategoryRow, DbRows, SalaryActualRow, ShiftRow } from './rows.ts';
 
 // ---------- 互換の st の形 ----------
 /** 元の行の id（_id）と、削除済みか（_deleted） */
@@ -20,9 +20,6 @@ export type StCard = Meta & { name: string; closeDay: string; billDay: string };
 export type StJob = Meta & {
   name: string; wage?: number; color?: string; nightStart?: string; nightRate?: number; transport?: number; closeDay?: number; payDay?: number;
 };
-export type StLedger = Meta & {
-  date: string; amount: number; name: string; cat: string; type: string; pay: string; memo?: string; cardIdx?: number; receive?: string;
-};
 export type StShift = Meta & { job: string; date: string; start: string | null; end: string | null; rest: number; wage: number };
 export type StCardActual = Meta & {
   type: 'card'; cardKey: string; cardIdx: number | undefined; billY: number; billM: number; actualAmount: number; estimatedAmount: number;
@@ -30,7 +27,7 @@ export type StCardActual = Meta & {
 export type StShiftActual = Meta & { type: 'shift'; job: string; salaryKey: string; date: string; actualAmount: number; estimatedAmount: number };
 export type St = {
   acctBase: number; baseDate: string; budget: number; otherIncome: number; shiftCloseDay: number; shiftPayDay: number; fuyouLimit: string;
-  cards: StCard[]; jobs: StJob[]; catExp: string[]; catInc: string[]; ledger: StLedger[]; shifts: StShift[];
+  cards: StCard[]; jobs: StJob[]; catExp: string[]; catInc: string[]; shifts: StShift[];
   actualInputs: (StCardActual | StShiftActual)[];
 };
 
@@ -67,11 +64,9 @@ export function rowsToSt(rows: DbRows): St | null {
   // カードは削除済みも含める（記録が参照しているため）。配列の番号が今の cardIdx になる
   const cards = sorted(rows.cards);
   const cardIndex = new Map(cards.map((c, i) => [c.id, i]));
-  const cardById = new Map(cards.map(c => [c.id, c]));
   const jobs = sorted(rows.jobs);
   const jobById = new Map(jobs.map(j => [j.id, j]));
   const categories = sorted(rows.categories);
-  const categoryById = new Map(categories.map(c => [c.id, c]));
 
   type Actual = { row: CardBillActualRow; kindOrder: 0 } | { row: SalaryActualRow; kindOrder: 1 };
   const actuals: Actual[] = [
@@ -102,18 +97,6 @@ export function rowsToSt(rows: DbRows): St | null {
     catExp: categories.filter(c => c.kind === 'expense' && !c.deleted_at).map(c => c.name),
     catInc: categories.filter(c => c.kind === 'income' && !c.deleted_at).map(c => c.name),
 
-    ledger: sorted(rows.ledger_entries).map(l => {
-      const card = l.card_id ? cardById.get(l.card_id) : null;
-      return withMeta(stripNulls({
-        date: l.date, amount: l.amount, name: l.name, cat: categoryById.get(l.category_id)!.name, type: l.kind,
-        // 口座から直接払う支出（D11）は「口座」。収入は今までどおり「現金」（受け取り方は receive）
-        pay: l.payment_method === 'card' ? card!.name : (l.kind === 'expense' && l.payment_method === 'bank') ? '口座' : '現金',
-        memo: l.memo,
-        cardIdx: card ? cardIndex.get(card.id) : null,
-        receive: l.kind === 'income' ? (l.payment_method === 'bank' ? '口座振込' : '現金') : null,
-      }), l) as StLedger;
-    }),
-
     shifts: sorted(rows.shifts).map(s => withMeta({
       job: jobById.get(s.job_id)!.name, date: s.date,
       start: hhmm(s.start_time), end: hhmm(s.end_time), rest: s.rest_minutes, wage: s.wage,
@@ -121,7 +104,7 @@ export function rowsToSt(rows: DbRows): St | null {
 
     // 固定費（毎月のお金）は st に入れない。画面が行を直接読み書きする（D14。src/screens/monthly.ts）。
     // 固定収入（fixed_incomes）は固定費の「収入」にまとめた
-    // ATM の引き出し（withdrawals）・予定（plans）も st に入れない（D47 の手順1・2。src/screens/atm.ts・plans.ts）
+    // 家計簿（ledger_entries）・予定（plans）・ATM の引き出し（withdrawals）も st に入れない（D47 の手順1〜3）
 
     actualInputs: actuals.map((x): StCardActual | StShiftActual => x.kindOrder === 0
       ? withMeta({
@@ -297,34 +280,6 @@ export function stToRows(st: St, base: DbRows, options: { newId: () => string; n
       if (row.kind === kind && !row.deleted_at && !listed.has(row.id)) categories.set(row.id, { ...row, deleted_at: now });
     }
   }
-  // 記録のカテゴリを名前から探す。一覧にない名前は、削除済みのカテゴリとして作る
-  const categoryIdFor = (kind: string, name: string, currentId: unknown): string => {
-    const current = typeof currentId === 'string' && currentId ? categories.get(currentId) : undefined;
-    if (current && current.kind === kind && current.name === name) return currentId as string;
-    const all = [...categories.values()].filter(r => r.kind === kind && r.name === name);
-    const found = all.find(r => !r.deleted_at) || all[0];
-    if (found) return found.id;
-    const row = { ...newRow(nextCategoryPosition(kind)), kind, name, deleted_at: now };
-    categories.set(row.id, row);
-    return row.id;
-  };
-
-  // ---------- 家計簿 ----------
-  const ledgerRows = byId(base.ledger_entries);
-  let ledgerPosition = nextPosition(base.ledger_entries);
-  out.ledger_entries = (st.ledger || []).map(l => {
-    const row: Partial<LedgerEntryRow> & { id: string } = existing(ledgerRows, l) || newRow(ledgerPosition++);
-    const kind = l.type;
-    const byCard = kind === 'expense' && l.cardIdx != null && l.cardIdx >= 0;
-    return {
-      ...row,
-      date: l.date, kind, amount: toInt(l.amount, '金額'), name: l.name, memo: l.memo ?? '',
-      category_id: categoryIdFor(kind, l.cat, row.category_id),
-      // 収入で受け取り方法がないものは、今のアプリの残高の計算と同じく口座
-      payment_method: kind === 'expense' ? (byCard ? 'card' : l.pay === '口座' ? 'bank' : 'cash') : (l.receive === '現金' ? 'cash' : 'bank'),
-      card_id: byCard ? cardIdAt(l.cardIdx!, '家計簿') : null,
-    };
-  });
   out.categories = [...categories.values()];
 
   // ---------- シフト ----------

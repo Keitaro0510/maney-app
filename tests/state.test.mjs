@@ -8,8 +8,8 @@ import { syncDevice } from './sync-device.mjs';
 test('初期状態は TypeScript の画面からすぐ読める', () => {
   assert.deepEqual(state.st, defaultSt());
   const first = defaultSt(), second = defaultSt();
-  first.ledger.push({ date: '2026-11-01', amount: 1, name: 'A', cat: '食費', type: 'expense', pay: '現金' });
-  assert.equal(second.ledger.length, 0);
+  first.cards.push({ name: 'A', closeDay: '31', billDay: '27' });
+  assert.equal(second.cards.length, 0);
 });
 
 test('空のカテゴリを補う', () => {
@@ -107,12 +107,12 @@ test('保存・読み込みのたびに知らせが届き、そのときの st �
   };
   const d = syncDevice(supa, { userId: 'u1', defaultSt });
   const seen = [];
-  const stop = subscribe(() => { seen.push(state.st.ledger.some(r => r.name === '知らせのテスト')); });
+  const stop = subscribe(() => { seen.push(state.st.catExp.includes('知らせのテスト')); });
   try {
     await d.load();
     assert.ok(seen.length > 0, '読み込んだら知らせが届く');
     seen.length = 0;
-    await d.save(st => st.ledger.push({ date: '2026-11-02', amount: 500, name: '知らせのテスト', cat: st.catExp[0], type: 'expense', pay: '現金', memo: '' }));
+    await d.save(st => st.catExp.push('知らせのテスト'));
     assert.ok(seen.length > 0, '保存したら知らせが届く');
     assert.equal(seen[0], true, '最初の知らせの時点で、保存した記録が st に入っている');
   } finally { stop(); }

@@ -422,6 +422,48 @@ test('家計簿の選択肢と毎月のお金の編集シート', async ({ page 
   expect(await page.evaluate(() => 'selLdgType' in window || 'stopMonthly' in window)).toBe(false);
 });
 
+test('家計簿をカード払いで追加し、編集して口座払いにして保存し、消す（D47 の手順3）', async ({ page }) => {
+  await open(page);
+  await closeAll(page);
+  await page.locator('#nav-ledger').click();
+  await page.locator('#sec-ledger [data-ledger-action="open-add"]').click();
+  await page.locator('#ldg-amount').fill('2400');
+  await page.locator('#ldg-name').fill('行の保存の確認');
+  const cat = page.locator('#cat-chips [data-ledger-action="select-cat"]').nth(1);
+  const catName = (await cat.textContent()).trim();
+  await cat.click();
+  const card = page.locator('#ldg-pay-chips [data-ledger-action="select-pay"]').nth(2); // 現金・口座のあとの、最初のカード
+  const cardName = (await card.textContent()).trim();
+  await card.click();
+  await expect(page.locator('#ldg-pay-hint')).toContainText('カードの引き落とし日');
+  await page.locator('#ldg-mbg [data-ledger-action="save-add"]').click();
+  await expect(page.locator('#ldg-mbg')).not.toHaveClass(/open/);
+
+  const group = page.locator('#ldg-list .ldg-day-group').filter({ hasText: '行の保存の確認' });
+  await group.locator('.ldg-day-header').click();
+  const item = () => group.locator('.ri').filter({ hasText: '行の保存の確認' });
+  await expect(item()).toContainText(catName);
+  await expect(item()).toContainText(cardName);
+  await expect(item()).toContainText('2,400');
+
+  await item().locator('[data-ledger-action="list-edit"]').click();
+  await expect(page.locator('#ldg-edit-mbg')).toHaveClass(/open/);
+  await expect(page.locator('#lde-pay-chips .pay-chip.sel')).toHaveText(cardName);
+  await page.locator('#lde-amount').fill('2500');
+  await page.locator('#lde-pay-chips [data-ledger-action="select-edit-pay"]').nth(1).click(); // 口座
+  await page.locator('#ldg-edit-mbg [data-ledger-action="save-edit"]').click();
+  await expect(page.locator('#ldg-edit-mbg')).not.toHaveClass(/open/);
+  // 保存すると一覧を描き直すので、日のまとまりは閉じている。開き直す
+  await expect(group.locator('.ldg-day-header')).toHaveAttribute('aria-expanded', 'false');
+  await group.locator('.ldg-day-header').click();
+  await expect(item()).toContainText('口座');
+  await expect(item()).toContainText('2,500');
+  await expect(item()).toContainText(catName);
+
+  await item().locator('[data-ledger-action="list-delete"]').click();
+  await expect(page.locator('#ldg-list')).not.toContainText('行の保存の確認');
+});
+
 test('設定のカテゴリとカードを実際の操作で追加・編集・削除する', async ({ page }) => {
   await open(page);
   await closeAll(page);

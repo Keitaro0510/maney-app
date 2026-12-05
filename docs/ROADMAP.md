@@ -145,7 +145,7 @@ DB整備の方針は [PLAN.md](../archive/db-review/PLAN.md) で決め、2026-10
 
 - [x] 1. ATM の引き出し（`withdrawals`）（2026-12-05。`src/withdrawals.ts`・`src/screens/atm.ts`・カレンダー。行を型付きで読む `rowsOf`（`src/sync.ts`）を足した。履歴の削除は並びの番号ではなく行の ID で消す）　ブランチ: `refactor/compat-withdrawals`
 - [x] 2. 予定（`plans`）（2026-12-05。`src/plans.ts`・`src/screens/plans.ts`・カレンダー・ホーム・キリンのセリフ・分析・共有。予定のカードは並びの番号ではなく `card_id` で持つ。`save(extra)` は使う所がなくなったので消した）　ブランチ: `refactor/compat-plans`
-- [ ] 3. 家計簿（`ledger_entries`）
+- [x] 3. 家計簿（`ledger_entries`）（2026-12-05。`src/ledger.ts`・`src/screens/ledger.ts`・カレンダー・ホーム・キリン・分析。記録は行の ID、支払いのカードは `card_id` で持つ。カテゴリの一覧は手順6まで `st` から読み、保存するときに名前から行の id を探す）　ブランチ: `refactor/compat-ledger`
 - [ ] 4. シフト・バイト先・給与の実績（`shifts`・`jobs`・`salary_actuals`）
 - [ ] 5. カード・カードの実績（`cards`・`card_bill_actuals`）
 - [ ] 6. カテゴリ・設定（`categories`・`settings`）

@@ -7,6 +7,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { rowsToSt, stToRows, stripMeta } from '../../src/compat.ts'; // Node が型を消して読む（D17）
+import { ledgerEntries, payLabel } from '../../src/ledger.ts';
 import { loadAllTables, diffRows, checkDirectChanges, makeOp, applyOutbox, acknowledge, rewriteForOverwrite, sendOp, COMPAT_TABLES } from '../../src/data.ts'; // Node が型を消して読む（D17）
 
 import { skip, createUser, URL_, SERVICE } from './helpers.mjs';
@@ -52,11 +53,15 @@ function device(supa) {
 // 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-10-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
-  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
+  cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', '交通費', 'その他'], catInc: ['給与', 'その他'],
 });
 
 const comparable = st => stripMeta(st);
+
+// 家計簿の行の中身（作り直せるように、更新でもすべて送る。src/ledger.ts の updateLedger と同じ）
+const ledgerContent = ({ date, kind, amount, name, memo, category_id, payment_method, card_id, position }) =>
+  ({ date, kind, amount, name, memo, category_id, payment_method, card_id, position });
 
 let alice;
 before(async () => { if (!skip) alice = await createUser('alice'); });
@@ -90,10 +95,13 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
 
   a.save(st => { st.cards.push({ name: 'Aカード', closeDay: '31', billDay: '27' }); });
   a.save(st => { st.jobs.push({ name: 'カフェ', wage: 1300, color: 'blue', nightStart: '22:00', nightRate: 25, transport: 200, closeDay: 31, payDay: 25 }); });
-  a.save(st => {
-    st.ledger.push({ date: '2026-10-01', amount: 1200, name: 'ランチ', cat: '食費', type: 'expense', pay: 'Aカード', memo: '', cardIdx: 0 });
-    st.ledger.push({ date: '2026-10-02', amount: 100000, name: '給料', cat: '給与', type: 'income', pay: '現金', memo: '', receive: '口座振込' });
-  });
+  // 家計簿は st を通さずに保存する（D47 の手順3）。カードとカテゴリは、送信待ちを重ねた行から ID を読む
+  const cardId = a.rows().cards[0].id;
+  const cat = (kind, name) => a.rows().categories.find(c => c.kind === kind && c.name === name).id;
+  a.saveRows([
+    { table: 'ledger_entries', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-01', kind: 'expense', amount: 1200, name: 'ランチ', memo: '', category_id: cat('expense', '食費'), payment_method: 'card', card_id: cardId, position: 0 } },
+    { table: 'ledger_entries', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-02', kind: 'income', amount: 100000, name: '給料', memo: '', category_id: cat('income', '給与'), payment_method: 'bank', card_id: null, position: 1 } },
+  ]);
   a.save(st => {
     ['2026-10-03', '2026-10-04'].forEach(date => st.shifts.push({ job: 'カフェ', date, start: '10:00', end: '15:00', rest: 0, wage: 1300 }));
   });
@@ -101,8 +109,7 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
     st.actualInputs.push({ type: 'card', cardKey: 'card-0-2026-10', cardIdx: 0, billY: 2026, billM: 9, actualAmount: 1200, estimatedAmount: 1200 });
     st.actualInputs.push({ type: 'shift', job: 'カフェ', salaryKey: 'カフェ|2026-11', date: '2026-11-25', actualAmount: 13000, estimatedAmount: 13000 });
   });
-  // 毎月のお金（固定費。D14）と ATM の引き出し・予定（D47 の手順1・2）は、st を通さずに保存する
-  const cardId = a.rows().cards[0].id;
+  // 毎月のお金（固定費。D14）と ATM の引き出し・予定（D47 の手順1・2）も、st を通さずに保存する
   a.saveRows([
     { table: 'plans', action: 'insert', id: crypto.randomUUID(), row: { title: '旅行', start_date: '2026-11-01', end_date: '2026-11-02', start_time: null, end_time: null, budget: 30000, memo: '', color: 'green', done: false, card_id: cardId, position: 0 } },
     { table: 'withdrawals', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-05', amount: 3000, position: 0 } },
@@ -115,7 +122,8 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   assert.equal(a.outbox.length, 0);
 
   // 編集・削除（ID を引き継ぐ）
-  a.save(st => { st.ledger[0] = { ...st.ledger[0], amount: 1500 }; });
+  const lunch = a.rows().ledger_entries.find(l => l.name === 'ランチ');
+  a.saveRows([{ table: 'ledger_entries', action: 'update', id: lunch.id, row: { ...ledgerContent(lunch), amount: 1500 } }]);
   a.save(st => { st.shifts.splice(1, 1); });
   a.save(st => { st.cards[0]._deleted = true; });
   assert.equal((await a.flush()).kind, 'done');
@@ -126,10 +134,11 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   assert.deepStrictEqual(comparable(fresh.st), local, '別の端末で読み込んでも、同じ画面のデータになる');
   assert.deepStrictEqual(fresh.rows().withdrawals.map(w => [w.date, w.amount]), [['2026-10-05', 3000]], '引き出しの行も同じ');
   assert.deepStrictEqual(fresh.rows().plans.map(p => [p.title, p.card_id, p.budget]), [['旅行', cardId, 30000]], '予定の行も同じ（カードは ID で参照する）');
-  assert.equal(fresh.st.ledger[0].amount, 1500);
+  const ledger = ledgerEntries(fresh.rows());
+  assert.deepStrictEqual(ledger.map(l => [l.name, l.amount, l.category]), [['ランチ', 1500, '食費'], ['給料', 100000, '給与']], '家計簿の行も同じ');
   assert.equal(fresh.st.shifts.length, 1);
   assert.equal(fresh.st.cards[0]._deleted, true);
-  assert.equal(fresh.st.ledger[0].pay, 'Aカード', '削除済みのカードの記録は、正しい名前のまま');
+  assert.equal(payLabel(ledger[0], fresh.rows().cards), 'Aカード', '削除済みのカードの記録は、正しい名前のまま');
 });
 
 test('2台の端末の競合: 別の端末が変えた記録を、この端末の内容で上書きできる', { skip }, async () => {
@@ -138,10 +147,14 @@ test('2台の端末の競合: 別の端末が変えた記録を、この端末�
   await a.load();
   await b.load();
 
-  a.save(st => { st.ledger[0] = { ...st.ledger[0], memo: 'A が書いた' }; });
+  const memo = (d, text) => {
+    const l = d.rows().ledger_entries.find(x => x.name === 'ランチ');
+    d.saveRows([{ table: 'ledger_entries', action: 'update', id: l.id, row: { ...ledgerContent(l), memo: text } }]);
+  };
+  memo(a, 'A が書いた');
   assert.equal((await a.flush()).kind, 'done');
 
-  b.save(st => { st.ledger[0] = { ...st.ledger[0], memo: 'B が書いた' }; });
+  memo(b, 'B が書いた');
   const res = await b.flush();
   assert.equal(res.kind, 'conflict');
   assert.equal(res.conflicts[0].reason, 'changed');
@@ -150,7 +163,7 @@ test('2台の端末の競合: 別の端末が変えた記録を、この端末�
   b.outbox = rewriteForOverwrite(b.outbox, res.op, res.conflicts, crypto.randomUUID());
   assert.equal((await b.flush()).kind, 'done');
   await a.load();
-  assert.equal(a.st.ledger[0].memo, 'B が書いた');
+  assert.equal(a.rows().ledger_entries.find(x => x.name === 'ランチ').memo, 'B が書いた');
 });
 
 test('2台の端末の競合: 別の端末が消した記録を編集すると、作り直せる', { skip }, async () => {
