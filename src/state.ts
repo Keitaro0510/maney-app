@@ -27,12 +27,11 @@ export interface AppState {
 
 export function defaultSt(): St {
   return { acctBase: 0, baseDate: getToday(), shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-    jobs: [], shifts: [], ledger: [], cards: [], wds: [], actualInputs: [], fuyouLimit: '1300000',
+    jobs: [], shifts: [], ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000',
     otherIncome: 0, plans: [], catExp: [...DEF_EXP], catInc: [...DEF_INC] };
 }
 
 export function fixDefaults(): void {
-  if (!state.st.wds) state.st.wds = [];
   if (!state.st.actualInputs) state.st.actualInputs = [];
   if (!state.st.plans) state.st.plans = [];
   if (!state.st.catExp?.length) state.st.catExp = [...DEF_EXP];

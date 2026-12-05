@@ -1673,3 +1673,11 @@ D9 で「移行のためだけ」として置いた互換の `st`（DB の行 �
 - `rowsToSt`・`stToRows` から外し、`St` の型からその項目を消す（型の検査で、使っている所が全部見つかる）
 - 移す前と後で、画面の数字と保存される行が変わらないことをテストで確かめる。`tests/compat.test.mjs`（DB の `private.export_to_user_data` との一致）は、残っている項目だけを比べる形に直す
 - 保存データの形（DB のテーブル）は変えない。なので、戻す手段（`docs/db/RESTORE.md`）は今のまま使える
+
+作り（1。ATM の引き出し。2026-12-05）:
+- `src/withdrawals.ts`: 並び順・履歴・その日の引き出し・足す／消す変更（画面を使わない。`tests/withdrawals.test.mjs`）
+- `src/sync.ts` の `rowsOf('withdrawals')`: 1つのテーブルの今の行を、`src/rows.ts` の型で返す。これからの手順でも使う
+- ATM の画面は `saveRows` で保存する。履歴の削除ボタンは、並びの番号（`data-atm-index`）ではなく行の ID（`data-atm-id`）で消す。保存できなかったときは、入力のシートを閉じない
+- カレンダーの月の表と日の詳細は、引き出しの行を読む（月の表は行の読み出しを1回にした）
+- `DIRECT_TABLES` に `withdrawals` を足し、`rowsToSt`・`stToRows`・`St` の型・`defaultSt` から `wds` を外した
+- テスト: `tests/compat.test.mjs` は DB の逆の変換から `wds` を除いて比べる。保存のテストと結合テストで `st.wds` を使っていた所は、引き出しの直接保存（競合・作り直し・送信待ちの base の引き継ぎ）か、カテゴリ・設定に置き換えた。設定の画面の写しは、削除ボタンの属性だけ変わった

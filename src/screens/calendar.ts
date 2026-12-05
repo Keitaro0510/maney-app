@@ -1,6 +1,7 @@
 // 祝日とカレンダーの画面（D20 の 9）。
 import { state } from '../state.ts';
-import { save, currentRows } from '../sync.ts';
+import { save, currentRows, rowsOf } from '../sync.ts';
+import { withdrawalsOn } from '../withdrawals.ts';
 import { viaOf } from '../proposals.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS } from '../dates.ts';
 import { followMonth } from '../clock.ts';
@@ -122,6 +123,7 @@ async function renderCalMonth(seq: number): Promise<void>{
   if(viewOwner) renderWho(); // 読み込みの失敗を、メッセージに出す
   const byDay: Record<number, StShift[]>={};
   monthShifts(calY,calM).forEach(s=>{const d=new Date(s.date).getDate();(byDay[d]=byDay[d]||[]).push(s);});
+  const withdrawals=rowsOf('withdrawals');
   const fcDays=new Set(monthlyRowsIn(calY,calM).map(fc=>monthDay(calY,calM,fc.day))); // 毎月のお金がある日（D14）
   const shimeD=state.st.jobs.map(j=>jobCloseDayNum(j,calY,calM)),payD=(state.st.jobs.length?state.st.jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10]).map(p=>monthDay(calY,calM,p));
   const taskCount=MoneyTasks.countByDay(taskRows()); // タスクの件数（期限の日ごと。D10）
@@ -150,7 +152,7 @@ async function renderCalMonth(seq: number): Promise<void>{
       continue;
     }
 
-    const shifts=other?[]:(byDay[day]||[]),wdT=other?[]:state.st.wds.filter(w=>w.date===ds),plans=other?[]:getPlansForDay(ds);
+    const shifts=other?[]:(byDay[day]||[]),wdT=other?[]:withdrawalsOn(withdrawals,ds),plans=other?[]:getPlansForDay(ds);
     const hasFc=!other&&fcDays.has(day);
     const isPay=!other&&payD.includes(day),isShime=!other&&shimeD.includes(day);
     const isClose=!other&&state.st.cards.some(c=>!c._deleted&&cardCloseDay(c,calY,calM)===day),isBill=!other&&state.st.cards.some((c,ci)=>monthDay(calY,calM,parseInt(c.billDay))===day&&(!c._deleted||cardBillAmount(c,ci,calY,calM)>0));
@@ -220,7 +222,7 @@ const timeRange=(t: { start: string; end: string }): string=>t.start&&t.end?`${t
 type DayItem = { sort: number; html: string };
 function buildDay(ds: string): DayItem[]{
   const d=ds2d(ds), y=d.getFullYear(), m=d.getMonth(), day=d.getDate();
-  const shifts=state.st.shifts.filter(s=>s.date===ds),lds=getLedgerForDay(ds),wdList=state.st.wds.filter(w=>w.date===ds),
+  const shifts=state.st.shifts.filter(s=>s.date===ds),lds=getLedgerForDay(ds),wdList=withdrawalsOn(rowsOf('withdrawals'),ds),
         plans=getPlansForDay(ds),fcList=monthlyRowsIn(y,m).filter(fc=>monthDay(y,m,fc.day)===day);
   const items: DayItem[]=[];
   const push=(sort: number,html: string): void=>{items.push({sort,html});};
@@ -261,7 +263,7 @@ function buildDay(ds: string): DayItem[]{
   fcList.forEach(fc=>{
     push(-1,itemHtml({kind:`毎月のお金・${esc(monthlyPayLabel(fc))}`,name:esc(fc.name),amt:(fc.kind==='income'?'+':'−')+yen(fc.amount),amtIn:fc.kind==='income'}));
   });
-  wdList.forEach(w=>push(-1,itemHtml({kind:'ATM',name:'現金を引き出し',amt:'−'+yen(parseInt(String(w.amount)))})));
+  wdList.forEach(w=>push(-1,itemHtml({kind:'ATM',name:'現金を引き出し',amt:'−'+yen(w.amount)})));
   const planList=planRows(),allTasks=taskRows();
   plans.forEach(p=>{
     const pidx=state.st.plans.indexOf(p),c=planColor(p.color);

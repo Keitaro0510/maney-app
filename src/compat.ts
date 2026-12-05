@@ -28,7 +28,6 @@ export type StPlan = Meta & {
   id: number; title: string; date: string; dateStart: string; dateEnd: string; timeStart: string; timeEnd: string;
   budget?: number; memo?: string; color?: string; done?: boolean; planCardIdx?: number;
 };
-export type StWithdrawal = Meta & { date: string; amount: number };
 export type StCardActual = Meta & {
   type: 'card'; cardKey: string; cardIdx: number | undefined; billY: number; billM: number; actualAmount: number; estimatedAmount: number;
 };
@@ -36,7 +35,7 @@ export type StShiftActual = Meta & { type: 'shift'; job: string; salaryKey: stri
 export type St = {
   acctBase: number; baseDate: string; budget: number; otherIncome: number; shiftCloseDay: number; shiftPayDay: number; fuyouLimit: string;
   cards: StCard[]; jobs: StJob[]; catExp: string[]; catInc: string[]; ledger: StLedger[]; shifts: StShift[]; plans: StPlan[];
-  wds: StWithdrawal[]; actualInputs: (StCardActual | StShiftActual)[];
+  actualInputs: (StCardActual | StShiftActual)[];
 };
 
 // position, id の順（DB の読み込みと同じ）
@@ -142,8 +141,7 @@ export function rowsToSt(rows: DbRows): St | null {
 
     // 固定費（毎月のお金）は st に入れない。画面が行を直接読み書きする（D14。src/screens/monthly.ts）。
     // 固定収入（fixed_incomes）は固定費の「収入」にまとめた
-
-    wds: sorted(rows.withdrawals).map(w => withMeta({ date: w.date, amount: w.amount }, w)),
+    // ATM の引き出し（withdrawals）も st に入れない（D47 の手順1。src/screens/atm.ts）
 
     actualInputs: actuals.map((x): StCardActual | StShiftActual => x.kindOrder === 0
       ? withMeta({
@@ -377,14 +375,6 @@ export function stToRows(st: St, base: DbRows, options: { newId: () => string; n
       legacy_id: row.legacy_id ?? null,
     };
   });
-
-  // ---------- 引き出し（固定費は st を通さない。D14） ----------
-  const withdrawalRows = byId(base.withdrawals);
-  let withdrawalPosition = nextPosition(base.withdrawals);
-  out.withdrawals = (st.wds || []).map(w => ({
-    ...(existing(withdrawalRows, w) || newRow(withdrawalPosition++)),
-    date: w.date, amount: toInt(w.amount, '引き出しの金額'),
-  }));
 
   // ---------- 実績（2つのテーブルで position を共通にする） ----------
   // _id がない記録でも、同じキー（カードと引き落としの月、バイト先と支払月）の行があれば、その行の更新にする

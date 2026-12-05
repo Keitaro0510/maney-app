@@ -112,6 +112,11 @@ export function currentRows(): Rows {
   return state.server ? applyOutbox(state.server.rows, state.outbox) : {};
 }
 
+/** 1つのテーブルの今の行を、そのテーブルの型で返す（互換の st を通さない画面が読む。D47）。読み込む前は空 */
+export function rowsOf<K extends keyof DbRows>(table: K): NonNullable<DbRows[K]> {
+  return (currentRows()[table] || []) as unknown as NonNullable<DbRows[K]>;
+}
+
 /** 今の行から、画面のデータ（互換の st）を作り直す。サーバーの写しがなければ false */
 export function rebuildSt(): boolean {
   if (!state.server) return false;

@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { rowsToSt, stripMeta, createdMs } from '../src/compat.ts'; // Node が型を消して読む（D17）
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json', import.meta.url), 'utf8'));
-// 固定費・固定収入は st に入れなくなった（D14。画面が行を直接読み書きする）。それ以外を DB の逆の変換と比べる
-const { fixedCosts, fixedIncs, ...expected } = fixture.export;
+// 固定費・固定収入（D14）と ATM の引き出し（D47 の手順1）は st に入れなくなった（画面が行を直接読み書きする）。それ以外を DB の逆の変換と比べる
+const { fixedCosts, fixedIncs, wds, ...expected } = fixture.export;
 
-test('同じ行から、DB の逆の変換（private.export_to_user_data）と同じ st を作る（固定費・固定収入のほか）', () => {
+test('同じ行から、DB の逆の変換（private.export_to_user_data）と同じ st を作る（固定費・固定収入・引き出しのほか）', () => {
   assert.deepStrictEqual(stripMeta(rowsToSt(fixture.rows)), expected);
 });
 
@@ -17,6 +17,11 @@ test('固定費・固定収入は st に入れない（D14）', () => {
   const st = rowsToSt(fixture.rows);
   assert.ok(!('fixedCosts' in st));
   assert.ok(!('fixedIncs' in st));
+});
+
+test('ATM の引き出しは st に入れない（D47 の手順1）', () => {
+  assert.ok(fixture.rows.withdrawals.length > 0, '行はある');
+  assert.ok(!('wds' in rowsToSt(fixture.rows)));
 });
 
 test('口座から直接払う支出は「口座」、カードはカードの名前、現金は「現金」（D11）', () => {
@@ -30,7 +35,7 @@ test('st の各記録は、元の行の id を _id として持つ', () => {
   const st = rowsToSt(fixture.rows);
   assert.deepStrictEqual(st.ledger.map(l => l._id), fixture.rows.ledger_entries.map(r => r.id));
   assert.deepStrictEqual(st.cards.map(c => c._id), fixture.rows.cards.map(r => r.id));
-  for (const key of ['jobs', 'shifts', 'plans', 'wds', 'actualInputs']) {
+  for (const key of ['jobs', 'shifts', 'plans', 'actualInputs']) {
     assert.ok(st[key].every(x => typeof x._id === 'string'), `${key} に _id がない記録がある`);
   }
 });

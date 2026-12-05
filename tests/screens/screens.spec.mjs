@@ -359,7 +359,7 @@ test('ATM の数字キーと引き出し履歴の削除', async ({ page }) => {
   await page.locator('#settings-btn').click();
   const first = page.locator('#wd-hist .wd-hist-item').first();
   await expect(first).toContainText('-¥12,000');
-  await first.locator('[data-atm-index]').click();
+  await first.locator('[data-atm-id]').click();
   await expect(page.locator('#wd-hist .wd-hist-item').first()).not.toContainText('-¥12,000');
   expect(await page.evaluate(() => 'nk' in window || 'delWd' in window)).toBe(false);
 });
