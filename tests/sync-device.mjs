@@ -64,8 +64,8 @@ export function syncDevice(supa, { userId, defaultSt, fixDefaults = () => {}, ha
     load: () => use(() => sync.loadRemote()),
     resync: () => use(() => sync.resyncRemote()),
     flush: () => use(() => sync.flushOutbox()),
-    /** 画面で st を変えて save() したのと同じ（送るのも待つ）。extra は st の外の行の変更（D44） */
-    save: (edit, extra) => use(() => { edit(state.st); sync.save(extra); }),
+    /** 画面で st を変えて save() したのと同じ（送るのも待つ） */
+    save: edit => use(() => { edit(state.st); sync.save(); }),
     saveRows: changes => use(() => sync.saveRows(changes)),
     rows: () => use(() => sync.currentRows()),
     /** 今出ているバナーのボタンを押す */

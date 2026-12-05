@@ -2,7 +2,9 @@
 // 画面を使わない関数だけ置く（テストできるように）。文は、責めずに一緒に見る言い方にする（D33）。
 import { weekdayAverages, weekdayRangeStart } from './analysis.ts';
 import { DAYS } from './dates.ts';
-import type { StLedger, StPlan, StShift } from './compat.ts';
+import type { StLedger, StShift } from './compat.ts';
+import type { PlanRow } from './rows.ts';
+import { hhmm, sortPlans } from './plans.ts';
 
 export type BudgetPace = 'over' | 'fast' | 'ok' | 'slow';
 export type ShiftInfo = { job: string; start: string | null; end: string | null };
@@ -80,7 +82,7 @@ export function weekdayFact(ledger: StLedger[], today: string): MascotFacts['wee
 
 export type FactsInput = {
   ledger: StLedger[]; payDays: number[]; budget: number; today: string;
-  plans?: StPlan[]; shifts?: StShift[]; holiday?: string | null;
+  plans?: PlanRow[]; shifts?: StShift[]; holiday?: string | null;
 };
 
 const dsOf = (ms: number): string => { const t = new Date(ms); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`; };
@@ -110,12 +112,12 @@ export function tomorrowShiftFact(shifts: StShift[], today: string): MascotFacts
   return mine.length ? shiftInfo(mine[0]) : null;
 }
 
-/** 今日の予定（削除・済みにしたものは除く）。時刻は、はじめの日のものだけ */
-export function todayPlansFact(plans: StPlan[], today: string): { title: string; time: string }[] {
+/** 今日の予定（済みにしたものは除く）。時刻は、はじめの日のものだけ */
+export function todayPlansFact(plans: PlanRow[], today: string): { title: string; time: string }[] {
   const key = (t: string): string => t || '99:99';
-  return plans
-    .filter(p => !p._deleted && !p.done && (p.dateStart || p.date) <= today && today <= (p.dateEnd || p.dateStart || p.date))
-    .map(p => ({ title: p.title, time: (p.dateStart || p.date) === today ? p.timeStart || '' : '' }))
+  return sortPlans(plans)
+    .filter(p => !p.done && p.start_date <= today && today <= p.end_date)
+    .map(p => ({ title: p.title, time: p.start_date === today ? hhmm(p.start_time) : '' }))
     .sort((a, b) => (key(a.time) < key(b.time) ? -1 : key(a.time) > key(b.time) ? 1 : 0));
 }
 

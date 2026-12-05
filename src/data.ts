@@ -52,8 +52,8 @@ export const TABLES: string[] = [
   'fixed_costs', 'withdrawals', 'salary_actuals', 'card_bill_actuals', 'tasks',
 ];
 // 互換の st を通さず、画面が行を直接読み書きするテーブル（D1）。保存は saveRows の入り口から。
-// 固定費は「毎月のお金」の画面（D14。src/screens/monthly.ts）から。ATM の引き出しは src/screens/atm.ts から（D47 の手順1）
-export const DIRECT_TABLES: string[] = ['fixed_costs', 'withdrawals', 'tasks'];
+// 固定費は「毎月のお金」の画面（D14。src/screens/monthly.ts）から。ATM の引き出し・予定は src/screens/atm.ts・plans.ts から（D47 の手順1・2）
+export const DIRECT_TABLES: string[] = ['fixed_costs', 'withdrawals', 'plans', 'tasks'];
 // 互換の st（src/compat.ts）が持つテーブル。今の画面の save() は、これだけを比べる
 export const COMPAT_TABLES: string[] = TABLES.filter(t => !DIRECT_TABLES.includes(t));
 

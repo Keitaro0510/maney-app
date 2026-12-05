@@ -209,12 +209,12 @@ test('weekdayRangeStart: 12か月', () => {
 
 // ---- 予定・シフトの日とない日（D32） ----
 import { eventDaySet, compareEventDays } from '../src/analysis.ts';
-const plan = (dateStart, dateEnd, extra = {}) => ({ id: 1, title: 'p', date: dateStart, dateStart, dateEnd, timeStart: '', timeEnd: '', ...extra });
+const plan = (start_date, end_date) => ({ id: 'p1', title: 'p', start_date, end_date, start_time: null, end_time: null, position: 0 });
 const shift = (date, extra = {}) => ({ job: 'j', date, start: null, end: null, rest: 0, wage: 0, ...extra });
 
-test('eventDaySet: 予定は期間の全日、シフトはその日。削除済みは除く・月またぎ', () => {
+test('eventDaySet: 予定は期間の全日、シフトはその日。削除済みのシフトは除く・月またぎ', () => {
   const s = eventDaySet(
-    [plan('2026-01-30', '2026-02-02'), plan('2026-03-05', '2026-03-05'), plan('2026-04-01', '2026-04-03', { _deleted: true })],
+    [plan('2026-01-30', '2026-02-02'), plan('2026-03-05', '2026-03-05')],
     [shift('2026-01-10'), shift('2026-01-11', { _deleted: true })]);
   assert.deepEqual([...s].sort(), ['2026-01-10', '2026-01-30', '2026-01-31', '2026-02-01', '2026-02-02', '2026-03-05']);
 });

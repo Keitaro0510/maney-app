@@ -28,18 +28,13 @@ export interface AppState {
 export function defaultSt(): St {
   return { acctBase: 0, baseDate: getToday(), shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
     jobs: [], shifts: [], ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000',
-    otherIncome: 0, plans: [], catExp: [...DEF_EXP], catInc: [...DEF_INC] };
+    otherIncome: 0, catExp: [...DEF_EXP], catInc: [...DEF_INC] };
 }
 
 export function fixDefaults(): void {
   if (!state.st.actualInputs) state.st.actualInputs = [];
-  if (!state.st.plans) state.st.plans = [];
   if (!state.st.catExp?.length) state.st.catExp = [...DEF_EXP];
   if (!state.st.catInc?.length) state.st.catInc = [...DEF_INC];
-  state.st.plans.forEach(plan => {
-    if (typeof plan.timeStart !== 'string') plan.timeStart = '';
-    if (typeof plan.timeEnd !== 'string') plan.timeEnd = '';
-  });
 }
 
 // ---------- 変更の知らせ（D27。React の画面が、データが変わったら自分で描き直すため） ----------

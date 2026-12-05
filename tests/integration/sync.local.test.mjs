@@ -52,16 +52,11 @@ function device(supa) {
 // 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-10-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
-  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0, plans: [],
+  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', '交通費', 'その他'], catInc: ['給与', 'その他'],
 });
 
-// 新しい予定の st の id は登録日時から作るので、端末とサーバーで少し違う。それ以外を比べる
-const comparable = st => {
-  const s = stripMeta(st);
-  s.plans.forEach(p => delete p.id);
-  return s;
-};
+const comparable = st => stripMeta(st);
 
 let alice;
 before(async () => { if (!skip) alice = await createUser('alice'); });
@@ -103,13 +98,13 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
     ['2026-10-03', '2026-10-04'].forEach(date => st.shifts.push({ job: 'カフェ', date, start: '10:00', end: '15:00', rest: 0, wage: 1300 }));
   });
   a.save(st => {
-    st.plans.push({ id: Date.now(), title: '旅行', date: '2026-11-01', dateStart: '2026-11-01', dateEnd: '2026-11-02', timeStart: '', timeEnd: '', budget: 30000, memo: '', color: 'green', done: false, planCardIdx: 0 });
     st.actualInputs.push({ type: 'card', cardKey: 'card-0-2026-10', cardIdx: 0, billY: 2026, billM: 9, actualAmount: 1200, estimatedAmount: 1200 });
     st.actualInputs.push({ type: 'shift', job: 'カフェ', salaryKey: 'カフェ|2026-11', date: '2026-11-25', actualAmount: 13000, estimatedAmount: 13000 });
   });
-  // 毎月のお金（固定費。D14）と ATM の引き出し（D47 の手順1）は、st を通さずに保存する
+  // 毎月のお金（固定費。D14）と ATM の引き出し・予定（D47 の手順1・2）は、st を通さずに保存する
   const cardId = a.rows().cards[0].id;
   a.saveRows([
+    { table: 'plans', action: 'insert', id: crypto.randomUUID(), row: { title: '旅行', start_date: '2026-11-01', end_date: '2026-11-02', start_time: null, end_time: null, budget: 30000, memo: '', color: 'green', done: false, card_id: cardId, position: 0 } },
     { table: 'withdrawals', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-05', amount: 3000, position: 0 } },
     { table: 'fixed_costs', action: 'insert', id: crypto.randomUUID(), row: { name: '家賃', amount: 50000, day: 27, kind: 'expense', payment_method: 'bank', card_id: null, start_month: '2026-10-01', end_month: null, position: 0 } },
     { table: 'fixed_costs', action: 'insert', id: crypto.randomUUID(), row: { name: '音楽', amount: 980, day: 2, kind: 'expense', payment_method: 'card', card_id: cardId, start_month: null, end_month: null, position: 1 } },
@@ -130,6 +125,7 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   await fresh.load();
   assert.deepStrictEqual(comparable(fresh.st), local, '別の端末で読み込んでも、同じ画面のデータになる');
   assert.deepStrictEqual(fresh.rows().withdrawals.map(w => [w.date, w.amount]), [['2026-10-05', 3000]], '引き出しの行も同じ');
+  assert.deepStrictEqual(fresh.rows().plans.map(p => [p.title, p.card_id, p.budget]), [['旅行', cardId, 30000]], '予定の行も同じ（カードは ID で参照する）');
   assert.equal(fresh.st.ledger[0].amount, 1500);
   assert.equal(fresh.st.shifts.length, 1);
   assert.equal(fresh.st.cards[0]._deleted, true);

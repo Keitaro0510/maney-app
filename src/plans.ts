@@ -1,22 +1,66 @@
-// 予定を日ごとに読む補助（D20 の 6）。ホームとカレンダーも使う。
-import { state } from './state.ts';
-import type { StPlan } from './compat.ts';
+// 予定（plans の行）を読む補助と、保存する変更（D20 の 6・D47 の手順2）。ホーム・カレンダー・入力画面が使う。
+// 互換の st を通さず、DB の行を直接読み書きする。画面を使わないので、Node でテストできる
+import type { PlanRow } from './rows.ts';
 
-export function getPlansForDay(ds: string): StPlan[] {
-  return state.st.plans.filter(p => { const s = p.dateStart || p.date, e = p.dateEnd || p.date; return ds >= s && ds <= e; });
+/** 日付と時刻の列（共有の予定 SharedPlan もこの形） */
+export type PlanTimes = Pick<PlanRow, 'start_date' | 'end_date' | 'start_time' | 'end_time'>;
+
+/** 並び順（position、同じなら id）。DB から読むときと同じ順 */
+export const sortPlans = <T extends { position?: number; id: string }>(rows: readonly T[]): T[] =>
+  [...rows].sort((a, b) => ((a.position ?? 0) - (b.position ?? 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+/** その日（'YYYY-MM-DD'）にかかる予定。期間予定は、初日から最終日まで。並び順のまま */
+export function plansOnDay<T extends PlanTimes & { position?: number; id: string }>(rows: readonly T[], ds: string): T[] {
+  return sortPlans(rows).filter(p => ds >= p.start_date && ds <= p.end_date);
 }
+
+/** '10:00:00' → '10:00'（時刻なしは ''） */
+export const hhmm = (t: string | null | undefined): string => (t ? t.slice(0, 5) : '');
+/** 'HH:MM' → DB の時刻（'HH:MM:00'）。空なら null */
+export const toDbTime = (t: string | null | undefined): string | null => (t ? (t.length === 5 ? `${t}:00` : t) : null);
 
 // 'HH:MM' → 分（時刻なしは -1）
 export const hm2min = (t: string): number => { if (!t) return -1; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
 // 期間予定は初日が開始時刻、最終日が終了時刻、中日は終日。
-export function planTimeOnDay(p: Pick<StPlan, 'date' | 'dateStart' | 'dateEnd' | 'timeStart' | 'timeEnd'>, ds: string): { start: string; end: string; min: number } {
-  const s = p.dateStart || p.date, e = p.dateEnd || p.date;
-  if (!p.timeStart) return { start: '', end: '', min: -1 };
-  if (s === e) return { start: p.timeStart, end: p.timeEnd || '', min: hm2min(p.timeStart) };
-  if (ds === s) return { start: p.timeStart, end: '', min: hm2min(p.timeStart) };
-  if (ds === e) return { start: '', end: p.timeEnd || '', min: p.timeEnd ? hm2min(p.timeEnd) : -1 };
+export function planTimeOnDay(p: PlanTimes, ds: string): { start: string; end: string; min: number } {
+  const s = p.start_date, e = p.end_date, ts = hhmm(p.start_time), te = hhmm(p.end_time);
+  if (!ts) return { start: '', end: '', min: -1 };
+  if (s === e) return { start: ts, end: te, min: hm2min(ts) };
+  if (ds === s) return { start: ts, end: '', min: hm2min(ts) };
+  if (ds === e) return { start: '', end: te, min: te ? hm2min(te) : -1 };
   return { start: '', end: '', min: -1 };
+}
+
+/** 入力画面で決める列（済み・並び順のほか） */
+export type PlanFields = Pick<PlanRow, 'title' | 'start_date' | 'end_date' | 'start_time' | 'end_time' | 'budget' | 'memo' | 'color' | 'card_id'>;
+
+/** 入力画面の値から、保存する列を作る。時刻は 'HH:MM'。開始の時刻がなければ終了の時刻も入れない（終日） */
+export function planFields(i: { title: string; start: string; end: string; timeStart: string; timeEnd: string; budget: number; memo: string; color: string; cardId: string | null }): PlanFields {
+  return {
+    title: i.title, start_date: i.start, end_date: i.end || i.start,
+    start_time: toDbTime(i.timeStart), end_time: i.timeStart ? toDbTime(i.timeEnd) : null,
+    budget: i.budget || 0, memo: i.memo, color: i.color, card_id: i.cardId,
+  };
+}
+
+/** 新しい行の position（今の最大の次） */
+export const nextPlanPosition = (rows: readonly { position?: number }[]): number => rows.reduce((max, r) => Math.max(max, r.position || 0), -1) + 1;
+
+/** 予定を足す変更（saveRows に渡す形） */
+export function insertPlan(id: string, fields: PlanFields, position: number) {
+  return { table: 'plans', action: 'insert' as const, id, row: { ...fields, done: false, position } };
+}
+
+/** 予定を変える変更。別の端末で消されていても作り直せるように、行の中身をすべて送る（legacy_id は送らない） */
+export function updatePlan(p: PlanRow, patch: Partial<PlanFields & Pick<PlanRow, 'done'>>) {
+  const { title, start_date, end_date, start_time, end_time, budget, done, memo, color, card_id, position } = p;
+  return { table: 'plans', action: 'update' as const, id: p.id, row: { title, start_date, end_date, start_time, end_time, budget, done, memo, color, card_id, position, ...patch } };
+}
+
+/** 予定を消す変更 */
+export function deletePlanChange(id: string) {
+  return { table: 'plans', action: 'delete' as const, id };
 }
 
 /** 選んだ日それぞれの「1日の予定」にするときの、日ごとの予算。日付の順に並べ、重なりは1つにする。

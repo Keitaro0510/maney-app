@@ -1,6 +1,6 @@
 // ホームの画面（D20 の 8）。計算は ../home.ts。
 import { state } from '../state.ts';
-import { currentRows } from '../sync.ts';
+import { currentRows, rowsOf } from '../sync.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, DAYS } from '../dates.ts';
 import * as MoneyCalc from '../money.ts';
 import * as MoneyUI from '../ui.ts';
@@ -14,7 +14,7 @@ import { cycle, getActualCard, cardCloseDay } from '../cards.ts';
 import { jobPayDay, jobCloseDayNum, totalShiftIncForJob, getActualSalary, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
 import { monthLedger } from '../ledger.ts';
-import { getPlansForDay } from '../plans.ts';
+import { plansOnDay } from '../plans.ts';
 import { planColor } from '../palette.ts';
 import { renderHomeTasks } from './tasks.ts';
 import { openLedgerModal } from './ledger.ts';
@@ -78,7 +78,7 @@ export function renderHome(): void{const y=gY(),m=gM(),d=gD();
   monthlyRowsIn(y,m).filter(fc=>monthDay(y,m,fc.day)===d).forEach(fc=>{alerts.push(fc.kind==='income'?`<li class="abar ok">今日 <strong>${esc(fc.name)}</strong> 入金 ¥${fc.amount.toLocaleString()}</li>`:`<li class="abar warn">今日 <strong>${esc(fc.name)}</strong> ${monthlyPayLabel(fc)} ¥${fc.amount.toLocaleString()}</li>`);});
   state.st.shifts.filter(s=>s.date===todayDS).forEach(s=>{const r=calcShiftInc(s);alerts.push(`<li class="abar info">今日 <strong>${esc(s.job)}</strong> ${s.start}〜${s.end} (¥${r.total.toLocaleString()})</li>`);});
   // 予定は、行の頭の点を予定の色にする（前の 📅 の絵文字の代わり）
-  getPlansForDay(todayDS).filter(p=>!p.done).forEach(p=>{const c=planColor(p.color);alerts.push(`<li class="abar plan" style="--dot:${c.dot}"><strong>${esc(p.title)}</strong>${(p.budget||0)>0?` 予算 ¥${(p.budget||0).toLocaleString()}`:''}</li>`);});
+  plansOnDay(rowsOf('plans'),todayDS).filter(p=>!p.done).forEach(p=>{const c=planColor(p.color);alerts.push(`<li class="abar plan" style="--dot:${c.dot}"><strong>${esc(p.title)}</strong>${(p.budget||0)>0?` 予算 ¥${(p.budget||0).toLocaleString()}`:''}</li>`);});
   // 行が多い日（月末など）は、傾けずに貼る（長い文は、傾けると読みにくい）
   MoneyUI.elementById('alerts-home').innerHTML=alerts.length?`<aside class="fusen home-alerts${alerts.length>2?' flat':''}" aria-labelledby="home-alerts-title"><h2 class="fusen-title" id="home-alerts-title">今日のお知らせ</h2><ul>${alerts.join('')}</ul></aside>`:'';
   renderHomeUpcoming(rows);
@@ -93,7 +93,7 @@ function renderMascot(spendable: number): void{
   const jobs=state.st.jobs.filter(j=>!j._deleted);
   const facts=mascotFacts({
     ledger:state.st.ledger,payDays:jobs.length?jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10],budget:Number(state.st.budget)||0,today,
-    plans:state.st.plans,shifts:state.st.shifts,holiday:getHoliday(today),
+    plans:rowsOf('plans'),shifts:state.st.shifts,holiday:getHoliday(today),
   });
   const v=mascotView({spendable,streak:recordStreak(dates,today).current,recordedToday:dates.includes(today),daysSinceRecord:daysSinceRecord(dates,today),facts,hour:getNow().getHours(),today});
   setMascotLine(MoneyUI.elementById('home-mascot-text'),v.text);

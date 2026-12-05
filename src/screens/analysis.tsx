@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as ui from '../ui.ts';
 import { mountReact } from '../react/mount.tsx';
 import { useAppState } from '../react/use-app-state.ts';
+import { rowsOf } from '../sync.ts';
 import * as ink from './ledger-ink.ts';
 import { getNow, getToday, DAYS } from '../dates.ts';
 import { monthlyTotals, incomeSummary, dailyExpenseHeat, averageWage, fmtHours, spendInWork, categoryTrend, OTHER_CAT, dayOfMonthAverages, averageOnDays, eventDaySet, compareEventDays, weekdayAverages, weekdayRangeStart, topWeekday, type WeekdayRange, type SpendPeriod, type MonthTotal, type MonthHeat } from '../analysis.ts';
@@ -228,7 +229,7 @@ function EventDaysCard() {
   const theme = ink.useThemeVersion();
   const today = getToday();
   const start = weekdayRangeStart(st.ledger, range, today);
-  const cmp = start ? compareEventDays(st.ledger, eventDaySet(st.plans, st.shifts), start, today) : null;
+  const cmp = start ? compareEventDays(st.ledger, eventDaySet(rowsOf('plans'), st.shifts), start, today) : null;
   const empty = !cmp || (cmp.withEvent.total === 0 && cmp.without.total === 0);
   const key = JSON.stringify(cmp);
   useEffect(() => {

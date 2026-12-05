@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rowsToSt, stToRows, createdMs } from '../src/compat.ts'; // Node が型を消して読む（D17）
+import { rowsToSt, stToRows } from '../src/compat.ts'; // Node が型を消して読む（D17）
 import {
   TABLES, DIRECT_TABLES, COMPAT_TABLES,
   diffRows, checkDirectChanges, makeOp, applyChanges, applyOutbox, isReady, acknowledge, rewriteForOverwrite, discardOp, sendOp,
@@ -82,7 +82,7 @@ test('配列からカードが消えても、行は消さずに削除済みに�
 });
 
 test('記録が参照しているカードが配列から消えたら、保存しない（参照を壊さない）', () => {
-  assert.throws(() => changesAfter(st => { st.cards.pop(); }), /予定: カード 2 がありません/);
+  assert.throws(() => changesAfter(st => { st.cards.splice(1); }), /家計簿: カード 1 がありません/);
 });
 
 test('バイト先の名前を変えると、バイト先の行の更新だけになる（シフト・給与の実績は ID で参照している）', () => {
@@ -153,17 +153,6 @@ test('新しい給与の実績は、2つの実績のテーブルを通した最�
   assert.equal(changes[0].table, 'salary_actuals');
   assert.equal(changes[0].row.position, max + 1);
   assert.equal(changes[0].row.pay_month, '2026-11-01');
-});
-
-test('新しい予定は legacy_id を持たず、st の id は登録日時になる', () => {
-  const base = fixture.rows;
-  const st = rowsToSt(base);
-  st.plans.push({ id: 1, title: '映画', date: '2026-11-20', dateStart: '2026-11-20', dateEnd: '2026-11-20', timeStart: '18:00', timeEnd: '', budget: 2000, memo: '', color: 'pink', done: false });
-  const changes = diffRows(base, stToRows(st, base, options()), COMPAT_TABLES);
-  assert.equal(changes[0].row.legacy_id, null);
-  assert.equal(changes[0].row.start_time, '18:00:00');
-  const rebuilt = rowsToSt(applyChanges(base, changes, NOW));
-  assert.equal(rebuilt.plans.at(-1).id, createdMs(NOW));
 });
 
 test('設定を変えると、設定の行の更新になる', () => {
@@ -310,8 +299,8 @@ const task = {
 };
 const withTasks = { ...fixture.rows, tasks: [task] };
 
-test('固定費・引き出し・tasks は互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
-  assert.deepStrictEqual(DIRECT_TABLES, ['fixed_costs', 'withdrawals', 'tasks']);
+test('固定費・引き出し・予定・tasks は互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
+  assert.deepStrictEqual(DIRECT_TABLES, ['fixed_costs', 'withdrawals', 'plans', 'tasks']);
   for (const t of DIRECT_TABLES) assert.ok(TABLES.includes(t) && !COMPAT_TABLES.includes(t), t);
   assert.ok(!TABLES.includes('fixed_incomes'), '固定収入は固定費にまとめたので読まない（D14）');
   assert.deepStrictEqual([...COMPAT_TABLES, ...DIRECT_TABLES].sort(), [...TABLES].sort());
