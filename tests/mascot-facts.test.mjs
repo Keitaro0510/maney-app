@@ -103,7 +103,9 @@ test('mascotView: 材料がなくても（facts なしでも）今までどお�
 import { tomorrowOf, todayShiftFact, tomorrowShiftFact, todayPlansFact, lastMonthFact, fmtTime, periodOf, noticeLines, ambientLines } from '../src/mascot-facts.ts';
 
 const shift = (date, start = '17:00', end = '22:00', extra = {}) => ({ job: 'カフェ', date, start, end, rest: 0, wage: 1000, ...extra });
-const plan = (title, dateStart, dateEnd = dateStart, extra = {}) => ({ id: 1, title, date: dateStart, dateStart, dateEnd, timeStart: '', timeEnd: '', ...extra });
+// 予定は plans の行の形（D47 の手順2）
+let planSeq = 0;
+const plan = (title, start_date, end_date = start_date, extra = {}) => ({ id: `p${planSeq}`, position: planSeq++, title, start_date, end_date, start_time: null, end_time: null, done: false, ...extra });
 const inc = (date, amount) => ({ date, type: 'income', amount, name: '', cat: '', pay: '' });
 
 test('tomorrowOf: 月末・年末・うるう日をまたぐ', () => {
@@ -132,8 +134,8 @@ test('tomorrowShiftFact: 明日（月末は来月1日）のいちばん早いシ
   assert.equal(tomorrowShiftFact([shift('2026-11-18', null, null)], '2026-11-17').start, null); // 時刻なし
 });
 
-test('todayPlansFact: 今日の予定（期間予定の途中の日も）。済み・削除は除く。時刻は、はじめの日だけ', () => {
-  const p = [plan('飲み会', '2026-11-17', '2026-11-17', { timeStart: '19:00' }), plan('旅行', '2026-11-16', '2026-11-18', { timeStart: '08:00' }), plan('済み', '2026-11-17', '2026-11-17', { done: true }), plan('消した', '2026-11-17', '2026-11-17', { _deleted: true }), plan('明日', '2026-11-18')];
+test('todayPlansFact: 今日の予定（期間予定の途中の日も）。済みは除く。時刻は、はじめの日だけ', () => {
+  const p = [plan('飲み会', '2026-11-17', '2026-11-17', { start_time: '19:00:00' }), plan('旅行', '2026-11-16', '2026-11-18', { start_time: '08:00:00' }), plan('済み', '2026-11-17', '2026-11-17', { done: true }), plan('明日', '2026-11-18')];
   assert.deepEqual(todayPlansFact(p, '2026-11-17'), [{ title: '飲み会', time: '19:00' }, { title: '旅行', time: '' }]);
   assert.deepEqual(todayPlansFact(p, '2026-11-16'), [{ title: '旅行', time: '08:00' }]);
 });

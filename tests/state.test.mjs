@@ -12,13 +12,11 @@ test('初期状態は TypeScript の画面からすぐ読める', () => {
   assert.equal(second.ledger.length, 0);
 });
 
-test('古い予定の時刻と空のカテゴリを補う', () => {
+test('空のカテゴリを補う', () => {
   const before = state.st;
   try {
-    state.st = { ...defaultSt(), catExp: [], catInc: [], plans: [{ id: 1, title: '予定', date: '2026-11-01' }] };
+    state.st = { ...defaultSt(), catExp: [], catInc: [] };
     fixDefaults();
-    assert.equal(state.st.plans[0].timeStart, '');
-    assert.equal(state.st.plans[0].timeEnd, '');
     assert.ok(state.st.catExp.length > 0);
     assert.ok(state.st.catInc.length > 0);
   } finally { state.st = before; }

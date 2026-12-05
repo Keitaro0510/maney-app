@@ -1,6 +1,7 @@
 // 分析の計算（D28）。画面を使わない関数だけ置く（テストできるように）。
 import { addM, toDS, DAYS } from './dates.ts';
-import type { StLedger, StJob, StPlan, StShift } from './compat.ts';
+import type { StLedger, StJob, StShift } from './compat.ts';
+import type { PlanRow } from './rows.ts';
 
 export type MonthTotal = { y: number; m: number; label: string; income: number; expense: number; net: number };
 
@@ -210,15 +211,14 @@ export function averageOnDays(list: DayOfMonthAvg[], days: number[]): number | n
 export type DayGroup = { days: number; total: number; avg: number };
 export type EventCompare = { withEvent: DayGroup; without: DayGroup };
 
-/** 予定のある日・シフトのある日の集まり（'YYYY-MM-DD'）。予定は、はじめの日から終わりの日までの全日（削除済みは除く）。
+/** 予定のある日・シフトのある日の集まり（'YYYY-MM-DD'）。予定は、はじめの日から終わりの日までの全日（シフトの削除済みは除く）。
  *  シフトはその日。長すぎる（1年を超える）予定は、入力の間違いとみなして1年で止める */
-export function eventDaySet(plans: StPlan[], shifts: StShift[]): Set<string> {
+export function eventDaySet(plans: Pick<PlanRow, 'start_date' | 'end_date'>[], shifts: StShift[]): Set<string> {
   const set = new Set<string>();
   for (const p of plans) {
-    if (p._deleted) continue;
-    const start = p.dateStart || p.date;
+    const start = p.start_date;
     if (!start) continue;
-    const end = p.dateEnd && p.dateEnd >= start ? p.dateEnd : start;
+    const end = p.end_date && p.end_date >= start ? p.end_date : start;
     const [sy, sm, sd] = start.split('-').map(Number);
     const [ey, em, ed] = end.split('-').map(Number);
     const last = new Date(ey, em - 1, ed).getTime();

@@ -13,7 +13,7 @@ const NOW = '2026-11-02T00:00:00.000Z';
 // 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
-  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0, plans: [],
+  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
 });
 
@@ -171,7 +171,7 @@ test('行を直接保存する入り口（saveRows）は、1回の呼び出し�
   assert.match(d.banner.msg, /保存できませんでした。/);
 });
 
-test('save(extra): st の変更と st の外の行の変更を1つの操作にして送る。st の外が先（予定を消す前にタスクを直す。D44）', async () => {
+test('予定を消すときは、ひもづいたタスクの変更と同じ1つの操作にして送る。タスクが先（D44・D47）', async () => {
   const supa = fakeSupa();
   const d = syncDevice(supa, { userId: 'u1', defaultSt: emptySt });
   const rows = structuredClone(fixture.rows);
@@ -182,9 +182,10 @@ test('save(extra): st の変更と st の外の行の変更を1つの操作に�
     { id: drop, title: '予約の電話', due_date: null, completed_at: null, memo: '', position: 1, tags: [], plan_id: planId, updated_at: NOW },
   ];
   await d.setServer({ rows, epoch: 1, loadedAt: NOW });
-  await d.save(st => { st.plans = st.plans.filter(p => p._id !== planId); }, [
+  await d.saveRows([
     { table: 'tasks', action: 'update', id: keep, row: { plan_id: null } },
     { table: 'tasks', action: 'delete', id: drop },
+    { table: 'plans', action: 'delete', id: planId },
   ]);
   assert.equal(supa.sent.length, 1, '1回の保存（1つの操作）');
   assert.deepEqual(supa.sent[0].changes.map(c => [c.table, c.action]), [['tasks', 'update'], ['tasks', 'delete'], ['plans', 'delete']]);
@@ -194,12 +195,11 @@ test('save(extra): st の変更と st の外の行の変更を1つの操作に�
   assert.ok(!after.plans.some(p => p.id === planId));
 });
 
-test('save(extra): st の外の変更の形が違えば、何も積まずに取り消して知らせる', async () => {
+test('直接の保存の形が違えば、何も積まずに知らせる', async () => {
   const { supa, d } = await loaded();
-  await d.save(addLunch, [{ table: 'ledger_entries', action: 'delete', id: 'x' }]);
+  await d.saveRows([{ table: 'ledger_entries', action: 'delete', id: 'x' }]);
   assert.equal(supa.sent.length, 0);
-  assert.equal(hasLunch(await d.rows()), false);
-  assert.match(d.banner.msg, /保存できませんでした。変えた内容は取り消しました。/);
+  assert.match(d.banner.msg, /保存できませんでした。/);
 });
 
 test('戻ってきたときの読み直しは、入力中の画面があれば読み込まない（送るのはする）', async () => {

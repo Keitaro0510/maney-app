@@ -11,7 +11,7 @@
 // - st の各記録には、元の行の id を `_id` として持たせる（編集で ID を引き継ぐため）。
 //   削除済みのカード・バイト先は `_deleted: true` を持つ（計算には使い続け、選択肢からは外す）
 import type { Row, Rows } from './data.ts';
-import type { CardBillActualRow, CategoryRow, DbRows, LedgerEntryRow, PlanRow, SalaryActualRow, ShiftRow } from './rows.ts';
+import type { CardBillActualRow, CategoryRow, DbRows, LedgerEntryRow, SalaryActualRow, ShiftRow } from './rows.ts';
 
 // ---------- 互換の st の形 ----------
 /** 元の行の id（_id）と、削除済みか（_deleted） */
@@ -24,17 +24,13 @@ export type StLedger = Meta & {
   date: string; amount: number; name: string; cat: string; type: string; pay: string; memo?: string; cardIdx?: number; receive?: string;
 };
 export type StShift = Meta & { job: string; date: string; start: string | null; end: string | null; rest: number; wage: number };
-export type StPlan = Meta & {
-  id: number; title: string; date: string; dateStart: string; dateEnd: string; timeStart: string; timeEnd: string;
-  budget?: number; memo?: string; color?: string; done?: boolean; planCardIdx?: number;
-};
 export type StCardActual = Meta & {
   type: 'card'; cardKey: string; cardIdx: number | undefined; billY: number; billM: number; actualAmount: number; estimatedAmount: number;
 };
 export type StShiftActual = Meta & { type: 'shift'; job: string; salaryKey: string; date: string; actualAmount: number; estimatedAmount: number };
 export type St = {
   acctBase: number; baseDate: string; budget: number; otherIncome: number; shiftCloseDay: number; shiftPayDay: number; fuyouLimit: string;
-  cards: StCard[]; jobs: StJob[]; catExp: string[]; catInc: string[]; ledger: StLedger[]; shifts: StShift[]; plans: StPlan[];
+  cards: StCard[]; jobs: StJob[]; catExp: string[]; catInc: string[]; ledger: StLedger[]; shifts: StShift[];
   actualInputs: (StCardActual | StShiftActual)[];
 };
 
@@ -45,13 +41,6 @@ const sorted = <T extends { position: number; id: string }>(list: T[] | undefine
 
 // '10:00:00' → '10:00'
 const hhmm = (t: string | null | undefined): string | null => (t == null ? null : t.slice(0, 5));
-
-// 登録日時をミリ秒にする（DB の (extract(epoch from created_at) * 1000)::bigint と同じく、マイクロ秒を四捨五入）
-export function createdMs(ts: string): number {
-  const m = /\.(\d+)/.exec(ts);
-  const micro = m ? Number((m[1] + '000000').slice(0, 6)) : 0;
-  return Date.parse(ts.replace(/\.\d+/, '')) + Math.round(micro / 1000);
-}
 
 // jsonb_strip_nulls と同じ（値が null・undefined の項目を消す）
 function stripNulls<T extends object>(obj: T): T {
@@ -130,18 +119,9 @@ export function rowsToSt(rows: DbRows): St | null {
       start: hhmm(s.start_time), end: hhmm(s.end_time), rest: s.rest_minutes, wage: s.wage,
     }, s)),
 
-    plans: sorted(rows.plans).map(p => withMeta(stripNulls({
-      id: p.legacy_id != null ? p.legacy_id : createdMs(p.created_at!),
-      title: p.title,
-      date: p.start_date, dateStart: p.start_date, dateEnd: p.end_date,
-      timeStart: hhmm(p.start_time) || '', timeEnd: hhmm(p.end_time) || '',
-      budget: p.budget, memo: p.memo, color: p.color, done: p.done,
-      planCardIdx: p.card_id ? cardIndex.get(p.card_id) : null,
-    }), p) as StPlan),
-
     // 固定費（毎月のお金）は st に入れない。画面が行を直接読み書きする（D14。src/screens/monthly.ts）。
     // 固定収入（fixed_incomes）は固定費の「収入」にまとめた
-    // ATM の引き出し（withdrawals）も st に入れない（D47 の手順1。src/screens/atm.ts）
+    // ATM の引き出し（withdrawals）・予定（plans）も st に入れない（D47 の手順1・2。src/screens/atm.ts・plans.ts）
 
     actualInputs: actuals.map((x): StCardActual | StShiftActual => x.kindOrder === 0
       ? withMeta({
@@ -357,22 +337,6 @@ export function stToRows(st: St, base: DbRows, options: { newId: () => string; n
       date: s.date, job_id: jobIdFor(s.job, row.job_id),
       start_time: toTime(s.start), end_time: toTime(s.end),
       wage: toInt(s.wage, 'シフトの時給'), rest_minutes: toInt(s.rest || 0, '休憩'),
-    };
-  });
-
-  // ---------- 予定 ----------
-  const planRows = byId(base.plans);
-  let planPosition = nextPosition(base.plans);
-  out.plans = (st.plans || []).map(p => {
-    const row: Partial<PlanRow> & { id: string } = existing(planRows, p) || newRow(planPosition++);
-    const start = p.dateStart || p.date;
-    return {
-      ...row,
-      title: p.title, start_date: start, end_date: p.dateEnd || start,
-      start_time: toTime(p.timeStart), end_time: p.timeStart ? toTime(p.timeEnd) : null,
-      budget: toInt(p.budget || 0, '予定の予算'), done: !!p.done, memo: p.memo ?? '', color: p.color,
-      card_id: p.planCardIdx != null && p.planCardIdx >= 0 ? cardIdAt(p.planCardIdx, '予定') : null,
-      legacy_id: row.legacy_id ?? null,
     };
   });
 

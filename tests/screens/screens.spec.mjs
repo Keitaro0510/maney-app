@@ -481,6 +481,31 @@ test('予定の入力画面で日付（複数）・時刻・色・支払いを�
   expect(await page.evaluate(() => 'setDateMode' in window || 'savePlan' in window)).toBe(false);
 });
 
+test('予定を編集して保存し、カード払いを選ぶと、開き直してもそのカードになっている（D47 の手順2）', async ({ page }) => {
+  await open(page);
+  await closeAll(page);
+  await page.locator('#nav-cal').click();
+  await settle(page);
+  await page.locator('#cal-body .cday[data-day="2026-11-12"]').click();
+  const detail = page.locator('#day-detail');
+  const edit = detail.locator('.plan-ri', { hasText: '飲み会' }).locator('[data-cal-action="edit-plan"]');
+  await edit.click();
+  await expect(page.locator('#plan-mbg')).toHaveClass(/open/);
+  await page.locator('#plan-title').fill('送別会');
+  const card = page.locator('#plan-pay-chips .pay-chip').nth(1);
+  const cardName = (await card.textContent()).trim();
+  await card.click();
+  await expect(page.locator('#plan-pay-hint')).toContainText(`${cardName}払い`);
+  await page.locator('#plan-mbg [data-plan-action="save"]').click();
+  await expect(page.locator('#plan-mbg')).not.toHaveClass(/open/);
+  await expect(detail).toContainText('送別会');
+  await expect(detail).not.toContainText('飲み会');
+  await detail.locator('.plan-ri', { hasText: '送別会' }).locator('[data-cal-action="edit-plan"]').click();
+  await expect(page.locator('#plan-title')).toHaveValue('送別会');
+  await expect(page.locator('#plan-pay-chips .pay-chip.sel')).toHaveText(cardName);
+  await closeAll(page);
+});
+
 test('予定を、選んだ日ごとに1日の予定として入れる（予算は最初の日だけ）', async ({ page }) => {
   await open(page);
   await closeAll(page);

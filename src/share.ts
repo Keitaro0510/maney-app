@@ -49,10 +49,7 @@ export function sharedPlansOnDay(plans: SharedPlan[], ds: string): SharedPlan[] 
 
 /** 予定の、その日の時刻（期間予定は、初日が開始・最終日が終了・中日は終日。自分の予定と同じ規則） */
 export function sharedPlanTime(p: SharedPlan, ds: string): { start: string; end: string; min: number } {
-  return planTimeOnDay(
-    { date: p.start_date, dateStart: p.start_date, dateEnd: p.end_date, timeStart: hhmm(p.start_time), timeEnd: hhmm(p.end_time) },
-    ds,
-  );
+  return planTimeOnDay(p, ds);
 }
 
 export function sharedShiftsOnDay(shifts: SharedShift[], ds: string): SharedShift[] {

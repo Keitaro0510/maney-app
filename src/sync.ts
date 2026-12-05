@@ -135,10 +135,9 @@ function showNotLoaded(): void {
 
 /**
  * 保存: 画面の処理は st を変えてから save() を呼ぶ。そのあとの描画は、作り直した st で行われる。
- * extra: st の外のテーブル（tasks など。saveRows と同じ形）の変更を、st の変更と同じ1つの操作にして送る。
- * 先に送るので、予定を消すときに、ひもづいたタスクを先に直してから予定を消せる（D44。取り消すと、予定が先に戻る）
+ * st の外のテーブル（tasks・plans など。D1・D47）は saveRows で保存する
  */
-export function save(extra: unknown[] = []): void {
+export function save(): void {
   const { ui, newId, now: clock } = need();
   if (!state.server) {
     rebuildSt();
@@ -150,8 +149,7 @@ export function save(extra: unknown[] = []): void {
     const before = currentRows();
     const after = stToRows(state.st, before as DbRows, { newId, now });
     // 互換の st が持つテーブルだけを比べる（tasks などは st にないので、比べると全部「消えた」と見なしてしまう。D1）
-    const direct = extra.length ? checkDirectChanges(extra) : [];
-    queueChanges([...direct, ...diffRows(before, after, COMPAT_TABLES)], now);
+    queueChanges(diffRows(before, after, COMPAT_TABLES), now);
   } catch (e) {
     console.warn('保存できませんでした:', e);
     rebuildSt();

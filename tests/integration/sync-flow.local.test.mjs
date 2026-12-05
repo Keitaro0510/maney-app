@@ -9,7 +9,7 @@ import { syncDevice } from '../sync-device.mjs';
 // 新しいユーザーの st（js/app-core.js の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
-  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0, plans: [],
+  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
 });
 

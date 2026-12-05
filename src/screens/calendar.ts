@@ -1,6 +1,6 @@
 // 祝日とカレンダーの画面（D20 の 9）。
 import { state } from '../state.ts';
-import { save, currentRows, rowsOf } from '../sync.ts';
+import { save, saveRows, currentRows, rowsOf } from '../sync.ts';
 import { withdrawalsOn } from '../withdrawals.ts';
 import { viaOf } from '../proposals.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS } from '../dates.ts';
@@ -10,7 +10,7 @@ import * as MoneyTasks from '../tasks.ts';
 import { taskRows, planRows, openTaskSheet, openNewTaskSheet, onTasksChanged } from './tasks.ts';
 import { monthShifts, jobPayDay, jobCloseDayNum, getActualSalary, totalShiftIncForJob, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
-import { getPlansForDay, planTimeOnDay, hm2min, planGroup } from '../plans.ts';
+import { plansOnDay, planTimeOnDay, hm2min, planGroup, updatePlan } from '../plans.ts';
 import { getLedgerForDay, ledgerPayLabel } from '../ledger.ts';
 import { cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
 import { jobColorByName, planColor } from '../palette.ts';
@@ -123,7 +123,7 @@ async function renderCalMonth(seq: number): Promise<void>{
   if(viewOwner) renderWho(); // 読み込みの失敗を、メッセージに出す
   const byDay: Record<number, StShift[]>={};
   monthShifts(calY,calM).forEach(s=>{const d=new Date(s.date).getDate();(byDay[d]=byDay[d]||[]).push(s);});
-  const withdrawals=rowsOf('withdrawals');
+  const withdrawals=rowsOf('withdrawals'),planList=rowsOf('plans');
   const fcDays=new Set(monthlyRowsIn(calY,calM).map(fc=>monthDay(calY,calM,fc.day))); // 毎月のお金がある日（D14）
   const shimeD=state.st.jobs.map(j=>jobCloseDayNum(j,calY,calM)),payD=(state.st.jobs.length?state.st.jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10]).map(p=>monthDay(calY,calM,p));
   const taskCount=MoneyTasks.countByDay(taskRows()); // タスクの件数（期限の日ごと。D10）
@@ -152,7 +152,7 @@ async function renderCalMonth(seq: number): Promise<void>{
       continue;
     }
 
-    const shifts=other?[]:(byDay[day]||[]),wdT=other?[]:withdrawalsOn(withdrawals,ds),plans=other?[]:getPlansForDay(ds);
+    const shifts=other?[]:(byDay[day]||[]),wdT=other?[]:withdrawalsOn(withdrawals,ds),plans=other?[]:plansOnDay(planList,ds);
     const hasFc=!other&&fcDays.has(day);
     const isPay=!other&&payD.includes(day),isShime=!other&&shimeD.includes(day);
     const isClose=!other&&state.st.cards.some(c=>!c._deleted&&cardCloseDay(c,calY,calM)===day),isBill=!other&&state.st.cards.some((c,ci)=>monthDay(calY,calM,parseInt(c.billDay))===day&&(!c._deleted||cardBillAmount(c,ci,calY,calM)>0));
@@ -223,7 +223,7 @@ type DayItem = { sort: number; html: string };
 function buildDay(ds: string): DayItem[]{
   const d=ds2d(ds), y=d.getFullYear(), m=d.getMonth(), day=d.getDate();
   const shifts=state.st.shifts.filter(s=>s.date===ds),lds=getLedgerForDay(ds),wdList=withdrawalsOn(rowsOf('withdrawals'),ds),
-        plans=getPlansForDay(ds),fcList=monthlyRowsIn(y,m).filter(fc=>monthDay(y,m,fc.day)===day);
+        plans=plansOnDay(rowsOf('plans'),ds),fcList=monthlyRowsIn(y,m).filter(fc=>monthDay(y,m,fc.day)===day);
   const items: DayItem[]=[];
   const push=(sort: number,html: string): void=>{items.push({sort,html});};
   const esc=MoneyUI.escapeHtml;
@@ -266,21 +266,21 @@ function buildDay(ds: string): DayItem[]{
   wdList.forEach(w=>push(-1,itemHtml({kind:'ATM',name:'現金を引き出し',amt:'−'+yen(w.amount)})));
   const planList=planRows(),allTasks=taskRows();
   plans.forEach(p=>{
-    const pidx=state.st.plans.indexOf(p),c=planColor(p.color);
-    const isMultiDay=p.dateEnd&&p.dateEnd!==p.date;
+    const c=planColor(p.color);
+    const isMultiDay=p.end_date!==p.start_date;
     const t=planTimeOnDay(p,ds);
-    // ボタンには番号と ID を埋め込み、押したときに同じ記録かを確かめる（sameRecord）
-    const record=`data-cal-kind="plans" data-index="${pidx}" data-id="${p._id}"`;
+    // ボタンには行の ID を埋め込み、押したときにまだあるかを確かめる
+    const record=`data-cal-kind="plans" data-id="${p.id}"`;
     const acts=`<button type="button" class="btn sm edit" ${record} data-cal-action="edit-plan">編集</button><button type="button" class="btn sm del" ${record} data-cal-action="delete-plan">削除</button>`;
     // 「済み」のチェック（D2）: 済みにした予定は、予算を見込みの支出に入れない。列の名前は done のまま（D11 で見直す）
     // 名前とメモは、自由に入れた文字なのでエスケープする
     const title=esc(p.title);
     const check=`<label class="plan-done" title="済みにすると、予算を見込みの支出に入れません"><input type="checkbox" ${p.done?'checked':''} aria-label="「${title}」を済みにする（予算に含めない）" ${record} data-cal-action="toggle-plan"><span class="check-box${p.done?' is-done':''}" aria-hidden="true"></span></label>`;
     // 作成元（Claude が追加・Muse の提案。D46）も、小さなラベルに添える
-    const kind=['予定',timeRange(t),isMultiDay?`${ds2d(p.dateStart || p.date).getDate()}〜${ds2d(p.dateEnd || p.date).getDate()}日`:'',viaOf(currentRows(),'plans',p._id)].filter(Boolean).join('・');
+    const kind=['予定',timeRange(t),isMultiDay?`${ds2d(p.start_date).getDate()}〜${ds2d(p.end_date).getDate()}日`:'',viaOf(currentRows(),'plans',p.id)].filter(Boolean).join('・');
     const sub=[p.memo?esc(p.memo):'',p.done?'<span class="plan-done-note">済み・予算に含めない</span>':''].filter(Boolean).join('<br>');
     const main=itemHtml({kind,name:`${dotHtml(c.dot)} ${title}`,sub,lead:check,amt:(p.budget||0)>0?'−'+yen(p.budget||0):'',acts,cls:'plan-ri-main'});
-    push(t.min,`<div class="ri plan-ri${p.done?' done':''}">${main}${prepHtml(p._id,title,c.dot,planList,allTasks)}</div>`);
+    push(t.min,`<div class="ri plan-ri${p.done?' done':''}">${main}${prepHtml(p.id,title,c.dot,planList,allTasks)}</div>`);
   });
   shifts.forEach(s=>{
     const c=jobColorByName(s.job),r=calcShiftInc(s);
@@ -328,7 +328,7 @@ export function closeDayDetail(): void{
 // 日の詳細のボタンが指す記録（list の idx 番目）が、描いたときと同じ記録（id）かを確かめる。
 // 画面が古いと、番号が別の記録を指していることがある（別の端末で消した・読み込み直した）。
 // 違えば何もせず、日の詳細を描き直す
-export function sameRecord(kind: 'plans' | 'ledger', idx: number, id: string): boolean{
+export function sameRecord(kind: 'ledger', idx: number, id: string): boolean{
   const list = state.st[kind];
   if(list[idx] && list[idx]._id===id) return true;
   console.warn('日の詳細が古かったので、描き直しました');
@@ -376,13 +376,16 @@ export async function nextM(): Promise<void>{await calShift(1);}
 export function refreshDayViews(): void{
   if(selDay && MoneyUI.elementById('day-detail').style.display==='block') dayClick(selDay);
 }
-export function togglePlanDone(idx: number): void{
-  const p=state.st.plans[idx];
-  p.done=!p.done;save();renderCal();refreshDayViews();renderHome();
+export function togglePlanDone(id: string): void{
+  const p=rowsOf('plans').find(x=>x.id===id);
+  if(!p){refreshDayViews();return;} // 日の詳細が古かった（別の端末などで消えた）
+  const done=!p.done;
+  if(!saveRows([updatePlan(p,{done})])){refreshDayViews();return;}
+  renderCal();refreshDayViews();renderHome();
   // 済みにしたとき、終わっていない準備のタスクがあれば知らせる（D44。止めはしない）
-  if(p.done&&p._id){
-    const group=planGroup(planRows(),p._id);
-    const left=MoneyTasks.openCount(MoneyTasks.prepTasksOf(taskRows(),group.length?group.map(g=>g.id):[p._id]));
+  if(done){
+    const group=planGroup(rowsOf('plans'),p.id);
+    const left=MoneyTasks.openCount(MoneyTasks.prepTasksOf(taskRows(),group.length?group.map(g=>g.id):[p.id]));
     if(left)MoneyUI.toast(`「${p.title}」の準備のタスクが、まだ ${left} 件終わっていません`,{ms:7000});
   }
 }
@@ -415,14 +418,18 @@ export function bindCalendarControls(): void {
       else if (name === 'close-detail') closeDayDetail();
       else if (name === 'open-task') openTaskSheet(action.dataset.taskId || null, action);
       else if (name === 'add-prep') openNewTaskSheet({ planId: action.dataset.planId || null, opener: action });
-      else if (name === 'edit-plan' || name === 'delete-plan' || name === 'edit-ledger' || name === 'delete-ledger') {
-        const kind = action.dataset.calKind;
+      else if (name === 'edit-plan' || name === 'delete-plan') {
+        // 予定は行の ID で開く・消す（もうなければ、日の詳細を描き直す）
+        const id = action.dataset.id;
+        if (!id) return;
+        if (name === 'edit-plan') openPlanEdit(id);
+        else deletePlan(id, action);
+      }
+      else if (name === 'edit-ledger' || name === 'delete-ledger') {
         const index = Number(action.dataset.index);
         const id = action.dataset.id;
-        if ((kind !== 'plans' && kind !== 'ledger') || !Number.isInteger(index) || !id || !sameRecord(kind, index, id)) return;
-        if (name === 'edit-plan') openPlanEdit(index);
-        else if (name === 'delete-plan') deletePlan(index, action);
-        else if (name === 'edit-ledger') openLdgEdit(index);
+        if (action.dataset.calKind !== 'ledger' || !Number.isInteger(index) || !id || !sameRecord('ledger', index, id)) return;
+        if (name === 'edit-ledger') openLdgEdit(index);
         else delLedger(index);
       }
       return;
@@ -438,8 +445,7 @@ export function bindCalendarControls(): void {
   });
   root.addEventListener('change', event => {
     if (!(event.target instanceof HTMLInputElement) || event.target.dataset.calAction !== 'toggle-plan') return;
-    const index = Number(event.target.dataset.index);
     const id = event.target.dataset.id;
-    if (Number.isInteger(index) && id && sameRecord('plans', index, id)) togglePlanDone(index);
+    if (id) togglePlanDone(id);
   });
 }
