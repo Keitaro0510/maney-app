@@ -139,6 +139,18 @@ DB整備の方針は [PLAN.md](../archive/db-review/PLAN.md) で決め、2026-10
 - [x] 差がないことを確かめてから切り替える（両方に書き込む代わりに、試験版 `next.html` と全項目の照らし合わせで確かめた。2026-10-29 に切り替え、#29）
 - [x] 問題が出たら戻せるようにする（戻す手順は [db/RESTORE.md](db/RESTORE.md)。`git revert` の練習は、必要になったときにやる）
 
+## データの互換層を消す（D47。2026-12-05）
+
+`src/compat.ts`（D9）を、テーブルごとに少しずつ消す。1つのテーブル = 1つの PR。グラフ・分析のタブの作り込みより先にやる。移し方は [D47](DECISIONS.md)。
+
+- [ ] 1. ATM の引き出し（`withdrawals`）
+- [ ] 2. 予定（`plans`）
+- [ ] 3. 家計簿（`ledger_entries`）
+- [ ] 4. シフト・バイト先・給与の実績（`shifts`・`jobs`・`salary_actuals`）
+- [ ] 5. カード・カードの実績（`cards`・`card_bill_actuals`）
+- [ ] 6. カテゴリ・設定（`categories`・`settings`）
+- [ ] 7. `src/compat.ts` と `COMPAT_TABLES`、`save()` の比べる処理を消す
+
 ## 画面の描画層を React にする（D27。2026-11-07）
 
 新しい画面から入れ、既存画面は触らない。詳しい手順は [D27](DECISIONS.md) の「実装」。
