@@ -1,7 +1,6 @@
 // 画面の部品（D12 の手順6）。js/ui.js から移した（D20 の 2）。
 // - 押せる所は 44px 以上。ボタンは <button>、アイコンだけのボタンには読み上げ用の名前（aria-label）を付ける
 // - 自由に入れた文字（タスクの名前など）は、innerHTML に入れずに textContent で出す。どうしても HTML にするときは escapeHtml を通す
-// - まだ js/ の画面のために、src/main.ts が window.MoneyUI に出す
 // 見た目（CSS）は css/parts.css の共通の部品にある（D45。使い方は docs/DESIGN.md）。
 import { getToday } from './dates.ts';
 

@@ -3,7 +3,6 @@
 // ファイル: { format: 'maney-export', version: 1, exported_at, tables: { テーブル: [行, …] } }。行は DB の行から、サーバーが決める列を除いたもの。
 // 読み込み（全部を置き換える）は DB の public.import_backup が行う。ここでは先に中身を確かめ、確かめの画面に出す件数を数える
 // （DB でも同じことをもう一度確かめる）
-// js/ の画面からは window.MoneyBackup で使う（src/main.ts。D17）
 import type { Rows } from './data.ts';
 
 export const FORMAT = 'maney-export';
@@ -25,7 +24,7 @@ function withoutServerColumns(row: Record<string, unknown>): Record<string, unkn
 }
 
 // 今の行（{ テーブル: [行] }）から、書き出すファイルの中身を作る。
-// tables: 書き出すテーブルの名前（MoneyData.TABLES の順）。削除済みのカード・バイト先・カテゴリも、そのまま入れる
+// tables: 書き出すテーブルの名前（src/data.ts の TABLES の順）。削除済みのカード・バイト先・カテゴリも、そのまま入れる
 export function buildExport(rows: Rows | null | undefined, tables: string[], exportedAt: string): ExportFile {
   // 設定の行がないのは、まだサーバーから読み込めていないとき。空のファイルを作ると、読み込んだときに全部消えてしまう
   if (!rows || !Array.isArray(rows.settings) || rows.settings.length !== 1) {

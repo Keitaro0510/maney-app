@@ -11,4 +11,3 @@ export function ledgerPayLabel(l: StLedger): string {
   const card = l.cardIdx != null && l.cardIdx >= 0 ? state.st.cards[l.cardIdx] : null;
   return card ? card.name : (l.pay || '');
 }
-export const LEGACY_LEDGER = { monthLedger, getLedgerForDay, ledgerPayLabel };

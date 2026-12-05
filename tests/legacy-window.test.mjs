@@ -7,10 +7,9 @@ import * as ui from '../src/ui.ts';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const srcFiles = readdirSync(new URL('../src/', import.meta.url), { recursive: true }).map(f => String(f).split('\\').join('/'))
   .filter(f => f.endsWith('.ts')).map(f => `src/${f}`);
-const jsFiles = readdirSync(new URL('../js/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => `js/${f}`);
 
 test('HTML と画面がイベント属性を使わない', () => {
-  for (const path of ['index.html', ...srcFiles, ...jsFiles]) {
+  for (const path of ['index.html', ...srcFiles]) {
     assert.doesNotMatch(read(path), /\s(?:onclick|onchange|oninput|onsubmit|onkeydown|onkeyup|onblur|onfocus)\s*=/, path);
   }
 });

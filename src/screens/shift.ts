@@ -239,5 +239,3 @@ export function bindShiftControls(): void {
   ui.inputById('m-rest').addEventListener('input', () => { renderRestChips(); updateShiftPreview(); });
 }
 
-export const LEGACY_SHIFT_SCREEN = { openShiftModal, openJobEdit };
-

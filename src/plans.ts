@@ -78,5 +78,3 @@ export function planChoices<T extends PlanLike>(plans: T[], today: string, keepI
   }
   return out;
 }
-
-export const LEGACY_PLANS ={ getPlansForDay, planTimeOnDay, hm2min };

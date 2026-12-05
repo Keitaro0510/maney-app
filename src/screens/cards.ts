@@ -117,5 +117,3 @@ export function bindCardControls(): void {
     onCardBillChange(ci, y, m, amount, event.target.value);
   });
 }
-
-export const LEGACY_CARD_SCREEN = { openCardEdit };

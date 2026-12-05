@@ -242,5 +242,3 @@ export function bindPlanControls(): void {
   });
   deleteSheet.addEventListener('close', () => { pendingDeleteId = null; });
 }
-
-export const LEGACY_PLAN_SCREEN = { openPlanModal };

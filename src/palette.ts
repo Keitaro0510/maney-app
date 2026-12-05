@@ -1,6 +1,5 @@
 // 色と、最初のカテゴリ（D20 の 1）。js/app-core.js から移した。
 // - 予定・バイト先の色の選択肢（PLAN_COLORS）と、色の読み上げの名前、カテゴリごとのグラフの色、最初のカテゴリ
-// - まだ js/ の画面のために、src/main.ts が LEGACY_PALETTE を window に同じ名前で出す（期限付きの互換の層。D20）
 import { state } from './state.ts';
 import { DEF_EXP, DEF_INC } from './default-categories.ts';
 export { DEF_EXP, DEF_INC } from './default-categories.ts';
@@ -42,6 +41,3 @@ export const CAT_COL: Record<string, string> = {
 };
 /** 支出の円グラフ・日別グラフの点の色 */
 export const DOTC = ['#185FA5', '#3B6D11', '#993556', '#BA7517', '#3C3489'];
-
-/** まだ js/ が名前で使うもの（src/main.ts が window に出す。期限付きの互換の層。D20） */
-export const LEGACY_PALETTE = { COLOR_NAMES, PLAN_COLORS, planColor, jobColorObj, jobColorByName, DEF_EXP, DEF_INC, CAT_COL, DOTC };

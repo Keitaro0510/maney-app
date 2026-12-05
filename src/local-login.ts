@@ -2,7 +2,7 @@
 // main.ts が、ローカルにつなぐビルド（MANEY_TARGET=local）のときだけ呼ぶ。本番のビルドでは、ビルドのときに取り除かれる。
 // 取り除かれたことは、公開の手順（scripts/build-pages.sh）が data-maney-local-login の有無で確かめる。
 // - ここではトップレベルで何も動かさない（動かすと、本番のビルドから取り除けなくなる）
-// - ログインできたら読み込み直す。アプリ（js/app-core.js）は、同じ保存場所からログインの状態を読んで起動する
+// - ログインできたら読み込み直す。アプリ（src/auth.ts）は、同じ保存場所からログインの状態を読んで起動する
 import type { Env } from './env.ts';
 
 export function mountLocalLogin(env: Env): void {

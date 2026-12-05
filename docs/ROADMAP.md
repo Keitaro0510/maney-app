@@ -125,6 +125,7 @@ Phase 4 の実装（ファイルの分割・TypeScript・イベント登録・Se
   - [x] 予定の入力画面の期間・時刻・色・支払い・保存など9か所（2026-11-03。`src/screens/plans.ts`。期間入力のイベント代入も起動時の登録に移した）　ブランチ: `feature/events-plans`
   - [x] シフト・バイト先・給与実績の固定と描画時のハンドラ20か所（2026-11-03。`src/screens/shift.ts`。プレビュー入力のイベント代入も起動時の登録に移した）　ブランチ: `feature/events-shift`
   - [x] 固定 HTML と画面が組み立てる HTML のイベント属性を全て移し、起動時の `window` 公開を削除（2026-11-03。画面比較も UI 操作で開く。同期バナーの動的ボタンもイベント登録に変更）　ブランチ: `feature/events-compat-cleanup`
+  - [x] `window` に出す互換の層の残りを片づけた（2026-12-05。使われていない `LEGACY_*` の9つと `exposeLegacyDates`、`LEGACY_SHIFTS` からしか呼ばれていなかった3つの関数、`types/globals.d.ts` の `Money*`・`supa` の宣言、空の `js/` フォルダと、それを見るだけのテストを削除。今の作りと違うコメントを直した。データの互換層 `src/compat.ts`（D9）はそのまま）　ブランチ: `refactor/legacy-leftovers`
 - [x] 6. ビルドしたファイルを元に、Service Worker の先読みの一覧と版を作る（2026-11-03。Vite の指紋付きファイルを含む全成果物から `scripts/finalize-sw.mjs` が作る）　ブランチ: `feature/sw-build-manifest`
 - [ ] 長く続くブランチで main の変更を取り込む（練習8）
 - [ ] 本番の前に確認できる環境を作る（練習9、D8）

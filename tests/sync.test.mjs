@@ -3,14 +3,14 @@
 // 本物の DB を通す場合（送る・通信の失敗・2台の端末の競合）は tests/integration/sync-flow.local.test.mjs で確かめる。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { syncDevice } from './sync-device.mjs';
 import { TABLE_LABELS } from '../src/sync.ts'; // Node が型を消して読む（D17）
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json', import.meta.url), 'utf8'));
 const NOW = '2026-11-02T00:00:00.000Z';
 
-// 新しいユーザーの st（js/app-core.js の defaultSt と同じ形）
+// 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
   ledger: [], cards: [], wds: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0, plans: [],
@@ -225,13 +225,4 @@ test('読み込めないときは、前の写しを残して知らせる', async
 test('initSync の前に使うと止める', async () => {
   const fresh = await import(`../src/sync.ts?fresh=${Date.now()}`);
   assert.throws(() => fresh.save(), /initSync の前/);
-});
-
-test('js/ のファイルは、window に出した流れの名前を宣言していない（宣言すると window の名前を上書きしてしまう）', () => {
-  const names = ['TABLE_LABELS', 'currentRows', 'rebuildSt', 'loadStored', 'save', 'saveRows', 'flushOutbox', 'loadRemote', 'resyncRemote'];
-  const dir = new URL('../js/', import.meta.url);
-  for (const f of readdirSync(dir).filter(f => f.endsWith('.js'))) {
-    const src = readFileSync(new URL(f, dir), 'utf8');
-    for (const n of names) assert.doesNotMatch(src, new RegExp(`^((async )?function|let|var|const)\\s+${n}\\b`, 'm'), `js/${f} に ${n} の宣言があります`);
-  }
 });

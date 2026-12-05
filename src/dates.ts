@@ -1,7 +1,5 @@
 // 日付の補助と「今」（D20 の 1）。js/app-core.js から移した。
-// - 今の日時（now）と今日の日付（today。'YYYY-MM-DD'）は、ここが持つ。日付が変わったら setNow で新しくする（呼ぶのは js/app-core.js の onDayChange）
-// - まだ js/ の画面のために、src/main.ts が exposeLegacyDates で window に同じ名前を出す（期限付きの互換の層。D20）。
-//   _now・TODAY は getter・setter（js/ は今までどおり名前で読む）。移した TS のモジュールは import で使う
+// - 今の日時（now）と今日の日付（today。'YYYY-MM-DD'）は、ここが持つ。日付が変わったら setNow で新しくする（呼ぶのは src/bootstrap.ts の onDayChange）
 import { dayKey, monthDay as clockMonthDay } from './clock.ts';
 
 export const DAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -48,13 +46,3 @@ export const calcH = (s: string, e: string, rest: unknown): number => {
   const [eh, em] = e.split(':').map(Number);
   return Math.max(0, (eh * 60 + em - sh * 60 - sm - (parseInt(String(rest)) || 0)) / 60);
 };
-
-/** まだ js/ が名前で使うもの（src/main.ts が window に出す。期限付きの互換の層。D20） */
-export const LEGACY_DATES = { DAYS, gY, gM, gD, toDS, fmtMD, addM, ds2d, monthDay, monthDate, calcH };
-
-/** 互換の層: _now・TODAY を getter・setter で、LEGACY_DATES の名前をそのまま、target（ふつうは window）に出す */
-export function exposeLegacyDates(target: object): void {
-  Object.defineProperty(target, '_now', { get: getNow, set: setNow, enumerable: true, configurable: false });
-  Object.defineProperty(target, 'TODAY', { get: getToday, set: () => { throw new Error('TODAY は、_now を setNow で新しくして変える（src/dates.ts）'); }, enumerable: true, configurable: false });
-  Object.assign(target, LEGACY_DATES);
-}

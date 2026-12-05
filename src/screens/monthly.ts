@@ -216,5 +216,3 @@ export function bindMonthlyControls(): void {
   });
 }
 
-export const LEGACY_MONTHLY_SCREEN = { openMonthlySheet };
-
