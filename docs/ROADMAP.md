@@ -147,7 +147,7 @@ DB整備の方針は [PLAN.md](../archive/db-review/PLAN.md) で決め、2026-10
 - [x] 2. 予定（`plans`）（2026-12-05。`src/plans.ts`・`src/screens/plans.ts`・カレンダー・ホーム・キリンのセリフ・分析・共有。予定のカードは並びの番号ではなく `card_id` で持つ。`save(extra)` は使う所がなくなったので消した）　ブランチ: `refactor/compat-plans`
 - [x] 3. 家計簿（`ledger_entries`）（2026-12-05。`src/ledger.ts`・`src/screens/ledger.ts`・カレンダー・ホーム・キリン・分析。記録は行の ID、支払いのカードは `card_id` で持つ。カテゴリの一覧は手順6まで `st` から読み、保存するときに名前から行の id を探す）　ブランチ: `refactor/compat-ledger`
 - [x] 4. シフト・バイト先・給与の実績（`shifts`・`jobs`・`salary_actuals`）（2026-12-06。`src/shifts.ts`・`src/screens/shift.ts`・カレンダー・ホーム・キリン・分析。バイト先は名前ではなく行の ID で参照する。名前を変えてもシフトと実績を直さなくてよくなった）　ブランチ: `refactor/compat-shifts`
-- [ ] 5. カード・カードの実績（`cards`・`card_bill_actuals`）
+- [x] 5. カード・カードの実績（`cards`・`card_bill_actuals`）（2026-12-07。`src/cards.ts`・`src/screens/cards.ts`・カレンダー・ホーム・分析。カードは並びの番号ではなく行の ID で参照する。カードを消すときの毎月のお金の付け替えも、同じ1回の保存にした）　ブランチ: `refactor/compat-cards`
 - [ ] 6. カテゴリ・設定（`categories`・`settings`）
 - [ ] 7. `src/compat.ts` と `COMPAT_TABLES`、`save()` の比べる処理を消す
 

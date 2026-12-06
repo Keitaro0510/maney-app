@@ -34,26 +34,6 @@ test('何も変えなければ、変更は0件（開いただけで余計な更�
   assert.deepStrictEqual(changesAfter(() => {}), []);
 });
 
-test('カードを削除済みにしても、記録の参照は変わらない（カードの行の更新だけ）', () => {
-  const changes = changesAfter(st => { st.cards.find(c => c.name === 'Aカード')._deleted = true; });
-  assert.equal(changes.length, 1);
-  assert.equal(changes[0].table, 'cards');
-  assert.equal(changes[0].row.deleted_at, NOW);
-});
-
-test('配列からカードが消えても、行は消さずに削除済みにする', () => {
-  const base = applyChanges(fixture.rows, [{
-    table: 'cards', action: 'insert', id: 'card-x',
-    row: { name: 'Xカード', close_day: 10, bill_day: 20, position: 3, deleted_at: null },
-  }], NOW);
-  const changes = changesAfter(st => { st.cards.pop(); }, base);
-  assert.deepStrictEqual(changes.map(c => [c.table, c.action, c.id, c.row.deleted_at]), [['cards', 'update', 'card-x', NOW]]);
-});
-
-test('記録が参照しているカードが配列から消えたら、保存しない（参照を壊さない）', () => {
-  assert.throws(() => changesAfter(st => { st.cards.splice(1); }), /カードの実績: カード 1 がありません/);
-});
-
 test('カテゴリを一覧から消すと削除済みにし、また足すと同じ行を戻す', () => {
   const food = rowOf('categories', r => r.kind === 'expense' && r.name === '食費');
   const removed = changesAfter(st => { st.catExp = st.catExp.filter(c => c !== '食費'); });
@@ -64,27 +44,6 @@ test('カテゴリを一覧から消すと削除済みにし、また足すと�
   assert.equal(added.length, 1);
   assert.equal(added[0].id, dead.id);
   assert.equal(added[0].row.deleted_at, null);
-});
-
-test('新しいカードと、それを使う実績を一度に追加すると、カードを先に追加する', () => {
-  const changes = changesAfter(st => {
-    st.cards.push({ name: 'Dカード', closeDay: '20', billDay: '5' });
-    const ci = st.cards.length - 1;
-    st.actualInputs.push({ type: 'card', cardKey: `card-${ci}-2026-11`, cardIdx: ci, billY: 2026, billM: 10, actualAmount: 3000, estimatedAmount: 3000 });
-  });
-  assert.deepStrictEqual(changes.map(c => [c.table, c.action]), [['cards', 'insert'], ['card_bill_actuals', 'insert']]);
-  assert.equal(changes[1].row.card_id, changes[0].id);
-});
-
-test('カードの実績を _id なしで置き換えても、同じカード・同じ月の行の更新になる', () => {
-  const changes = changesAfter(st => {
-    const i = st.actualInputs.findIndex(a => a.type === 'card' && a.cardKey === 'card-1-2026-09');
-    const { _id, ...rest } = st.actualInputs[i];
-    st.actualInputs[i] = { ...rest, actualAmount: 52000 };
-  });
-  assert.equal(changes.length, 1);
-  assert.equal(changes[0].action, 'update');
-  assert.equal(changes[0].row.actual_amount, 52000);
 });
 
 test('設定を変えると、設定の行の更新になる', () => {
@@ -231,8 +190,9 @@ const task = {
 };
 const withTasks = { ...fixture.rows, tasks: [task] };
 
-test('バイト先・家計簿・シフト・予定・固定費・引き出し・給与の実績・tasks は互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
-  assert.deepStrictEqual(DIRECT_TABLES, ['jobs', 'ledger_entries', 'shifts', 'plans', 'fixed_costs', 'withdrawals', 'salary_actuals', 'tasks']);
+test('設定とカテゴリのほかは、互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
+  assert.deepStrictEqual(DIRECT_TABLES, ['cards', 'jobs', 'ledger_entries', 'shifts', 'plans', 'fixed_costs', 'withdrawals', 'salary_actuals', 'card_bill_actuals', 'tasks']);
+  assert.deepStrictEqual(COMPAT_TABLES, ['settings', 'categories']);
   for (const t of DIRECT_TABLES) assert.ok(TABLES.includes(t) && !COMPAT_TABLES.includes(t), t);
   assert.ok(!TABLES.includes('fixed_incomes'), '固定収入は固定費にまとめたので読まない（D14）');
   assert.deepStrictEqual([...COMPAT_TABLES, ...DIRECT_TABLES].sort(), [...TABLES].sort());
@@ -303,7 +263,7 @@ test('固定費（毎月のお金）は直接保存できる。「来月から�
 
 test('タスクを直接保存する変更: 正しくなければ送信待ちに積まない', () => {
   assert.throws(() => checkDirectChanges([]), /変更がありません/);
-  assert.throws(() => checkDirectChanges([{ table: 'cards', action: 'delete', id: 'x' }]),
+  assert.throws(() => checkDirectChanges([{ table: 'settings', action: 'delete', id: 'x' }]),
     /この入り口からは保存できません/, '互換の st が持つテーブルは save() から保存する');
   assert.throws(() => checkDirectChanges([{ table: 'tasks', action: 'upsert', id: 'x', row: {} }]), /action/);
   assert.throws(() => checkDirectChanges([{ table: 'tasks', action: 'insert', row: { title: 'x' } }]), /id がありません/);

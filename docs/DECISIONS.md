@@ -1707,6 +1707,14 @@ D9 で「移行のためだけ」として置いた互換の `st`（DB の行 �
 - `DIRECT_TABLES` に `jobs`・`shifts`・`salary_actuals` を足し、`St`・`rowsToSt`・`stToRows`・`defaultSt` から外した。`src/compat.ts` は 425 行から 244 行になった
 - テスト: `tests/shifts.test.mjs`（新規。サーバーの写しを state に入れて、読む補助と変更を確かめる）。結合テストは、バイト先・シフト・給与の実績を直接保存する形にした（同じ月の給与の実績を2台で足したときの競合も）。画面の写しは、ボタンと入力欄の属性（バイト先の名前・並びの番号 → 行の ID）だけ変わった
 
+作り（5。カード・カードの実績。2026-12-07）:
+- `src/cards.ts`: カードとカードの実績の行を読む補助（`allCards`・`activeCards`・`getActualCard`・`cardCycleForBillMonth`・`cycle`・`cardBillAmount`）と、保存する変更（カードを足す・変える・削除済みにする、引き落としの実績を入れる・消す）。参照はカードの行の ID
+- バイト先と同じく、削除済みのカードと同じ名前で足すとその行を戻す（今までと同じ）。使っているカードと同じ名前は DB が受け付けない（`cards_name_active_key`）ので、保存する前に「もうあります」と知らせる
+- カードを消すとき、そのカードで払う毎月のお金を来月から口座払いにする変更（`monthlyOffCardChanges`）を、カードを削除済みにする変更と**同じ1回の保存**にした（今までは2回に分かれていた）
+- 引き落としの実績の新しい行の position は、今までどおり給与の実績と共通の並び
+- `DIRECT_TABLES` に `cards`・`card_bill_actuals` を足し、`St`・`rowsToSt`・`stToRows` から外した。`st` に残るのは設定とカテゴリの一覧だけ。`src/compat.ts` は 124 行になった（使わなくなった `keepDeletable`・`withMeta` なども消した）
+- テスト: `tests/cards.test.mjs`（新規）。保存のテストのうち、カードを `st` で変えていたものは消した（同じことを `tests/cards.test.mjs` で確かめる）。結合テストは、カード・カードの実績を直接保存する形にした。設定の画面の写しは、ボタンと入力欄の属性（並びの番号 → カードの ID）だけ変わった
+
 ## D48: Claude（MCP）から毎月のお金（固定費）を変えられるようにする（2026-12-06）
 
 D37 では、MCP で書けるのを予定・タスク・シフトだけにした（D46 で、家計簿・お金は読むだけ）。固定費は `list_fixed_costs` で読めるだけで、Claude に「Claude の契約を Max に変えた」と言っても、反映できなかった。

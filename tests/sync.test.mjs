@@ -13,7 +13,7 @@ const NOW = '2026-11-02T00:00:00.000Z';
 // 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-  cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
+  fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
 });
 
@@ -156,11 +156,11 @@ test('まだサーバーから読み込めていないときは保存せず、�
 
 test('st を行に戻せないときは、変えた内容を取り消して知らせる（送信待ちには積まない）', async () => {
   const { supa, d } = await loaded();
-  await d.save(st => { st.cards.push(null); }); // 行に戻すときに止まる形
+  await d.save(st => { st.budget = 'abc'; }); // 行に戻すときに止まる形（数値にできない予算）
   assert.equal(d.outbox.length, 0);
   assert.equal(supa.sent.length, 0);
   assert.match(d.banner.msg, /保存できませんでした。変えた内容は取り消しました。/);
-  assert.ok(!d.st.cards.includes(null)); // 今の行から作り直した
+  assert.notEqual(d.st.budget, 'abc'); // 今の行から作り直した
   assert.ok(d.calls.some(c => c[0] === 'renderCurrentSection'));
 });
 
@@ -170,7 +170,7 @@ test('行を直接保存する入り口（saveRows）は、1回の呼び出し�
   assert.equal(await d.saveRows([{ table: 'tasks', action: 'insert', id, row: { title: 'テストのタスク', position: 0 } }]), true);
   assert.equal(supa.sent.length, 1);
   assert.ok((await d.rows()).tasks.some(t => t.id === id));
-  assert.equal(await d.saveRows([{ table: 'cards', action: 'insert', id: crypto.randomUUID(), row: {} }]), false);
+  assert.equal(await d.saveRows([{ table: 'settings', action: 'insert', id: crypto.randomUUID(), row: {} }]), false);
   assert.equal(supa.sent.length, 1);
   assert.match(d.banner.msg, /保存できませんでした。/);
 });
@@ -201,7 +201,7 @@ test('予定を消すときは、ひもづいたタスクの変更と同じ1つ�
 
 test('直接の保存の形が違えば、何も積まずに知らせる', async () => {
   const { supa, d } = await loaded();
-  await d.saveRows([{ table: 'cards', action: 'delete', id: 'x' }]);
+  await d.saveRows([{ table: 'settings', action: 'delete', id: 'x' }]);
   assert.equal(supa.sent.length, 0);
   assert.match(d.banner.msg, /保存できませんでした。/);
 });

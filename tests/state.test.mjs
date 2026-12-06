@@ -8,8 +8,8 @@ import { syncDevice } from './sync-device.mjs';
 test('初期状態は TypeScript の画面からすぐ読める', () => {
   assert.deepEqual(state.st, defaultSt());
   const first = defaultSt(), second = defaultSt();
-  first.cards.push({ name: 'A', closeDay: '31', billDay: '27' });
-  assert.equal(second.cards.length, 0);
+  first.catExp.push('A');
+  assert.ok(!second.catExp.includes('A'), '既定の値は、毎回新しく作る');
 });
 
 test('空のカテゴリを補う', () => {

@@ -11,6 +11,7 @@ import * as ink from './ledger-ink.ts';
 import { getNow, getToday, DAYS } from '../dates.ts';
 import { monthlyTotals, incomeSummary, dailyExpenseHeat, averageWage, fmtHours, spendInWork, categoryTrend, OTHER_CAT, dayOfMonthAverages, averageOnDays, eventDaySet, compareEventDays, weekdayAverages, weekdayRangeStart, topWeekday, type WeekdayRange, type SpendPeriod, type MonthTotal, type MonthHeat } from '../analysis.ts';
 import { jobPayDay, activeJobs, allJobs, allShifts } from '../shifts.ts';
+import { activeCards } from '../cards.ts';
 import { yearConfirmedIncome, yearEstimatedIncome } from './shift.ts';
 
 const yen = (n: number): string => (n < 0 ? '-' : '') + '¥' + Math.abs(n).toLocaleString();
@@ -181,7 +182,7 @@ function MonthCycleCard() {
   const list = start ? dayOfMonthAverages(ledger, start, today) : null;
   const jobs = activeJobs();
   const payDays = [...new Set((jobs.length ? jobs.map(jobPayDay) : [parseInt(String(st.shiftPayDay)) || 10]).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
-  const closeDays = [...new Set(st.cards.filter(c => !c._deleted).map(c => parseInt(String(c.closeDay))).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
+  const closeDays = [...new Set(activeCards().map(c => c.close_day).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
   const empty = !list || list.every(c => c.total === 0);
   const key = JSON.stringify([list, payDays, closeDays]);
   useEffect(() => {
