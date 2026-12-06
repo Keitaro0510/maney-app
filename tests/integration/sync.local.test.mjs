@@ -53,7 +53,7 @@ function device(supa) {
 // 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-10-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-  cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
+  fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', '交通費', 'その他'], catInc: ['給与', 'その他'],
 });
 
@@ -93,12 +93,13 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   assert.ok(first.some(c => c.table === 'settings' && c.action === 'insert'));
   assert.equal((await a.flush()).kind, 'done');
 
-  a.save(st => { st.cards.push({ name: 'Aカード', closeDay: '31', billDay: '27' }); });
+  // カード・カードの実績も st を通さずに保存する（D47 の手順5）。記録・予定・実績はカードの ID で参照する
+  const cardId = crypto.randomUUID();
+  a.saveRows([{ table: 'cards', action: 'insert', id: cardId, row: { name: 'Aカード', close_day: 31, bill_day: 27, deleted_at: null, position: 0 } }]);
   // バイト先・シフト・給与の実績も st を通さずに保存する（D47 の手順4）。シフトと実績はバイト先の ID で参照する
   const jobId = crypto.randomUUID();
   a.saveRows([{ table: 'jobs', action: 'insert', id: jobId, row: { name: 'カフェ', wage: 1300, color: 'blue', night_start: '22:00:00', night_rate: 25, transport: 200, close_day: 31, pay_day: 25, deleted_at: null, position: 0 } }]);
-  // 家計簿は st を通さずに保存する（D47 の手順3）。カードとカテゴリは、送信待ちを重ねた行から ID を読む
-  const cardId = a.rows().cards[0].id;
+  // 家計簿は st を通さずに保存する（D47 の手順3）。カテゴリは、送信待ちを重ねた行から ID を読む
   const cat = (kind, name) => a.rows().categories.find(c => c.kind === kind && c.name === name).id;
   a.saveRows([
     { table: 'ledger_entries', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-01', kind: 'expense', amount: 1200, name: 'ランチ', memo: '', category_id: cat('expense', '食費'), payment_method: 'card', card_id: cardId, position: 0 } },
@@ -106,9 +107,7 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   ]);
   a.saveRows(['2026-10-03', '2026-10-04'].map((date, i) => ({ table: 'shifts', action: 'insert', id: crypto.randomUUID(),
     row: { date, job_id: jobId, start_time: '10:00:00', end_time: '15:00:00', wage: 1300, rest_minutes: 0, position: i } })));
-  a.save(st => {
-    st.actualInputs.push({ type: 'card', cardKey: 'card-0-2026-10', cardIdx: 0, billY: 2026, billM: 9, actualAmount: 1200, estimatedAmount: 1200 });
-  });
+  a.saveRows([{ table: 'card_bill_actuals', action: 'insert', id: crypto.randomUUID(), row: { card_id: cardId, bill_month: '2026-10-01', actual_amount: 1200, estimated_amount: 1200, position: 0 } }]);
   // 毎月のお金（固定費。D14）と ATM の引き出し・予定・給与の実績（D47 の手順1〜4）も、st を通さずに保存する
   a.saveRows([
     { table: 'salary_actuals', action: 'insert', id: crypto.randomUUID(), row: { job_id: jobId, pay_month: '2026-11-01', paid_on: '2026-11-25', actual_amount: 13000, estimated_amount: 13000, position: 1 } },
@@ -126,7 +125,8 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   const lunch = a.rows().ledger_entries.find(l => l.name === 'ランチ');
   a.saveRows([{ table: 'ledger_entries', action: 'update', id: lunch.id, row: { ...ledgerContent(lunch), amount: 1500 } }]);
   a.saveRows([{ table: 'shifts', action: 'delete', id: a.rows().shifts.find(s => s.date === '2026-10-04').id }]);
-  a.save(st => { st.cards[0]._deleted = true; });
+  const card = a.rows().cards.find(c => c.id === cardId);
+  a.saveRows([{ table: 'cards', action: 'update', id: cardId, row: { name: card.name, close_day: card.close_day, bill_day: card.bill_day, position: card.position, deleted_at: new Date().toISOString() } }]);
   assert.equal((await a.flush()).kind, 'done');
 
   const local = comparable(a.st);
@@ -139,7 +139,8 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   assert.deepStrictEqual(ledger.map(l => [l.name, l.amount, l.category]), [['ランチ', 1500, '食費'], ['給料', 100000, '給与']], '家計簿の行も同じ');
   assert.deepStrictEqual(fresh.rows().shifts.map(s => [s.date, s.job_id, s.start_time]), [['2026-10-03', jobId, '10:00:00']], 'シフトの行も同じ');
   assert.deepStrictEqual(fresh.rows().salary_actuals.map(x => [x.job_id, x.pay_month, x.actual_amount]), [[jobId, '2026-11-01', 13000]], '給与の実績の行も同じ');
-  assert.equal(fresh.st.cards[0]._deleted, true);
+  assert.ok(fresh.rows().cards.find(c => c.id === cardId).deleted_at, 'カードは削除済み（行は残る）');
+  assert.deepStrictEqual(fresh.rows().card_bill_actuals.map(x => [x.card_id, x.bill_month, x.actual_amount]), [[cardId, '2026-10-01', 1200]], 'カードの実績の行も同じ');
   assert.equal(payLabel(ledger[0], fresh.rows().cards), 'Aカード', '削除済みのカードの記録は、正しい名前のまま');
 });
 

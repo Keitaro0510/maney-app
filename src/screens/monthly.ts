@@ -191,15 +191,14 @@ export function saveMonthlyFromLedger(rule: monthly.RuleInput): boolean{
   return true;
 }
 
-// カードを消したとき: そのカードで払う毎月のお金は、来月から口座からの引き落としにする（今月まではカードのまま）
-export function moveMonthlyOffCard(cardId: string | undefined): void{
-  if(!cardId) return;
+// カードを消したとき: そのカードで払う毎月のお金は、来月から口座からの引き落としにする（今月まではカードのまま）。
+// カードを削除済みにする変更と同じ1回の保存に入れるので、変更の列を返す
+export function monthlyOffCardChanges(cardId: string): monthly.Change[]{
   let position = monthly.nextPosition(monthlyRows());
-  const changes = monthlyRows()
+  return monthlyRows()
     .filter(r => r.card_id === cardId && monthly.canChangeAmount(r, getToday()))
     .flatMap(r => monthly.changeFromNextMonthChanges(r, getToday(), { payment_method: 'bank', card_id: null },
       { newId: () => crypto.randomUUID(), position: position++ }));
-  if(changes.length) saveRows(changes);
 }
 
 /** 設定からの入口と毎月のお金の編集シートを登録する。 */

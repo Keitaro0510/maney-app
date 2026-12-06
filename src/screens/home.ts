@@ -10,7 +10,7 @@ import { mascotFacts } from '../mascot-facts.ts';
 import { decorateMascot, initMascotMotion } from '../mascot-motion.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
 import { recordStreak } from '../streak.ts';
-import { cycle, getActualCard, cardCloseDay } from '../cards.ts';
+import { allCards, cycle, getActualCard, cardCloseDay } from '../cards.ts';
 import { allJobs, allShifts, activeJobs, jobName, jobPayDay, jobCloseDayNum, totalShiftIncForJob, getActualSalary, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
 import { ledgerEntries, inMonth } from '../ledger.ts';
@@ -66,9 +66,9 @@ export function renderHome(): void{const y=gY(),m=gM(),d=gD();
   renderMascot(sp.amount);
   // 今日のお知らせ（作り方は前と同じ）。1枚の付箋に、1行ずつ書く（D45）。種類（.ok など）は行のクラスに残す
   const todayDS=toDS(y,m,d),alerts: string[]=[],esc=MoneyUI.escapeHtml;
-  state.st.cards.forEach((card,ci)=>{
-    if(monthDay(y,m,parseInt(card.billDay))===d){const f=cycle(card,0),actual=getActualCard(ci,y,m);if(actual)alerts.push(`<li class="abar ok">今日 <strong>${esc(card.name)}</strong> 引き落とし ¥${parseInt(String(actual.actualAmount)).toLocaleString()} <span class="act-badge">実額反映済</span></li>`);else if(f.amount>0)alerts.push(`<li class="abar-action"><strong>${esc(card.name)}</strong> の引き落とし日（推定 ¥${f.amount.toLocaleString()}）</li>`);}
-    if(!card._deleted&&cardCloseDay(card,y,m)===d)alerts.push(`<li class="abar neutral">今日は <strong>${esc(card.name)}</strong> の締め日</li>`);
+  allCards().forEach(card=>{
+    if(monthDay(y,m,card.bill_day)===d){const f=cycle(card,0),actual=getActualCard(card.id,y,m);if(actual)alerts.push(`<li class="abar ok">今日 <strong>${esc(card.name)}</strong> 引き落とし ¥${actual.actual_amount.toLocaleString()} <span class="act-badge">実額反映済</span></li>`);else if(f.amount>0)alerts.push(`<li class="abar-action"><strong>${esc(card.name)}</strong> の引き落とし日（推定 ¥${f.amount.toLocaleString()}）</li>`);}
+    if(!card.deleted_at&&cardCloseDay(card,y,m)===d)alerts.push(`<li class="abar neutral">今日は <strong>${esc(card.name)}</strong> の締め日</li>`);
   });
   allJobs().forEach(job=>{
     const jPayD=monthDay(y,m,jobPayDay(job)),jShimeD=jobCloseDayNum(job,y,m);

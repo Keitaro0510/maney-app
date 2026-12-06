@@ -8,22 +8,14 @@
 //
 // - 新しい機能はここに積まない。Phase 4 などで画面と計算が DB のモデルを直接読むようにしたら、この層は消す
 // - 変換は DB の逆の変換（private.export_to_user_data）と同じ。テスト（tests/compat.test.mjs）で一致を確かめている
-// - st の各記録には、元の行の id を `_id` として持たせる（編集で ID を引き継ぐため）。
-//   削除済みのカード・バイト先は `_deleted: true` を持つ（計算には使い続け、選択肢からは外す）
+// - 2026-12（D47）: 設定とカテゴリの一覧だけが残っている。ほかのテーブルは、画面が行を直接読み書きする
 import type { Row, Rows } from './data.ts';
-import type { CardBillActualRow, CategoryRow, DbRows } from './rows.ts';
+import type { CategoryRow, DbRows } from './rows.ts';
 
 // ---------- 互換の st の形 ----------
-/** 元の行の id（_id）と、削除済みか（_deleted） */
-type Meta = { _id?: string; _deleted?: boolean };
-export type StCard = Meta & { name: string; closeDay: string; billDay: string };
-export type StCardActual = Meta & {
-  type: 'card'; cardKey: string; cardIdx: number | undefined; billY: number; billM: number; actualAmount: number; estimatedAmount: number;
-};
 export type St = {
   acctBase: number; baseDate: string; budget: number; otherIncome: number; shiftCloseDay: number; shiftPayDay: number; fuyouLimit: string;
-  cards: StCard[]; catExp: string[]; catInc: string[];
-  actualInputs: StCardActual[];
+  catExp: string[]; catInc: string[];
 };
 
 // position, id の順（DB の読み込みと同じ）
@@ -31,24 +23,12 @@ const byPosition = (a: { position: number; id: string }, b: { position: number; 
   (a.position - b.position) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const sorted = <T extends { position: number; id: string }>(list: T[] | undefined): T[] => [...(list || [])].sort(byPosition);
 
-// 互換の st の記録に、元の行の情報を持たせる
-function withMeta<T extends object>(item: T, row: { id: string; deleted_at?: string | null }): T & Meta {
-  const out = item as T & Meta;
-  out._id = row.id;
-  if (row.deleted_at) out._deleted = true;
-  return out;
-}
-
-// テーブルの行（{settings: [...], cards: [...], ...}）から、互換の st を組み立てる。
+// テーブルの行（{settings: [...], categories: [...], ...}）から、互換の st を組み立てる。
 // 設定の行がなければ null を返す（まだ移行していない）。
-// 参照先（カード）は DB の外部キーで必ずある（なければ前の js/compat.js と同じく、ここで止まる）
 export function rowsToSt(rows: DbRows): St | null {
   const settings = (rows.settings || [])[0];
   if (!settings) return null;
 
-  // カードは削除済みも含める（記録が参照しているため）。配列の番号が今の cardIdx になる
-  const cards = sorted(rows.cards);
-  const cardIndex = new Map(cards.map((c, i) => [c.id, i]));
   const categories = sorted(rows.categories);
 
   return {
@@ -60,27 +40,12 @@ export function rowsToSt(rows: DbRows): St | null {
     shiftPayDay: settings.shift_pay_day,
     fuyouLimit: settings.fuyou_limit,
 
-    // 今のアプリはカードの締め日・引き落とし日を文字列で保存している
-    cards: cards.map(c => withMeta({ name: c.name, closeDay: String(c.close_day), billDay: String(c.bill_day) }, c)),
-
     // カテゴリの一覧には削除済みを含めない（記録には名前だけが残る）
     catExp: categories.filter(c => c.kind === 'expense' && !c.deleted_at).map(c => c.name),
     catInc: categories.filter(c => c.kind === 'income' && !c.deleted_at).map(c => c.name),
 
-    // 固定費（毎月のお金）は st に入れない。画面が行を直接読み書きする（D14。src/screens/monthly.ts）。
-    // 固定収入（fixed_incomes）は固定費の「収入」にまとめた
-    // 家計簿・予定・ATM の引き出し・バイト先・シフト・給与の実績も st に入れない（D47 の手順1〜4）
-
-    // カードの実績だけ（給与の実績は st に入れない。D47 の手順4）
-    actualInputs: sorted(rows.card_bill_actuals).map(a => withMeta({
-      type: 'card' as const,
-      cardKey: `card-${cardIndex.get(a.card_id)}-${a.bill_month.slice(0, 7)}`,
-      cardIdx: cardIndex.get(a.card_id),
-      billY: Number(a.bill_month.slice(0, 4)),
-      billM: Number(a.bill_month.slice(5, 7)) - 1,
-      actualAmount: a.actual_amount,
-      estimatedAmount: a.estimated_amount,
-    }, a)),
+    // 設定とカテゴリのほかは st に入れない。画面が行を直接読み書きする（固定費は D14、家計簿・予定・ATM の引き出し・
+    // バイト先・シフト・給与の実績・カード・カードの実績は D47 の手順1〜5）
   };
 }
 
@@ -92,9 +57,6 @@ export function stripMeta(st: unknown): unknown {
 // ============================================================
 // 逆向き: 画面で変えた互換の st → テーブルの行
 // ============================================================
-
-const pad2 = (n: number): string => String(n).padStart(2, '0');
-
 
 // 数値にする。数値にできなければエラー（DB に変な値を送らない）。
 // parseInt(String(value), 10) は parseInt(value, 10) と同じ（parseInt は中で文字に直す）
@@ -111,29 +73,13 @@ const nextPosition = (list: { position?: unknown }[] | undefined): number =>
 type Built = Row & { position?: number; name?: unknown; kind?: unknown; deleted_at?: unknown };
 
 // 互換の st を、テーブルの行に戻す。base は今の行（サーバーの写しに送信待ちを重ねたもの）。
-// - st の記録の _id で、どの行かを見分ける。_id がない記録は新しい行（id を作る）
-// - 参照（カード・バイト先・カテゴリ）は ID にする。名前で参照している記録は、名前が変わっていなければ今の参照のまま
-// - カード・バイト先・カテゴリは消さず、削除済み（deleted_at）にする。削除済みと同じ名前で追加したら、その行を戻す
+// - 設定は1行。カテゴリは名前の並びから、行を足す・削除済みにする（消さない）。削除済みと同じ名前で足したら、その行を戻す
 // - 行の並び（position）は今の行のまま。新しい行は最後に付ける
 // options: { newId: () => uuid, now: ISO の日時 }
 export function stToRows(st: St, base: DbRows, options: { newId: () => string; now: string }): Rows {
   const { newId, now } = options;
-  const byId = <T extends { id: string }>(list: T[] | undefined): Map<string, T> => new Map((list || []).map(r => [r.id, r]));
   const out: Rows = {};
-
-  // 同じ _id が2回出てきたら、2回目は新しい行として扱う（同じ行を二重に作らない）
-  const usedIds = new Set<string>();
-  const existing = <T extends { id: string }>(rowsById: Map<string, T>, item: Meta | null | undefined): T | null => {
-    const row = item && item._id ? rowsById.get(item._id) : null;
-    if (!row || usedIds.has(row.id)) return null;
-    usedIds.add(row.id);
-    return row;
-  };
-  const newRow = (position: number): { id: string; position: number; created_at: string } => {
-    const id = newId();
-    usedIds.add(id);
-    return { id, position, created_at: now };
-  };
+  const newRow = (position: number): { id: string; position: number; created_at: string } => ({ id: newId(), position, created_at: now });
 
   // ---------- 設定 ----------
   const settings = (base.settings || [])[0] || { id: newId(), created_at: now };
@@ -147,51 +93,6 @@ export function stToRows(st: St, base: DbRows, options: { newId: () => string; n
     shift_pay_day: toInt(st.shiftPayDay, 'シフトの給料日'),
     fuyou_limit: String(st.fuyouLimit),
   }];
-
-  // ---------- カード・バイト先（配列の番号 → ID） ----------
-  // 削除済みにする・戻すを共通で扱う
-  function keepDeletable<I extends Meta, R extends Built>(items: I[], baseRows: R[] | undefined, toFields: (item: I) => { name: string } & Record<string, unknown>): { rows: Map<string, Built>; ids: string[] } {
-    const rowsById = byId(baseRows);
-    const result = new Map<string, Built>();
-    const ids: string[] = [];
-    let position = nextPosition(baseRows);
-    // 1) 今ある行
-    items.forEach((item, i) => {
-      const row = existing(rowsById, item);
-      if (!row) return;
-      ids[i] = row.id;
-      result.set(row.id, { ...row, ...toFields(item), deleted_at: item._deleted ? (row.deleted_at || now) : null });
-    });
-    // 2) 新しい記録。削除済みの行と同じ名前なら、その行を戻す
-    items.forEach((item, i) => {
-      if (ids[i]) return;
-      const fields = toFields(item);
-      const dead = item._deleted ? null : [...result.values()].find(r => r.deleted_at && r.name === fields.name);
-      if (dead) {
-        result.set(dead.id, { ...dead, ...fields, deleted_at: null });
-        ids[i] = dead.id;
-      } else {
-        const row = newRow(position++);
-        result.set(row.id, { ...row, ...fields, deleted_at: item._deleted ? now : null });
-        ids[i] = row.id;
-      }
-    });
-    // 3) st から消えた行も、削除済みとして残す（記録が参照しているかもしれないため）
-    for (const row of baseRows || []) {
-      if (!result.has(row.id)) result.set(row.id, { ...row, deleted_at: row.deleted_at || now });
-    }
-    return { rows: result, ids };
-  }
-
-  const cards = keepDeletable(st.cards, base.cards, c => ({
-    name: c.name, close_day: toInt(c.closeDay, 'カードの締め日'), bill_day: toInt(c.billDay, 'カードの引き落とし日'),
-  }));
-  out.cards = [...cards.rows.values()];
-  const cardIdAt = (index: number, label: string): string => {
-    const id = cards.ids[index];
-    if (!id) throw new Error(`${label}: カード ${index} がありません`);
-    return id;
-  };
 
   // ---------- カテゴリ（catExp・catInc の名前の並び） ----------
   const categories = new Map<string, Built>((base.categories || []).map((r: CategoryRow) => [r.id, { ...r }]));
@@ -218,27 +119,6 @@ export function stToRows(st: St, base: DbRows, options: { newId: () => string; n
     }
   }
   out.categories = [...categories.values()];
-
-  // ---------- カードの実績（給与の実績と position を共通にする。給与の実績は st を通さない。D47 の手順4） ----------
-  // _id がない記録でも、同じキー（カードと引き落としの月）の行があれば、その行の更新にする
-  const cardBillRows = byId(base.card_bill_actuals);
-  let actualPosition = Math.max(nextPosition(base.card_bill_actuals), nextPosition(base.salary_actuals));
-  out.card_bill_actuals = [];
-  for (const a of st.actualInputs || []) {
-    if (a.type === 'card') {
-      const card_id = cardIdAt(a.cardIdx!, 'カードの実績');
-      const bill_month = `${a.billY}-${pad2(a.billM + 1)}-01`;
-      const row: Partial<CardBillActualRow> & { id: string } = existing(cardBillRows, a)
-        || existing(cardBillRows, { _id: (base.card_bill_actuals || []).find(r => r.card_id === card_id && r.bill_month === bill_month)?.id })
-        || newRow(actualPosition++);
-      out.card_bill_actuals.push({
-        ...row, card_id, bill_month,
-        actual_amount: toInt(a.actualAmount, 'カードの実額'), estimated_amount: toInt(a.estimatedAmount, 'カードの見込み額'),
-      });
-    } else {
-      throw new Error(`実績の種類が違います: ${(a as { type: unknown }).type}`);
-    }
-  }
 
   return out;
 }

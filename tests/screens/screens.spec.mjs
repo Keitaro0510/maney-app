@@ -482,6 +482,14 @@ test('設定のカテゴリとカードを実際の操作で追加・編集・�
   await page.locator('#add-card').click();
   const card = page.locator('#card-list-sec > div').filter({ hasText: '操作テストのカード' });
   await expect(card).toBeVisible();
+  // 使っているカードと同じ名前は、DB が受け付けないので、保存する前に知らせる（D47 の手順5）
+  await page.locator('#cn-name').fill('操作テストのカード');
+  await page.locator('#cn-close').fill('15');
+  await page.locator('#cn-bill').fill('10');
+  await page.locator('#add-card').click();
+  await expect(page.locator('#ui-toast')).toContainText('「操作テストのカード」はもうあります');
+  await expect(card).toHaveCount(1);
+  await page.locator('#cn-name').fill('');
   await card.locator('[data-card-action="edit"]').click();
   await expect(page.locator('#card-edit-mbg')).toHaveClass(/open/);
   await page.locator('#ce-name').fill('操作テストのカード編集');

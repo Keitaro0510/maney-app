@@ -13,7 +13,7 @@ const USER = { id: 'u1', email: 'u1@example.test' };
 
 const emptySt = () => ({
   acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-  ledger: [], cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
+  fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
 });
 

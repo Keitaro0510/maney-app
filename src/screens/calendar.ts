@@ -12,7 +12,7 @@ import { allJobs, allShifts, jobName, monthShifts, jobPayDay, jobCloseDayNum, ge
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
 import { plansOnDay, planTimeOnDay, hm2min, planGroup, updatePlan } from '../plans.ts';
 import { ledgerEntries, onDay, payLabel } from '../ledger.ts';
-import { cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
+import { allCards, cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
 import { jobColorById, planColor } from '../palette.ts';
 import { renderHome } from './home.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
@@ -123,7 +123,7 @@ async function renderCalMonth(seq: number): Promise<void>{
   if(viewOwner) renderWho(); // 読み込みの失敗を、メッセージに出す
   const byDay: Record<number, ShiftRow[]>={};
   monthShifts(calY,calM).forEach(s=>{const d=Number(s.date.slice(8,10));(byDay[d]=byDay[d]||[]).push(s);});
-  const jobs=allJobs();
+  const jobs=allJobs(),cards=allCards();
   const withdrawals=rowsOf('withdrawals'),planList=rowsOf('plans');
   const fcDays=new Set(monthlyRowsIn(calY,calM).map(fc=>monthDay(calY,calM,fc.day))); // 毎月のお金がある日（D14）
   const shimeD=jobs.map(j=>jobCloseDayNum(j,calY,calM)),payD=(jobs.length?jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10]).map(p=>monthDay(calY,calM,p));
@@ -156,7 +156,7 @@ async function renderCalMonth(seq: number): Promise<void>{
     const shifts=other?[]:(byDay[day]||[]),wdT=other?[]:withdrawalsOn(withdrawals,ds),plans=other?[]:plansOnDay(planList,ds);
     const hasFc=!other&&fcDays.has(day);
     const isPay=!other&&payD.includes(day),isShime=!other&&shimeD.includes(day);
-    const isClose=!other&&state.st.cards.some(c=>!c._deleted&&cardCloseDay(c,calY,calM)===day),isBill=!other&&state.st.cards.some((c,ci)=>monthDay(calY,calM,parseInt(c.billDay))===day&&(!c._deleted||cardBillAmount(c,ci,calY,calM)>0));
+    const isClose=!other&&cards.some(c=>!c.deleted_at&&cardCloseDay(c,calY,calM)===day),isBill=!other&&cards.some(c=>monthDay(calY,calM,c.bill_day)===day&&(!c.deleted_at||cardBillAmount(c,calY,calM)>0));
 
     // 日曜・祝日は赤ペン、土曜は青インクで日付を書く
     const dnumCls=holiday||isSun?'sun':isSat?'sat':'';
@@ -243,21 +243,21 @@ function buildDay(ds: string): DayItem[]{
     }
     if(day===jShimeD&&day!==jPayD)push(-1,itemHtml({kind:'バイトの締め日',name:esc(job.name)}));
   });
-  state.st.cards.forEach((card,ci)=>{
-    const cl=cardCloseDay(card,y,m),billD=monthDay(y,m,parseInt(card.billDay));
-    if(!card._deleted&&day===cl){
+  allCards().forEach(card=>{
+    const cl=cardCloseDay(card,y,m),billD=monthDay(y,m,card.bill_day);
+    if(!card.deleted_at&&day===cl){
       const billM=addM(y,m,1);
       const isPending=new Date(y,m,cl)>=new Date(gY(),gM(),gD());
-      push(-1,itemHtml({kind:'カードの締め日',name:esc(card.name),sub:`${isPending?'集計中・':''}${billM.m+1}月${monthDay(billM.y,billM.m,parseInt(card.billDay))}日に引き落とし`}));
+      push(-1,itemHtml({kind:'カードの締め日',name:esc(card.name),sub:`${isPending?'集計中・':''}${billM.m+1}月${monthDay(billM.y,billM.m,card.bill_day)}日に引き落とし`}));
     }
     if(day===billD){
-      const actual=getActualCard(ci,y,m);
-      const billCycle=cardCycleForBillMonth(card,ci,y,m);
-      const amt=actual?parseInt(String(actual.actualAmount)):billCycle.amount;
-      if(card._deleted&&!amt)return; // 削除したカードは、引き落とす分があるときだけ出す
+      const actual=getActualCard(card.id,y,m);
+      const billCycle=cardCycleForBillMonth(card,y,m);
+      const amt=actual?actual.actual_amount:billCycle.amount;
+      if(card.deleted_at&&!amt)return; // 削除したカードは、引き落とす分があるときだけ出す
       const billDate=new Date(y,m,billD),todayDate=new Date(gY(),gM(),gD());
       const isFuture=billDate>todayDate;
-      const actualVia=actual?viaOf(currentRows(),'card_bill_actuals',actual._id):''; // 実額を Muse の提案で入れたなど（D46）
+      const actualVia=actual?viaOf(currentRows(),'card_bill_actuals',actual.id):''; // 実額を Muse の提案で入れたなど（D46）
       push(-1,itemHtml({kind:`${isFuture?'カードの引き落とし予定日':'カードの引き落とし日'}${actual?'・実額':''}${actualVia?'・'+actualVia:''}`,name:esc(card.name),sub:`${fmtMD(billCycle.cs)}〜${fmtMD(billCycle.ce)} の利用分`,amt:'−'+yen(amt)}));
     }
   });

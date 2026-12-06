@@ -27,12 +27,11 @@ export interface AppState {
 
 export function defaultSt(): St {
   return { acctBase: 0, baseDate: getToday(), shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-    cards: [], actualInputs: [], fuyouLimit: '1300000',
+    fuyouLimit: '1300000',
     otherIncome: 0, catExp: [...DEF_EXP], catInc: [...DEF_INC] };
 }
 
 export function fixDefaults(): void {
-  if (!state.st.actualInputs) state.st.actualInputs = [];
   if (!state.st.catExp?.length) state.st.catExp = [...DEF_EXP];
   if (!state.st.catInc?.length) state.st.catInc = [...DEF_INC];
 }
@@ -42,7 +41,7 @@ export function fixDefaults(): void {
 // 保存（rebuildSt）・送信（flushOutbox）・読み込み（loadRemote）・ログイン（auth.ts）は、どれも項目に代入するので、
 // sync.ts などに知らせる処理を書き足さなくてよい。
 // - 同じ処理の中の代入（st と outbox を続けて変えるなど）は、まとめて1回だけ知らせる（マイクロタスクで）
-// - st の中身を直接変えただけ（state.st.cards.push など）では知らせない。save() が st を作り直したときに知らせる。
+// - st の中身を直接変えただけ（state.st.catExp.push など）では知らせない。save() が st を作り直したときに知らせる。
 //   作り直さずに中身だけ変えて画面に伝えたいときは、notifyChange() を呼ぶ
 
 let version = 0;
