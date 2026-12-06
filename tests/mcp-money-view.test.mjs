@@ -88,7 +88,7 @@ test('formatLedger・formatFixedCost: カテゴリ・カードは名前、払い
     { date: '2026-12-02', weekday: '水', kind: '支出', amount: 800, name: 'コンビニ', category: '食費', payment: 'カード', card: '楽天カード', memo: '' });
   assert.equal(formatLedger(ROWS.ledger_entries[2], ROWS.categories, ROWS.cards).kind, '収入');
   assert.deepEqual(formatFixedCost(ROWS.fixed_costs[0], ROWS.cards),
-    { name: '家賃', kind: '支出', amount: 50000, day: 27, payment: '口座', card: null, from_month: null, until_month: null });
+    { id: 'f1', name: '家賃', kind: '支出', amount: 50000, day: 27, payment: '口座', card: null, from_month: null, until_month: null }); // id は D48 で足した（変えるツールで使う）
 });
 
 test('gymView: 種目ごとのセット・行った日数・週ごとの回数', () => {

@@ -70,23 +70,38 @@ export function canChangeAmount(row: Pick<MonthlyRow, 'end_month'>, todayKey: st
 /** 新しい行の id と並び */
 export interface NewRowOptions { newId: () => string; position: number }
 
+// ある月（from。'YYYY-MM-01'）から中身を変える変更の列（saveRows・apply_op に渡す形。2つで1回の保存にする）。patch は変える列。
+// 元のルールを from の前の月で終わらせ、from からのルールを作る。新しいルールの「いつまで」は元のものを引き継ぐ。
+// from より前の月は、元のルールのまま数える（過去の月は変わらない。D14）。画面の「来月から変える」と MCP の switch_fixed_cost が使う
+// - from が元のルールの始まりの月と同じか前: 分けられない（そのルールを直す）ので、誤り
+// - 元のルールが from より前に終わっている: 誤り
+export function switchFromMonthChanges(row: MonthlyRow, from: string, patch: Partial<MonthlyRow>, { newId, position }: NewRowOptions): Change[] {
+  if (row.start_month && from <= row.start_month) {
+    throw new Error(`${monthLabel(from)}は、この毎月のお金の始まり（${monthLabel(row.start_month)}）と同じか前なので、分けられません`);
+  }
+  if (row.end_month && row.end_month < from) {
+    throw new Error(`この毎月のお金は${monthLabel(row.end_month)}で終わっているので、${monthLabel(from)}から変えられません`);
+  }
+  const { name, amount, day, kind, payment_method, card_id, end_month } = row;
+  return [
+    { table: TABLE, action: 'update', id: row.id, row: { end_month: addMonths(from, -1) } },
+    { table: TABLE, action: 'insert', id: newId(), row: {
+      name, amount, day, kind, payment_method, card_id, ...patch, start_month: from, end_month: end_month || null, position,
+    } },
+  ];
+}
+
 // 来月から中身を変える変更の列（saveRows に渡す形）。patch は変える列（金額・払い方など）。
-// - 今月までに始まっているもの: 今のルールを今月までで終わらせ、来月からのルールを作る（過去の月は変わらない。D14）
+// - 今月までに始まっているもの: 今のルールを今月までで終わらせ、来月からのルールを作る（switchFromMonthChanges。過去の月は変わらない。D14）
 // - 来月より先から始まるもの: まだ数えた月がないので、そのルールを直すだけ
 // options: { newId: () => uuid, position: 新しい行の並び }
-export function changeFromNextMonthChanges(row: MonthlyRow, todayKey: string, patch: Partial<MonthlyRow>, { newId, position }: NewRowOptions): Change[] {
+export function changeFromNextMonthChanges(row: MonthlyRow, todayKey: string, patch: Partial<MonthlyRow>, options: NewRowOptions): Change[] {
   if (!canChangeAmount(row, todayKey)) throw new Error('もう終わっているので、来月から変えられません');
   const next = addMonths(monthOf(todayKey), 1);
   if (row.start_month && row.start_month >= next) {
     return [{ table: TABLE, action: 'update', id: row.id, row: { ...patch } }];
   }
-  const { name, amount, day, kind, payment_method, card_id, end_month } = row;
-  return [
-    { table: TABLE, action: 'update', id: row.id, row: { end_month: monthOf(todayKey) } },
-    { table: TABLE, action: 'insert', id: newId(), row: {
-      name, amount, day, kind, payment_method, card_id, ...patch, start_month: next, end_month: end_month || null, position,
-    } },
-  ];
+  return switchFromMonthChanges(row, next, patch, options);
 }
 // 「来月から金額を変える」（D14）
 export const changeAmountChanges = (row: MonthlyRow, todayKey: string, amount: number, options: NewRowOptions): Change[] =>
@@ -126,3 +141,31 @@ export function groups<T extends MonthlyRow>(rows: T[], todayKey: string): Recor
 }
 
 export const nextPosition = (rows: { position?: number | null }[]): number => rows.reduce((max, r) => Math.max(max, r.position || 0), -1) + 1;
+
+/** 金額の上限（予定の予算と同じ） */
+export const MAX_AMOUNT = 10_000_000;
+
+/**
+ * ルールの中身が DB の決まりに合っているか（合っていれば null、だめなら直し方の分かる文）。
+ * - 名前は空にしない／金額は 0 以上の整数／日は 1〜31（その日がない月は月末として数える）
+ * - 支出は払い方（bank・cash・card）がいる。収入は払い方を持たない（口座に入るものとして数える）
+ * - カード払いのときだけカードがいる／「いつまで」は「いつから」と同じか後
+ */
+export function ruleProblem(r: Pick<MonthlyRow, 'name' | 'amount' | 'day' | 'kind' | 'payment_method' | 'card_id' | 'start_month' | 'end_month'>): string | null {
+  if (!r.name || !r.name.trim()) return '名前が空です';
+  if (!Number.isInteger(r.amount) || r.amount < 0 || r.amount > MAX_AMOUNT) return `金額は 0〜${MAX_AMOUNT.toLocaleString()} 円の整数にしてください`;
+  if (!Number.isInteger(r.day) || r.day < 1 || r.day > 31) return '日は 1〜31 にしてください（29〜31日は、その日がない月は月末として数えます）';
+  if (r.kind !== 'expense' && r.kind !== 'income') return '種類は expense（支出）か income（収入）にしてください';
+  if (r.kind === 'income' && r.payment_method !== null) return '収入（入金）は、口座に入るものとして数えるので、払い方は持ちません';
+  if (r.kind === 'expense' && !['bank', 'cash', 'card'].includes(String(r.payment_method))) return '支出には、払い方（card・bank・cash）がいります';
+  if ((r.payment_method === 'card') !== (r.card_id !== null)) return r.payment_method === 'card' ? 'カード払いには、カードがいります' : 'カード払いのときだけ、カードを指定できます';
+  if (r.start_month && r.end_month && r.end_month < r.start_month) return `「いつまで」（${monthLabel(r.end_month)}）が「いつから」（${monthLabel(r.start_month)}）より前です`;
+  return null;
+}
+
+/** 2つの期間が重なるか（空の「いつから」は前から続いている、空の「いつまで」はずっと続く） */
+export function periodsOverlap(a: Pick<MonthlyRow, 'start_month' | 'end_month'>, b: Pick<MonthlyRow, 'start_month' | 'end_month'>): boolean {
+  const aStartsAfterB = a.start_month && b.end_month && a.start_month > b.end_month;
+  const bStartsAfterA = b.start_month && a.end_month && b.start_month > a.end_month;
+  return !aStartsAfterB && !bStartsAfterA;
+}
