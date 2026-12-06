@@ -1034,8 +1034,10 @@ test('週1回のふりかえり: 「今日のタスク」を閉じると出る�
   await settle(page);
   await expect(page.locator('#weekly-review-range')).toHaveText('11/2（月）〜11/8（日）');
   await expect(page.locator('#weekly-review-title')).toHaveText('先週のふりかえり'); // 11/12（木）に開いたので
-  expect.soft(await dom(page, '#weekly-review')).toMatchSnapshot('weekly-review.html');
-  await shot(page, 'weekly-review.png', { fullPage: false });
+  // 使えるお金は、前のテストが変えたデータで毎回変わるので、比べない（DOM は決まった文字に置き換え、写真では隠す）
+  const html = (await dom(page, '#weekly-review')).replace(/使えるお金は ¥[\d,]+/, '使えるお金は ¥（比べない）');
+  expect.soft(html).toMatchSnapshot('weekly-review.html');
+  await shot(page, 'weekly-review.png', { fullPage: false, mask: [page.locator('canvas'), page.locator('.weekly-review-next li:last-child')] });
   await page.locator('#weekly-review-close').click();
   await expect(review).not.toBeVisible();
   // 開き直しても、同じ週はもう出ない
