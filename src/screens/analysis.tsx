@@ -10,7 +10,7 @@ import { ledgerEntries } from '../ledger.ts';
 import * as ink from './ledger-ink.ts';
 import { getNow, getToday, DAYS } from '../dates.ts';
 import { monthlyTotals, incomeSummary, dailyExpenseHeat, averageWage, fmtHours, spendInWork, categoryTrend, OTHER_CAT, dayOfMonthAverages, averageOnDays, eventDaySet, compareEventDays, weekdayAverages, weekdayRangeStart, topWeekday, type WeekdayRange, type SpendPeriod, type MonthTotal, type MonthHeat } from '../analysis.ts';
-import { jobPayDay } from '../shifts.ts';
+import { jobPayDay, activeJobs, allJobs, allShifts } from '../shifts.ts';
 import { yearConfirmedIncome, yearEstimatedIncome } from './shift.ts';
 
 const yen = (n: number): string => (n < 0 ? '-' : '') + '¥' + Math.abs(n).toLocaleString();
@@ -179,7 +179,7 @@ function MonthCycleCard() {
   const today = getToday();
   const start = weekdayRangeStart(ledger, range, today);
   const list = start ? dayOfMonthAverages(ledger, start, today) : null;
-  const jobs = st.jobs.filter(j => !j._deleted);
+  const jobs = activeJobs();
   const payDays = [...new Set((jobs.length ? jobs.map(jobPayDay) : [parseInt(String(st.shiftPayDay)) || 10]).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
   const closeDays = [...new Set(st.cards.filter(c => !c._deleted).map(c => parseInt(String(c.closeDay))).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
   const empty = !list || list.every(c => c.total === 0);
@@ -227,14 +227,14 @@ function MonthCycleCard() {
 
 /** 予定・シフトの日とない日（D32 の 4）。「予定かシフトのある日」と「ない日」の、1日あたりの平均支出を比べる */
 function EventDaysCard() {
-  const { st } = useAppState();
+  useAppState();
   const ledger = ledgerEntries(currentRows()); // 家計簿の記録（D47 の手順3。データが変わると、上の useAppState で描き直す）
   const [range, setRange] = useState<WeekdayRange>('6m');
   const canvas = useRef<HTMLCanvasElement>(null);
   const theme = ink.useThemeVersion();
   const today = getToday();
   const start = weekdayRangeStart(ledger, range, today);
-  const cmp = start ? compareEventDays(ledger, eventDaySet(rowsOf('plans'), st.shifts), start, today) : null;
+  const cmp = start ? compareEventDays(ledger, eventDaySet(rowsOf('plans'), allShifts()), start, today) : null;
   const empty = !cmp || (cmp.withEvent.total === 0 && cmp.without.total === 0);
   const key = JSON.stringify(cmp);
   useEffect(() => {
@@ -374,11 +374,11 @@ function WorkHoursCard({ period, wage, label }: { period: SpendPeriod; wage: num
 
 /** 分析の画面。ここに、グラフの部品を1つずつ足す（D28 の 1〜4） */
 function Analysis({ y, m, monthMode }: { y: number; m: number; monthMode: boolean }) {
-  const { st } = useAppState();
+  useAppState();
   const ledger = ledgerEntries(currentRows()); // 家計簿の記録（D47 の手順3。データが変わると、上の useAppState で描き直す）
   const now = getNow();
   const totals = monthlyTotals(ledger, now.getFullYear(), now.getMonth(), 12);
-  const wage = averageWage(st.jobs);
+  const wage = averageWage(allJobs());
   return (
     <>
       <MonthlyTrend totals={totals} />

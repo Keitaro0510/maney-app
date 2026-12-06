@@ -11,40 +11,25 @@
 // - st の各記録には、元の行の id を `_id` として持たせる（編集で ID を引き継ぐため）。
 //   削除済みのカード・バイト先は `_deleted: true` を持つ（計算には使い続け、選択肢からは外す）
 import type { Row, Rows } from './data.ts';
-import type { CardBillActualRow, CategoryRow, DbRows, SalaryActualRow, ShiftRow } from './rows.ts';
+import type { CardBillActualRow, CategoryRow, DbRows } from './rows.ts';
 
 // ---------- 互換の st の形 ----------
 /** 元の行の id（_id）と、削除済みか（_deleted） */
 type Meta = { _id?: string; _deleted?: boolean };
 export type StCard = Meta & { name: string; closeDay: string; billDay: string };
-export type StJob = Meta & {
-  name: string; wage?: number; color?: string; nightStart?: string; nightRate?: number; transport?: number; closeDay?: number; payDay?: number;
-};
-export type StShift = Meta & { job: string; date: string; start: string | null; end: string | null; rest: number; wage: number };
 export type StCardActual = Meta & {
   type: 'card'; cardKey: string; cardIdx: number | undefined; billY: number; billM: number; actualAmount: number; estimatedAmount: number;
 };
-export type StShiftActual = Meta & { type: 'shift'; job: string; salaryKey: string; date: string; actualAmount: number; estimatedAmount: number };
 export type St = {
   acctBase: number; baseDate: string; budget: number; otherIncome: number; shiftCloseDay: number; shiftPayDay: number; fuyouLimit: string;
-  cards: StCard[]; jobs: StJob[]; catExp: string[]; catInc: string[]; shifts: StShift[];
-  actualInputs: (StCardActual | StShiftActual)[];
+  cards: StCard[]; catExp: string[]; catInc: string[];
+  actualInputs: StCardActual[];
 };
 
 // position, id の順（DB の読み込みと同じ）
 const byPosition = (a: { position: number; id: string }, b: { position: number; id: string }): number =>
   (a.position - b.position) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const sorted = <T extends { position: number; id: string }>(list: T[] | undefined): T[] => [...(list || [])].sort(byPosition);
-
-// '10:00:00' → '10:00'
-const hhmm = (t: string | null | undefined): string | null => (t == null ? null : t.slice(0, 5));
-
-// jsonb_strip_nulls と同じ（値が null・undefined の項目を消す）
-function stripNulls<T extends object>(obj: T): T {
-  const o = obj as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (o[k] == null) delete o[k];
-  return obj;
-}
 
 // 互換の st の記録に、元の行の情報を持たせる
 function withMeta<T extends object>(item: T, row: { id: string; deleted_at?: string | null }): T & Meta {
@@ -56,7 +41,7 @@ function withMeta<T extends object>(item: T, row: { id: string; deleted_at?: str
 
 // テーブルの行（{settings: [...], cards: [...], ...}）から、互換の st を組み立てる。
 // 設定の行がなければ null を返す（まだ移行していない）。
-// 参照先（カテゴリ・バイト先・カード）は DB の外部キーで必ずある（なければ前の js/compat.js と同じく、ここで止まる）
+// 参照先（カード）は DB の外部キーで必ずある（なければ前の js/compat.js と同じく、ここで止まる）
 export function rowsToSt(rows: DbRows): St | null {
   const settings = (rows.settings || [])[0];
   if (!settings) return null;
@@ -64,16 +49,7 @@ export function rowsToSt(rows: DbRows): St | null {
   // カードは削除済みも含める（記録が参照しているため）。配列の番号が今の cardIdx になる
   const cards = sorted(rows.cards);
   const cardIndex = new Map(cards.map((c, i) => [c.id, i]));
-  const jobs = sorted(rows.jobs);
-  const jobById = new Map(jobs.map(j => [j.id, j]));
   const categories = sorted(rows.categories);
-
-  type Actual = { row: CardBillActualRow; kindOrder: 0 } | { row: SalaryActualRow; kindOrder: 1 };
-  const actuals: Actual[] = [
-    ...(rows.card_bill_actuals || []).map(a => ({ row: a, kindOrder: 0 as const })),
-    ...(rows.salary_actuals || []).map(a => ({ row: a, kindOrder: 1 as const })),
-  ].sort((x, y) => (x.row.position - y.row.position) || (x.kindOrder - y.kindOrder)
-    || (x.row.id < y.row.id ? -1 : x.row.id > y.row.id ? 1 : 0));
 
   return {
     acctBase: settings.acct_base,
@@ -87,43 +63,24 @@ export function rowsToSt(rows: DbRows): St | null {
     // 今のアプリはカードの締め日・引き落とし日を文字列で保存している
     cards: cards.map(c => withMeta({ name: c.name, closeDay: String(c.close_day), billDay: String(c.bill_day) }, c)),
 
-    jobs: jobs.map(j => withMeta(stripNulls({
-      name: j.name, wage: j.wage, color: j.color,
-      nightStart: hhmm(j.night_start), nightRate: j.night_rate, transport: j.transport,
-      closeDay: j.close_day, payDay: j.pay_day,
-    }), j) as StJob),
-
     // カテゴリの一覧には削除済みを含めない（記録には名前だけが残る）
     catExp: categories.filter(c => c.kind === 'expense' && !c.deleted_at).map(c => c.name),
     catInc: categories.filter(c => c.kind === 'income' && !c.deleted_at).map(c => c.name),
 
-    shifts: sorted(rows.shifts).map(s => withMeta({
-      job: jobById.get(s.job_id)!.name, date: s.date,
-      start: hhmm(s.start_time), end: hhmm(s.end_time), rest: s.rest_minutes, wage: s.wage,
-    }, s)),
-
     // 固定費（毎月のお金）は st に入れない。画面が行を直接読み書きする（D14。src/screens/monthly.ts）。
     // 固定収入（fixed_incomes）は固定費の「収入」にまとめた
-    // 家計簿（ledger_entries）・予定（plans）・ATM の引き出し（withdrawals）も st に入れない（D47 の手順1〜3）
+    // 家計簿・予定・ATM の引き出し・バイト先・シフト・給与の実績も st に入れない（D47 の手順1〜4）
 
-    actualInputs: actuals.map((x): StCardActual | StShiftActual => x.kindOrder === 0
-      ? withMeta({
-        type: 'card' as const,
-        cardKey: `card-${cardIndex.get(x.row.card_id)}-${x.row.bill_month.slice(0, 7)}`,
-        cardIdx: cardIndex.get(x.row.card_id),
-        billY: Number(x.row.bill_month.slice(0, 4)),
-        billM: Number(x.row.bill_month.slice(5, 7)) - 1,
-        actualAmount: x.row.actual_amount,
-        estimatedAmount: x.row.estimated_amount,
-      }, x.row)
-      : withMeta({
-        type: 'shift' as const,
-        job: jobById.get(x.row.job_id)!.name,
-        salaryKey: `${jobById.get(x.row.job_id)!.name}|${x.row.pay_month.slice(0, 7)}`,
-        date: x.row.paid_on,
-        actualAmount: x.row.actual_amount,
-        estimatedAmount: x.row.estimated_amount,
-      }, x.row)),
+    // カードの実績だけ（給与の実績は st に入れない。D47 の手順4）
+    actualInputs: sorted(rows.card_bill_actuals).map(a => withMeta({
+      type: 'card' as const,
+      cardKey: `card-${cardIndex.get(a.card_id)}-${a.bill_month.slice(0, 7)}`,
+      cardIdx: cardIndex.get(a.card_id),
+      billY: Number(a.bill_month.slice(0, 4)),
+      billM: Number(a.bill_month.slice(5, 7)) - 1,
+      actualAmount: a.actual_amount,
+      estimatedAmount: a.estimated_amount,
+    }, a)),
   };
 }
 
@@ -138,8 +95,6 @@ export function stripMeta(st: unknown): unknown {
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
-// 'HH:MM' → 'HH:MM:SS'（DB の time の形にそろえる）。空なら null
-const toTime = (t: string | null | undefined): string | null => (t ? (t.length === 5 ? `${t}:00` : t) : null);
 
 // 数値にする。数値にできなければエラー（DB に変な値を送らない）。
 // parseInt(String(value), 10) は parseInt(value, 10) と同じ（parseInt は中で文字に直す）
@@ -238,24 +193,6 @@ export function stToRows(st: St, base: DbRows, options: { newId: () => string; n
     return id;
   };
 
-  const jobs = keepDeletable(st.jobs, base.jobs, j => ({
-    name: j.name, color: j.color, wage: toInt(j.wage, '時給'),
-    night_start: toTime(j.nightStart || '22:00'), night_rate: toInt(j.nightRate ?? 25, '深夜の割増率'),
-    transport: toInt(j.transport ?? 0, '交通費'),
-    close_day: j.closeDay == null ? null : toInt(j.closeDay, 'バイト先の締め日'),
-    pay_day: j.payDay == null ? null : toInt(j.payDay, 'バイト先の給料日'),
-  }));
-  out.jobs = [...jobs.rows.values()];
-  // バイト先を名前から探す。今の参照の名前が変わっていなければ、そのまま
-  const jobIdFor = (name: string, currentId: string | null | undefined): string => {
-    const current = currentId && jobs.rows.get(currentId);
-    if (current && current.name === name) return currentId;
-    const all = [...jobs.rows.values()];
-    const found = all.find(r => !r.deleted_at && r.name === name) || all.find(r => r.name === name);
-    if (!found) throw new Error(`バイト先「${name}」がありません`);
-    return found.id;
-  };
-
   // ---------- カテゴリ（catExp・catInc の名前の並び） ----------
   const categories = new Map<string, Built>((base.categories || []).map((r: CategoryRow) => [r.id, { ...r }]));
   const nextCategoryPosition = (kind: string): number => nextPosition([...categories.values()].filter(r => r.kind === kind));
@@ -282,26 +219,11 @@ export function stToRows(st: St, base: DbRows, options: { newId: () => string; n
   }
   out.categories = [...categories.values()];
 
-  // ---------- シフト ----------
-  const shiftRows = byId(base.shifts);
-  let shiftPosition = nextPosition(base.shifts);
-  out.shifts = (st.shifts || []).map(s => {
-    const row: Partial<ShiftRow> & { id: string } = existing(shiftRows, s) || newRow(shiftPosition++);
-    return {
-      ...row,
-      date: s.date, job_id: jobIdFor(s.job, row.job_id),
-      start_time: toTime(s.start), end_time: toTime(s.end),
-      wage: toInt(s.wage, 'シフトの時給'), rest_minutes: toInt(s.rest || 0, '休憩'),
-    };
-  });
-
-  // ---------- 実績（2つのテーブルで position を共通にする） ----------
-  // _id がない記録でも、同じキー（カードと引き落としの月、バイト先と支払月）の行があれば、その行の更新にする
+  // ---------- カードの実績（給与の実績と position を共通にする。給与の実績は st を通さない。D47 の手順4） ----------
+  // _id がない記録でも、同じキー（カードと引き落としの月）の行があれば、その行の更新にする
   const cardBillRows = byId(base.card_bill_actuals);
-  const salaryRows = byId(base.salary_actuals);
   let actualPosition = Math.max(nextPosition(base.card_bill_actuals), nextPosition(base.salary_actuals));
   out.card_bill_actuals = [];
-  out.salary_actuals = [];
   for (const a of st.actualInputs || []) {
     if (a.type === 'card') {
       const card_id = cardIdAt(a.cardIdx!, 'カードの実績');
@@ -312,17 +234,6 @@ export function stToRows(st: St, base: DbRows, options: { newId: () => string; n
       out.card_bill_actuals.push({
         ...row, card_id, bill_month,
         actual_amount: toInt(a.actualAmount, 'カードの実額'), estimated_amount: toInt(a.estimatedAmount, 'カードの見込み額'),
-      });
-    } else if (a.type === 'shift') {
-      const pay_month = `${a.salaryKey.slice(-7)}-01`;
-      const current = existing(salaryRows, a);
-      const job_id = jobIdFor(a.job, current && current.job_id);
-      const row: Partial<SalaryActualRow> & { id: string } = current
-        || existing(salaryRows, { _id: (base.salary_actuals || []).find(r => r.job_id === job_id && r.pay_month === pay_month)?.id })
-        || newRow(actualPosition++);
-      out.salary_actuals.push({
-        ...row, job_id, pay_month, paid_on: a.date,
-        actual_amount: toInt(a.actualAmount, '給与の実額'), estimated_amount: toInt(a.estimatedAmount, '給与の見込み額'),
       });
     } else {
       throw new Error(`実績の種類が違います: ${(a as { type: unknown }).type}`);

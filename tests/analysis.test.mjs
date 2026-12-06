@@ -72,7 +72,7 @@ import { averageWage, workHours, fmtHours, spendInWork } from '../src/analysis.t
 test('averageWage: 削除済み・時給なしを除いた平均。なければ null', () => {
   assert.equal(averageWage([]), null);
   assert.equal(averageWage([{ name: 'a', wage: 1100 }, { name: 'b', wage: 1300 }]), 1200);
-  assert.equal(averageWage([{ name: 'a', wage: 1100 }, { name: 'b', wage: 1300, _deleted: true }, { name: 'c' }, { name: 'd', wage: 0 }]), 1100);
+  assert.equal(averageWage([{ name: 'a', wage: 1100, deleted_at: null }, { name: 'b', wage: 1300, deleted_at: '2026-01-01' }, { name: 'c' }, { name: 'd', wage: 0 }]), 1100);
   assert.equal(averageWage([{ name: 'a', wage: 1000 }, { name: 'b', wage: 1001 }]), 1001); // 四捨五入
 });
 
@@ -211,12 +211,13 @@ test('weekdayRangeStart: 12か月', () => {
 // ---- 予定・シフトの日とない日（D32） ----
 import { eventDaySet, compareEventDays } from '../src/analysis.ts';
 const plan = (start_date, end_date) => ({ id: 'p1', title: 'p', start_date, end_date, start_time: null, end_time: null, position: 0 });
-const shift = (date, extra = {}) => ({ job: 'j', date, start: null, end: null, rest: 0, wage: 0, ...extra });
+// シフトは行の形（D47 の手順4）。シフトに削除済みはない（行を消す）
+const shift = date => ({ id: `s-${date}`, job_id: 'j', date, start_time: null, end_time: null, rest_minutes: 0, wage: 0, position: 0 });
 
-test('eventDaySet: 予定は期間の全日、シフトはその日。削除済みのシフトは除く・月またぎ', () => {
+test('eventDaySet: 予定は期間の全日、シフトはその日。月またぎ', () => {
   const s = eventDaySet(
     [plan('2026-01-30', '2026-02-02'), plan('2026-03-05', '2026-03-05')],
-    [shift('2026-01-10'), shift('2026-01-11', { _deleted: true })]);
+    [shift('2026-01-10')]);
   assert.deepEqual([...s].sort(), ['2026-01-10', '2026-01-30', '2026-01-31', '2026-02-01', '2026-02-02', '2026-03-05']);
 });
 

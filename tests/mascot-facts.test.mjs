@@ -102,7 +102,8 @@ test('mascotView: 材料がなくても（facts なしでも）今までどお�
 // ---------------- D35: 今日のお知らせ・ひとこと ----------------
 import { tomorrowOf, todayShiftFact, tomorrowShiftFact, todayPlansFact, lastMonthFact, fmtTime, periodOf, noticeLines, ambientLines } from '../src/mascot-facts.ts';
 
-const shift = (date, start = '17:00', end = '22:00', extra = {}) => ({ job: 'カフェ', date, start, end, rest: 0, wage: 1000, ...extra });
+// シフトの行に、バイト先の名前を添えた形（src/mascot-facts.ts の MascotShift。D47 の手順4）
+const shift = (date, start = '17:00', end = '22:00') => ({ job: 'カフェ', date, start_time: start && `${start}:00`, end_time: end && `${end}:00` });
 // 予定は plans の行の形（D47 の手順2）
 let planSeq = 0;
 const plan = (title, start_date, end_date = start_date, extra = {}) => ({ id: `p${planSeq}`, position: planSeq++, title, start_date, end_date, start_time: null, end_time: null, done: false, ...extra });
@@ -121,8 +122,8 @@ test('fmtTime・periodOf: 9:00 → 9時、9:30 → 9時30分。時間帯の境�
   assert.deepEqual([4, 5, 9, 10, 16, 17, 20, 21, 23, 0].map(periodOf), ['night', 'morning', 'morning', 'day', 'day', 'evening', 'evening', 'night', 'night', 'night']);
 });
 
-test('todayShiftFact: 今日のシフトと、今月で何日目か（同じ日に2つでも1日。削除済み・今日より先・先月は数えない）', () => {
-  const s = [shift('2026-11-03'), shift('2026-11-10'), shift('2026-11-17', '09:00', '13:00'), shift('2026-11-17', '17:00'), shift('2026-11-18'), shift('2026-10-30'), shift('2026-11-05', '17:00', '22:00', { _deleted: true })];
+test('todayShiftFact: 今日のシフトと、今月で何日目か（同じ日に2つでも1日。今日より先・先月は数えない）', () => {
+  const s = [shift('2026-11-03'), shift('2026-11-10'), shift('2026-11-17', '09:00', '13:00'), shift('2026-11-17', '17:00'), shift('2026-11-18'), shift('2026-10-30')];
   assert.deepEqual(todayShiftFact(s, '2026-11-17'), { job: 'カフェ', start: '09:00', end: '13:00', nth: 3 }); // 3・10・17日
   assert.equal(todayShiftFact(s, '2026-11-16'), null);
   assert.equal(todayShiftFact([], '2026-11-17'), null);
@@ -130,7 +131,7 @@ test('todayShiftFact: 今日のシフトと、今月で何日目か（同じ日�
 
 test('tomorrowShiftFact: 明日（月末は来月1日）のいちばん早いシフト', () => {
   assert.equal(tomorrowShiftFact([shift('2026-12-01', '10:00', '15:00')], '2026-11-30').start, '10:00');
-  assert.equal(tomorrowShiftFact([shift('2026-11-18', '17:00', '22:00', { _deleted: true })], '2026-11-17'), null);
+  assert.equal(tomorrowShiftFact([shift('2026-11-19')], '2026-11-17'), null);
   assert.equal(tomorrowShiftFact([shift('2026-11-18', null, null)], '2026-11-17').start, null); // 時刻なし
 });
 

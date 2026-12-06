@@ -600,6 +600,14 @@ test('シフトとバイト先の操作をボタンから行う', async ({ page 
   await page.locator('#job-add-form [data-shift-action="add-job"]').click();
   const job = page.locator('#job-list .ri').filter({ hasText: '操作テストのバイト先' });
   await expect(job).toBeVisible();
+  // 使っているバイト先と同じ名前は、DB が受け付けないので、保存する前に知らせる（D47 の手順4）
+  await page.locator('#job-add-toggle').click();
+  await page.locator('#job-name').fill('操作テストのバイト先');
+  await page.locator('#job-wage').fill('1300');
+  await page.locator('#job-add-form [data-shift-action="add-job"]').click();
+  await expect(page.locator('#ui-toast')).toContainText('「操作テストのバイト先」はもうあります');
+  await expect(job).toHaveCount(1);
+  await page.locator('#job-add-form [data-shift-action="close-job-add"]').click();
   await job.locator('[data-shift-action="edit-job"]').click();
   await page.locator('#je-name').fill('操作テストのバイト先編集');
   await page.locator('#je-color-swatches [data-shift-action="edit-color"]').nth(2).click();

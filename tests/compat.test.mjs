@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { rowsToSt, stripMeta } from '../src/compat.ts'; // Node が型を消して読む（D17）
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json', import.meta.url), 'utf8'));
-// 固定費・固定収入（D14）と家計簿・予定・ATM の引き出し（D47 の手順1〜3）は st に入れなくなった（画面が行を直接読み書きする）。
-// それ以外を DB の逆の変換と比べる（家計簿の表示は tests/ledger.test.mjs で比べる）
-const { fixedCosts, fixedIncs, wds, plans, ledger, ...expected } = fixture.export;
+// 固定費・固定収入（D14）と家計簿・予定・ATM の引き出し・バイト先・シフト・給与の実績（D47 の手順1〜4）は st に入れなくなった
+// （画面が行を直接読み書きする）。それ以外を DB の逆の変換と比べる（家計簿の表示は tests/ledger.test.mjs で比べる）
+const { fixedCosts, fixedIncs, wds, plans, ledger, jobs, shifts, ...rest } = fixture.export;
+const expected = { ...rest, actualInputs: rest.actualInputs.filter(a => a.type === 'card') };
 
-test('同じ行から、DB の逆の変換（private.export_to_user_data）と同じ st を作る（固定費・固定収入・家計簿・引き出し・予定のほか）', () => {
+test('同じ行から、DB の逆の変換（private.export_to_user_data）と同じ st を作る（st から外したもののほか）', () => {
   assert.deepStrictEqual(stripMeta(rowsToSt(fixture.rows)), expected);
 });
 
@@ -20,29 +21,25 @@ test('固定費・固定収入は st に入れない（D14）', () => {
   assert.ok(!('fixedIncs' in st));
 });
 
-test('家計簿・ATM の引き出し・予定は st に入れない（D47 の手順1〜3）', () => {
-  assert.ok(fixture.rows.withdrawals.length > 0 && fixture.rows.plans.length > 0 && fixture.rows.ledger_entries.length > 0, '行はある');
+test('家計簿・ATM の引き出し・予定・バイト先・シフト・給与の実績は st に入れない（D47 の手順1〜4）', () => {
+  for (const t of ['withdrawals', 'plans', 'ledger_entries', 'jobs', 'shifts', 'salary_actuals']) assert.ok(fixture.rows[t].length > 0, `${t} の行はある`);
   const st = rowsToSt(fixture.rows);
-  assert.ok(!('wds' in st));
-  assert.ok(!('plans' in st));
-  assert.ok(!('ledger' in st));
+  for (const key of ['wds', 'plans', 'ledger', 'jobs', 'shifts']) assert.ok(!(key in st), key);
+  assert.ok(st.actualInputs.every(a => a.type === 'card'), '実績はカードだけ');
 });
 
 test('st の各記録は、元の行の id を _id として持つ', () => {
   const st = rowsToSt(fixture.rows);
   assert.deepStrictEqual(st.cards.map(c => c._id), fixture.rows.cards.map(r => r.id));
-  for (const key of ['jobs', 'shifts', 'actualInputs']) {
+  for (const key of ['actualInputs']) {
     assert.ok(st[key].every(x => typeof x._id === 'string'), `${key} に _id がない記録がある`);
   }
 });
 
-test('削除済みのカード・バイト先も st に残し、_deleted を付ける（記録の参照と計算に使い続ける）', () => {
+test('削除済みのカードも st に残し、_deleted を付ける（記録の参照と計算に使い続ける）', () => {
   const st = rowsToSt(fixture.rows);
   const card = st.cards.find(c => c.name === 'Cカード');
-  const job = st.jobs.find(j => j.name === '塾');
   assert.equal(card._deleted, true);
-  assert.equal(job._deleted, true);
-  assert.ok(st.shifts.some(s => s.job === '塾'), '削除済みのバイト先のシフト');
   assert.ok(st.cards.filter(c => !c._deleted).every(c => !('_deleted' in c)));
 });
 

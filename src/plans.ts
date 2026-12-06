@@ -13,8 +13,8 @@ export function plansOnDay<T extends PlanTimes & { position?: number; id: string
   return sortPlans(rows).filter(p => ds >= p.start_date && ds <= p.end_date);
 }
 
-/** '10:00:00' → '10:00'（時刻なしは ''） */
-export const hhmm = (t: string | null | undefined): string => (t ? t.slice(0, 5) : '');
+export { hhmm } from './dates.ts';
+import { hhmm } from './dates.ts';
 /** 'HH:MM' → DB の時刻（'HH:MM:00'）。空なら null */
 export const toDbTime = (t: string | null | undefined): string | null => (t ? (t.length === 5 ? `${t}:00` : t) : null);
 

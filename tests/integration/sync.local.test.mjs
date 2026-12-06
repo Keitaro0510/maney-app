@@ -52,7 +52,7 @@ function device(supa) {
 
 // 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
-  acctBase: 0, baseDate: '2026-10-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
+  acctBase: 0, baseDate: '2026-10-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
   cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', '交通費', 'その他'], catInc: ['給与', 'その他'],
 });
@@ -94,7 +94,9 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   assert.equal((await a.flush()).kind, 'done');
 
   a.save(st => { st.cards.push({ name: 'Aカード', closeDay: '31', billDay: '27' }); });
-  a.save(st => { st.jobs.push({ name: 'カフェ', wage: 1300, color: 'blue', nightStart: '22:00', nightRate: 25, transport: 200, closeDay: 31, payDay: 25 }); });
+  // バイト先・シフト・給与の実績も st を通さずに保存する（D47 の手順4）。シフトと実績はバイト先の ID で参照する
+  const jobId = crypto.randomUUID();
+  a.saveRows([{ table: 'jobs', action: 'insert', id: jobId, row: { name: 'カフェ', wage: 1300, color: 'blue', night_start: '22:00:00', night_rate: 25, transport: 200, close_day: 31, pay_day: 25, deleted_at: null, position: 0 } }]);
   // 家計簿は st を通さずに保存する（D47 の手順3）。カードとカテゴリは、送信待ちを重ねた行から ID を読む
   const cardId = a.rows().cards[0].id;
   const cat = (kind, name) => a.rows().categories.find(c => c.kind === kind && c.name === name).id;
@@ -102,15 +104,14 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
     { table: 'ledger_entries', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-01', kind: 'expense', amount: 1200, name: 'ランチ', memo: '', category_id: cat('expense', '食費'), payment_method: 'card', card_id: cardId, position: 0 } },
     { table: 'ledger_entries', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-02', kind: 'income', amount: 100000, name: '給料', memo: '', category_id: cat('income', '給与'), payment_method: 'bank', card_id: null, position: 1 } },
   ]);
-  a.save(st => {
-    ['2026-10-03', '2026-10-04'].forEach(date => st.shifts.push({ job: 'カフェ', date, start: '10:00', end: '15:00', rest: 0, wage: 1300 }));
-  });
+  a.saveRows(['2026-10-03', '2026-10-04'].map((date, i) => ({ table: 'shifts', action: 'insert', id: crypto.randomUUID(),
+    row: { date, job_id: jobId, start_time: '10:00:00', end_time: '15:00:00', wage: 1300, rest_minutes: 0, position: i } })));
   a.save(st => {
     st.actualInputs.push({ type: 'card', cardKey: 'card-0-2026-10', cardIdx: 0, billY: 2026, billM: 9, actualAmount: 1200, estimatedAmount: 1200 });
-    st.actualInputs.push({ type: 'shift', job: 'カフェ', salaryKey: 'カフェ|2026-11', date: '2026-11-25', actualAmount: 13000, estimatedAmount: 13000 });
   });
-  // 毎月のお金（固定費。D14）と ATM の引き出し・予定（D47 の手順1・2）も、st を通さずに保存する
+  // 毎月のお金（固定費。D14）と ATM の引き出し・予定・給与の実績（D47 の手順1〜4）も、st を通さずに保存する
   a.saveRows([
+    { table: 'salary_actuals', action: 'insert', id: crypto.randomUUID(), row: { job_id: jobId, pay_month: '2026-11-01', paid_on: '2026-11-25', actual_amount: 13000, estimated_amount: 13000, position: 1 } },
     { table: 'plans', action: 'insert', id: crypto.randomUUID(), row: { title: '旅行', start_date: '2026-11-01', end_date: '2026-11-02', start_time: null, end_time: null, budget: 30000, memo: '', color: 'green', done: false, card_id: cardId, position: 0 } },
     { table: 'withdrawals', action: 'insert', id: crypto.randomUUID(), row: { date: '2026-10-05', amount: 3000, position: 0 } },
     { table: 'fixed_costs', action: 'insert', id: crypto.randomUUID(), row: { name: '家賃', amount: 50000, day: 27, kind: 'expense', payment_method: 'bank', card_id: null, start_month: '2026-10-01', end_month: null, position: 0 } },
@@ -124,7 +125,7 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   // 編集・削除（ID を引き継ぐ）
   const lunch = a.rows().ledger_entries.find(l => l.name === 'ランチ');
   a.saveRows([{ table: 'ledger_entries', action: 'update', id: lunch.id, row: { ...ledgerContent(lunch), amount: 1500 } }]);
-  a.save(st => { st.shifts.splice(1, 1); });
+  a.saveRows([{ table: 'shifts', action: 'delete', id: a.rows().shifts.find(s => s.date === '2026-10-04').id }]);
   a.save(st => { st.cards[0]._deleted = true; });
   assert.equal((await a.flush()).kind, 'done');
 
@@ -136,7 +137,8 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   assert.deepStrictEqual(fresh.rows().plans.map(p => [p.title, p.card_id, p.budget]), [['旅行', cardId, 30000]], '予定の行も同じ（カードは ID で参照する）');
   const ledger = ledgerEntries(fresh.rows());
   assert.deepStrictEqual(ledger.map(l => [l.name, l.amount, l.category]), [['ランチ', 1500, '食費'], ['給料', 100000, '給与']], '家計簿の行も同じ');
-  assert.equal(fresh.st.shifts.length, 1);
+  assert.deepStrictEqual(fresh.rows().shifts.map(s => [s.date, s.job_id, s.start_time]), [['2026-10-03', jobId, '10:00:00']], 'シフトの行も同じ');
+  assert.deepStrictEqual(fresh.rows().salary_actuals.map(x => [x.job_id, x.pay_month, x.actual_amount]), [[jobId, '2026-11-01', 13000]], '給与の実績の行も同じ');
   assert.equal(fresh.st.cards[0]._deleted, true);
   assert.equal(payLabel(ledger[0], fresh.rows().cards), 'Aカード', '削除済みのカードの記録は、正しい名前のまま');
 });
@@ -193,21 +195,22 @@ test('2台の端末の競合: 同じ月の給与の実績を別々に登録す�
   const b = device(alice.supa);
   await a.load();
   await b.load();
-  const salary = amount => st => {
-    st.actualInputs.push({ type: 'shift', job: 'カフェ', salaryKey: 'カフェ|2026-12', date: '2026-12-25', actualAmount: amount, estimatedAmount: 0 });
-  };
+  // 2台とも、まだ実績がないと思って、別々の id で足す
+  const salary = (d, amount) => d.saveRows([{ table: 'salary_actuals', action: 'insert', id: crypto.randomUUID(), row: {
+    job_id: d.rows().jobs.find(j => j.name === 'カフェ').id, pay_month: '2026-12-01', paid_on: '2026-12-25', actual_amount: amount, estimated_amount: 0, position: 9,
+  } }]);
 
-  a.save(salary(20000));
+  salary(a, 20000);
   assert.equal((await a.flush()).kind, 'done');
-  b.save(salary(21000));
+  salary(b, 21000);
   const res = await b.flush();
   assert.equal(res.conflicts[0].reason, 'duplicate');
   b.outbox = rewriteForOverwrite(b.outbox, res.op, res.conflicts, crypto.randomUUID());
   assert.equal((await b.flush()).kind, 'done');
 
   await a.load();
-  const december = a.st.actualInputs.filter(x => x.salaryKey === 'カフェ|2026-12');
-  assert.deepStrictEqual(december.map(x => x.actualAmount), [21000], '1件だけで、この端末の金額になる');
+  const december = a.rows().salary_actuals.filter(x => x.pay_month === '2026-12-01');
+  assert.deepStrictEqual(december.map(x => x.actual_amount), [21000], '1件だけで、この端末の金額になる');
 });
 
 test('送れていない操作が続いていても、前の操作が保存できてから送る（base を引き継ぐ）', { skip }, async () => {

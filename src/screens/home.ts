@@ -1,7 +1,7 @@
 // ホームの画面（D20 の 8）。計算は ../home.ts。
 import { state } from '../state.ts';
 import { currentRows, rowsOf } from '../sync.ts';
-import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, DAYS } from '../dates.ts';
+import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, DAYS, hhmm } from '../dates.ts';
 import * as MoneyCalc from '../money.ts';
 import * as MoneyUI from '../ui.ts';
 import { estimateAcct, buildBalanceSeries } from '../home.ts';
@@ -11,7 +11,7 @@ import { decorateMascot, initMascotMotion } from '../mascot-motion.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
 import { recordStreak } from '../streak.ts';
 import { cycle, getActualCard, cardCloseDay } from '../cards.ts';
-import { jobPayDay, jobCloseDayNum, totalShiftIncForJob, getActualSalary, calcShiftInc } from '../shifts.ts';
+import { allJobs, allShifts, activeJobs, jobName, jobPayDay, jobCloseDayNum, totalShiftIncForJob, getActualSalary, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
 import { ledgerEntries, inMonth } from '../ledger.ts';
 import { plansOnDay } from '../plans.ts';
@@ -70,13 +70,13 @@ export function renderHome(): void{const y=gY(),m=gM(),d=gD();
     if(monthDay(y,m,parseInt(card.billDay))===d){const f=cycle(card,0),actual=getActualCard(ci,y,m);if(actual)alerts.push(`<li class="abar ok">今日 <strong>${esc(card.name)}</strong> 引き落とし ¥${parseInt(String(actual.actualAmount)).toLocaleString()} <span class="act-badge">実額反映済</span></li>`);else if(f.amount>0)alerts.push(`<li class="abar-action"><strong>${esc(card.name)}</strong> の引き落とし日（推定 ¥${f.amount.toLocaleString()}）</li>`);}
     if(!card._deleted&&cardCloseDay(card,y,m)===d)alerts.push(`<li class="abar neutral">今日は <strong>${esc(card.name)}</strong> の締め日</li>`);
   });
-  state.st.jobs.forEach(job=>{
+  allJobs().forEach(job=>{
     const jPayD=monthDay(y,m,jobPayDay(job)),jShimeD=jobCloseDayNum(job,y,m);
-    if(d===jPayD){const sm=addM(y,m,-1);const estInc=totalShiftIncForJob(job.name,sm.y,sm.m);const actual=getActualSalary(job.name,sm.y,sm.m);if(actual)alerts.push(`<li class="abar ok">今日 <strong>${esc(job.name)}</strong> 給料（${sm.m+1}月分） 入金 ¥${parseInt(String(actual.actualAmount)).toLocaleString()} <span class="act-badge">実額反映済</span></li>`);else if(estInc>0)alerts.push(`<li class="abar-action"><strong>${esc(job.name)}</strong> 給料の入金日（${sm.m+1}月分 推定 ¥${estInc.toLocaleString()}）</li>`);}
+    if(d===jPayD){const sm=addM(y,m,-1);const estInc=totalShiftIncForJob(job.id,sm.y,sm.m);const actual=getActualSalary(job.id,sm.y,sm.m);if(actual)alerts.push(`<li class="abar ok">今日 <strong>${esc(job.name)}</strong> 給料（${sm.m+1}月分） 入金 ¥${actual.actual_amount.toLocaleString()} <span class="act-badge">実額反映済</span></li>`);else if(estInc>0)alerts.push(`<li class="abar-action"><strong>${esc(job.name)}</strong> 給料の入金日（${sm.m+1}月分 推定 ¥${estInc.toLocaleString()}）</li>`);}
     if(d===jShimeD&&d!==jPayD)alerts.push(`<li class="abar neutral">今日は <strong>${esc(job.name)}</strong> の締め日 — ${jPayD}日払い</li>`);
   });
   monthlyRowsIn(y,m).filter(fc=>monthDay(y,m,fc.day)===d).forEach(fc=>{alerts.push(fc.kind==='income'?`<li class="abar ok">今日 <strong>${esc(fc.name)}</strong> 入金 ¥${fc.amount.toLocaleString()}</li>`:`<li class="abar warn">今日 <strong>${esc(fc.name)}</strong> ${monthlyPayLabel(fc)} ¥${fc.amount.toLocaleString()}</li>`);});
-  state.st.shifts.filter(s=>s.date===todayDS).forEach(s=>{const r=calcShiftInc(s);alerts.push(`<li class="abar info">今日 <strong>${esc(s.job)}</strong> ${s.start}〜${s.end} (¥${r.total.toLocaleString()})</li>`);});
+  allShifts().filter(s=>s.date===todayDS).forEach(s=>{const r=calcShiftInc(s);alerts.push(`<li class="abar info">今日 <strong>${esc(jobName(s.job_id))}</strong> ${hhmm(s.start_time)}〜${hhmm(s.end_time)} (¥${r.total.toLocaleString()})</li>`);});
   // 予定は、行の頭の点を予定の色にする（前の 📅 の絵文字の代わり）
   plansOnDay(rowsOf('plans'),todayDS).filter(p=>!p.done).forEach(p=>{const c=planColor(p.color);alerts.push(`<li class="abar plan" style="--dot:${c.dot}"><strong>${esc(p.title)}</strong>${(p.budget||0)>0?` 予算 ¥${(p.budget||0).toLocaleString()}`:''}</li>`);});
   // 行が多い日（月末など）は、傾けずに貼る（長い文は、傾けると読みにくい）
@@ -90,10 +90,10 @@ let holidayAskedFor: string | null=null; // 今日の祝日を、もう調べに
 function renderMascot(spendable: number): void{
   const today=getToday(),ledger=ledgerEntries(currentRows()),dates=ledger.map(l=>l.date);
   if(holidayAskedFor!==today){holidayAskedFor=today;void ensureHolidays([today]).then(()=>{if(getHoliday(today))renderMascot(spendable);});}
-  const jobs=state.st.jobs.filter(j=>!j._deleted);
+  const jobs=activeJobs();
   const facts=mascotFacts({
     ledger,payDays:jobs.length?jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10],budget:Number(state.st.budget)||0,today,
-    plans:rowsOf('plans'),shifts:state.st.shifts,holiday:getHoliday(today),
+    plans:rowsOf('plans'),shifts:allShifts().map(s=>({...s,job:jobName(s.job_id)})),holiday:getHoliday(today),
   });
   const v=mascotView({spendable,streak:recordStreak(dates,today).current,recordedToday:dates.includes(today),daysSinceRecord:daysSinceRecord(dates,today),facts,hour:getNow().getHours(),today});
   setMascotLine(MoneyUI.elementById('home-mascot-text'),v.text);
