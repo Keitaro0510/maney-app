@@ -7,8 +7,13 @@ import { EMAIL, PASSWORD, NOW, HOLIDAYS } from './constants.mjs';
 
 // 時刻を固定し、祝日の取得を固定の答えにして、テスト用のユーザーでログインする。
 // 棒人間（D42）は動くので、写真と DOM の写しが毎回変わらないように、ふだんは「動きを減らす設定」で開く（止まった姿勢になる）。動きを確かめるテストだけ motion: true
-async function open(page, path = '/', { anyScreen = false, now = NOW, motion = false } = {}) {
+async function open(page, path = '/', { anyScreen = false, now = NOW, motion = false, weeklyReview = false } = {}) {
   await page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' });
+  // 週1回のふりかえり（D49）は、ふだんは「もう閉じた」ことにして出さない（ほかの画面のテストのじゃまにならないように）。確かめるテストだけ weeklyReview: true
+  if (!weeklyReview) await page.addInitScript(() => {
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) { return String(key).endsWith(':weeklyReviewSeen') ? '9999-12-31' : get.call(this, key); };
+  });
   await page.clock.setFixedTime(now);
   await page.route('https://www.googleapis.com/**', route => route.fulfill({ json: HOLIDAYS }));
   await page.goto(path);
@@ -1017,4 +1022,27 @@ test('提案: ホームの付箋から、承認・却下できる（D46）', asy
   expect(rows).toHaveLength(1);
   const bills = await fetch(`${url}/rest/v1/card_bill_actuals?select=id&bill_month=eq.2027-02-01`, { headers: { apikey: key, Authorization: `Bearer ${login.access_token}` } }).then(r => r.json());
   expect(bills).toHaveLength(0);
+});
+
+test('週1回のふりかえり: 「今日のタスク」を閉じると出る。×で閉じたら、その週はもう出ない（D49）', async ({ page }) => {
+  await open(page, '/', { weeklyReview: true });
+  await expect(page.locator('#task-startup')).toBeVisible();
+  await expect(page.locator('#weekly-review')).not.toBeVisible();
+  await page.locator('#task-startup [data-task-action="close"]').click();
+  const review = page.locator('#weekly-review');
+  await expect(review).toBeVisible();
+  await settle(page);
+  await expect(page.locator('#weekly-review-range')).toHaveText('11/2（月）〜11/8（日）');
+  await expect(page.locator('#weekly-review-title')).toHaveText('先週のふりかえり'); // 11/12（木）に開いたので
+  expect.soft(await dom(page, '#weekly-review')).toMatchSnapshot('weekly-review.html');
+  await shot(page, 'weekly-review.png', { fullPage: false });
+  await page.locator('#weekly-review-close').click();
+  await expect(review).not.toBeVisible();
+  // 開き直しても、同じ週はもう出ない
+  await page.reload();
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('login-screen')).display === 'none');
+  await settle(page);
+  await closeAll(page);
+  await page.waitForTimeout(500);
+  await expect(review).not.toBeVisible();
 });
