@@ -1,25 +1,15 @@
-// 状態の初期値と、読み込んだ古い予定の補完（D20 の 10）。変更の知らせ（D27。React の画面が描き直すため）。
+// 状態の初期値（D20 の 10）と、変更の知らせ（D27。React の画面が描き直すため）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { state, defaultSt, fixDefaults, subscribe, getVersion, notifyChange } from '../src/state.ts';
+import { state, subscribe, getVersion, notifyChange } from '../src/state.ts';
+import { currentRows } from '../src/sync.ts';
 import { syncDevice } from './sync-device.mjs';
 
-test('初期状態は TypeScript の画面からすぐ読める', () => {
-  assert.deepEqual(state.st, defaultSt());
-  const first = defaultSt(), second = defaultSt();
-  first.catExp.push('A');
-  assert.ok(!second.catExp.includes('A'), '既定の値は、毎回新しく作る');
-});
-
-test('空のカテゴリを補う', () => {
-  const before = state.st;
-  try {
-    state.st = { ...defaultSt(), catExp: [], catInc: [] };
-    fixDefaults();
-    assert.ok(state.st.catExp.length > 0);
-    assert.ok(state.st.catInc.length > 0);
-  } finally { state.st = before; }
+test('初期状態は、読み込む前（サーバーの写しなし・送信待ちなし）', () => {
+  assert.equal(state.server, null);
+  assert.deepEqual(state.outbox, []);
+  assert.deepEqual(currentRows(), {}, '読み込む前の今の行は空（お金の計算が止まらないように）');
 });
 
 // 知らせはマイクロタスクで届くので、1回待つ
@@ -33,24 +23,24 @@ function counter() {
 }
 
 test('state の項目に代入すると、版の番号が上がり、知らせが届く', async () => {
-  const before = state.st;
+  const before = state.outbox;
   const c = counter();
   try {
     const v = getVersion();
-    state.st = defaultSt();
+    state.outbox = [];
     assert.equal(getVersion(), v + 1, '版の番号はすぐ上がる');
     assert.equal(c.count, 0, '知らせは、今の処理が終わってから届く');
     await tick();
     assert.equal(c.count, 1);
-  } finally { c.stop(); state.st = before; await tick(); }
+  } finally { c.stop(); state.outbox = before; await tick(); }
 });
 
 test('同じ処理の中の代入は、まとめて1回だけ知らせる。同じ値の代入では知らせない', async () => {
-  const before = { st: state.st, outbox: state.outbox };
+  const before = { outbox: state.outbox, remoteReady: state.remoteReady };
   const c = counter();
   try {
     const v = getVersion();
-    state.st = defaultSt();
+    state.remoteReady = !state.remoteReady;
     state.outbox = [];
     state.sending = state.sending; // 同じ値
     assert.equal(getVersion(), v + 2);
@@ -59,11 +49,11 @@ test('同じ処理の中の代入は、まとめて1回だけ知らせる。同�
   } finally { c.stop(); Object.assign(state, before); await tick(); }
 });
 
-test('st の中身を直接変えただけでは知らせない。notifyChange() で知らせられる', async () => {
+test('項目の中身を直接変えただけでは知らせない。notifyChange() で知らせられる', async () => {
   const c = counter();
   try {
     const v = getVersion();
-    state.st.budget = state.st.budget; // 中身だけ
+    state.outbox.push(/** @type {any} */ ({})); state.outbox.pop(); // 中身だけ
     await tick();
     assert.equal(getVersion(), v);
     assert.equal(c.count, 0);
@@ -75,22 +65,22 @@ test('st の中身を直接変えただけでは知らせない。notifyChange()
 });
 
 test('解除したら、もう知らせない', async () => {
-  const before = state.st;
+  const before = state.outbox;
   const c = counter();
   c.stop();
   try {
-    state.st = defaultSt();
+    state.outbox = [];
     await tick();
     assert.equal(c.count, 0);
-  } finally { state.st = before; await tick(); }
+  } finally { state.outbox = before; await tick(); }
 });
 
 test('state にない項目は足せない（書き間違いに気づける）', () => {
-  assert.throws(() => { state.stt = defaultSt(); }, TypeError); // ES モジュールは strict なので、封じた入れ物への追加は例外になる
-  assert.deepEqual(Object.keys(state), ['st', 'server', 'outbox', 'currentUser', 'remoteReady', 'loadingRemote', 'sending', 'sendBlocked']);
+  assert.throws(() => { state.serverr = null; }, TypeError); // ES モジュールは strict なので、封じた入れ物への追加は例外になる
+  assert.deepEqual(Object.keys(state), ['server', 'outbox', 'currentUser', 'remoteReady', 'loadingRemote', 'sending', 'sendBlocked']);
 });
 
-test('保存・読み込みのたびに知らせが届き、そのときの st が新しい記録になっている', async () => {
+test('保存・読み込みのたびに知らせが届き、そのときの今の行に新しい記録が入っている', async () => {
   const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json', import.meta.url), 'utf8'));
   const NOW = '2026-11-02T00:00:00.000Z';
   const supa = {
@@ -105,15 +95,15 @@ test('保存・読み込みのたびに知らせが届き、そのときの st �
       return { select: () => q };
     },
   };
-  const d = syncDevice(supa, { userId: 'u1', defaultSt });
+  const d = syncDevice(supa, { userId: 'u1' });
   const seen = [];
-  const stop = subscribe(() => { seen.push(state.st.catExp.includes('知らせのテスト')); });
+  const stop = subscribe(() => { seen.push((currentRows().tasks || []).some(t => t.title === '知らせのテスト')); });
   try {
     await d.load();
     assert.ok(seen.length > 0, '読み込んだら知らせが届く');
     seen.length = 0;
-    await d.save(st => st.catExp.push('知らせのテスト'));
+    await d.saveRows([{ table: 'tasks', action: 'insert', id: crypto.randomUUID(), row: { title: '知らせのテスト', position: 0 } }]);
     assert.ok(seen.length > 0, '保存したら知らせが届く');
-    assert.equal(seen[0], true, '最初の知らせの時点で、保存した記録が st に入っている');
+    assert.equal(seen[0], true, '最初の知らせの時点で、保存した記録が今の行に入っている');
   } finally { stop(); }
 });

@@ -148,8 +148,8 @@ DB整備の方針は [PLAN.md](../archive/db-review/PLAN.md) で決め、2026-10
 - [x] 3. 家計簿（`ledger_entries`）（2026-12-05。`src/ledger.ts`・`src/screens/ledger.ts`・カレンダー・ホーム・キリン・分析。記録は行の ID、支払いのカードは `card_id` で持つ。カテゴリの一覧は手順6まで `st` から読み、保存するときに名前から行の id を探す）　ブランチ: `refactor/compat-ledger`
 - [x] 4. シフト・バイト先・給与の実績（`shifts`・`jobs`・`salary_actuals`）（2026-12-06。`src/shifts.ts`・`src/screens/shift.ts`・カレンダー・ホーム・キリン・分析。バイト先は名前ではなく行の ID で参照する。名前を変えてもシフトと実績を直さなくてよくなった）　ブランチ: `refactor/compat-shifts`
 - [x] 5. カード・カードの実績（`cards`・`card_bill_actuals`）（2026-12-07。`src/cards.ts`・`src/screens/cards.ts`・カレンダー・ホーム・分析。カードは並びの番号ではなく行の ID で参照する。カードを消すときの毎月のお金の付け替えも、同じ1回の保存にした）　ブランチ: `refactor/compat-cards`
-- [ ] 6. カテゴリ・設定（`categories`・`settings`）
-- [ ] 7. `src/compat.ts` と `COMPAT_TABLES`、`save()` の比べる処理を消す
+- [x] 6. カテゴリ・設定（`categories`・`settings`）（2026-12-07。`src/settings.ts`・`src/categories.ts`・設定の画面・家計簿。カテゴリの決まり（消すと削除済み・同じ名前で足すと戻す）は今までと同じ。新しいユーザーの最初の保存には、設定の行を先頭に足す）　ブランチ: `refactor/compat-settings`
+- [x] 7. `src/compat.ts` と `COMPAT_TABLES`、`save()` の比べる処理を消す（2026-12-07。手順6のあとは使う所がなくなったので、同じ PR で消した。`state.st`・`defaultSt`・`fixDefaults`・`rebuildSt`・`diffRows` もなくした）　ブランチ: `refactor/compat-settings`
 
 ## 画面の描画層を React にする（D27。2026-11-07）
 

@@ -1,6 +1,6 @@
 // 祝日とカレンダーの画面（D20 の 9）。
 import { state } from '../state.ts';
-import { saveRows, currentRows, rowsOf } from '../sync.ts';
+import { saveRows, currentRows, rowsOf, currentSettings } from '../sync.ts';
 import { withdrawalsOn } from '../withdrawals.ts';
 import { viaOf } from '../proposals.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS, hhmm } from '../dates.ts';
@@ -126,7 +126,7 @@ async function renderCalMonth(seq: number): Promise<void>{
   const jobs=allJobs(),cards=allCards();
   const withdrawals=rowsOf('withdrawals'),planList=rowsOf('plans');
   const fcDays=new Set(monthlyRowsIn(calY,calM).map(fc=>monthDay(calY,calM,fc.day))); // 毎月のお金がある日（D14）
-  const shimeD=jobs.map(j=>jobCloseDayNum(j,calY,calM)),payD=(jobs.length?jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10]).map(p=>monthDay(calY,calM,p));
+  const shimeD=jobs.map(j=>jobCloseDayNum(j,calY,calM)),payD=(jobs.length?jobs.map(jobPayDay):[currentSettings().shift_pay_day||10]).map(p=>monthDay(calY,calM,p));
   const taskCount=MoneyTasks.countByDay(taskRows()); // タスクの件数（期限の日ごと。D10）
   let html='';
   for(let i=0;i<total;i++){

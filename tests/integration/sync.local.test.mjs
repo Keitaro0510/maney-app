@@ -6,36 +6,31 @@
 // そのときに環境変数が足りなければ、飛ばさずに失敗する。node --test "tests/integration/*.test.mjs" を直接動かして環境変数がなければ、飛ばす。
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { rowsToSt, stToRows, stripMeta } from '../../src/compat.ts'; // Node が型を消して読む（D17）
-import { ledgerEntries, payLabel } from '../../src/ledger.ts';
-import { loadAllTables, diffRows, checkDirectChanges, makeOp, applyOutbox, acknowledge, rewriteForOverwrite, sendOp, COMPAT_TABLES } from '../../src/data.ts'; // Node が型を消して読む（D17）
+import { ledgerEntries, payLabel } from '../../src/ledger.ts'; // Node が型を消して読む（D17）
+import { firstSaveChanges, settingsOf, settingsChange } from '../../src/settings.ts';
+import { categoryNames, categoryListChanges } from '../../src/categories.ts';
+import { loadAllTables, checkDirectChanges, makeOp, applyOutbox, acknowledge, rewriteForOverwrite, sendOp } from '../../src/data.ts';
 
 import { skip, createUser, URL_, SERVICE } from './helpers.mjs';
 
-// ---------- 1台の端末（next.html の保存の流れと同じ） ----------
+const TODAY = '2026-10-01';
+const opts = () => ({ newId: () => crypto.randomUUID(), now: new Date().toISOString() });
+
+// ---------- 1台の端末（src/sync.ts の保存の流れと同じ） ----------
 function device(supa) {
   const d = {
-    server: null, outbox: [], st: null,
-    async load() { d.server = await loadAllTables(supa); d.rebuild(); },
+    server: null, outbox: [],
+    async load() { d.server = await loadAllTables(supa); },
     rows() { return applyOutbox(d.server.rows, d.outbox); },
-    rebuild() { d.st = rowsToSt(d.rows()); },
-    // 画面で st を変えて save() したのと同じ
-    save(edit) {
-      edit(d.st);
-      const now = new Date().toISOString();
-      const before = d.rows();
-      // src/sync.ts の save() と同じく、互換の st が持つテーブルだけを比べる（固定費・引き出し・タスクは直接保存。D1・D14・D47）
-      const changes = diffRows(before, stToRows(d.st, before, { newId: () => crypto.randomUUID(), now }), COMPAT_TABLES);
-      if (changes.length) d.outbox.push(makeOp(changes, { id: crypto.randomUUID(), epoch: d.server.epoch, now, server: d.server, outbox: d.outbox }));
-      d.rebuild();
-      return changes;
-    },
-    // src/sync.ts の saveRows() と同じ（st を通さないテーブル）
+    // src/sync.ts の saveRows() と同じ（新しいユーザーの最初の保存には、設定の行を先頭に足す）
     saveRows(changes) {
       const now = new Date().toISOString();
-      d.outbox.push(makeOp(checkDirectChanges(changes), { id: crypto.randomUUID(), epoch: d.server.epoch, now, server: d.server, outbox: d.outbox }));
-      d.rebuild();
+      const checked = checkDirectChanges(changes);
+      const first = checked.some(c => c.table === 'settings') ? [] : firstSaveChanges(d.rows(), TODAY, () => crypto.randomUUID());
+      d.outbox.push(makeOp([...first, ...checked], { id: crypto.randomUUID(), epoch: d.server.epoch, now, server: d.server, outbox: d.outbox }));
     },
+    /** 設定を変える（src/screens/settings.ts と同じ） */
+    saveSettings(patch) { d.saveRows([settingsChange(d.rows(), patch, TODAY, () => crypto.randomUUID())]); },
     // 送信待ちを送る。最初に止まった結果（競合など）を返す
     async flush() {
       while (d.outbox.length) {
@@ -50,14 +45,8 @@ function device(supa) {
   return d;
 }
 
-// 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
-const emptySt = () => ({
-  acctBase: 0, baseDate: '2026-10-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-  fuyouLimit: '1300000', otherIncome: 0,
-  catExp: ['食費', '交通費', 'その他'], catInc: ['給与', 'その他'],
-});
-
-const comparable = st => stripMeta(st);
+/** 画面が読む設定とカテゴリの一覧（別の端末で読み込んでも同じかを比べる） */
+const comparable = rows => ({ settings: settingsOf(rows, TODAY), expense: categoryNames(rows, 'expense'), income: categoryNames(rows, 'income') });
 
 // 家計簿の行の中身（作り直せるように、更新でもすべて送る。src/ledger.ts の updateLedger と同じ）
 const ledgerContent = ({ date, kind, amount, name, memo, category_id, payment_method, card_id, position }) =>
@@ -85,12 +74,14 @@ test('複数のタスクタグをクラウドに保存し、別の端末で読�
 test('新しいユーザーが一通り記録し、読み込み直しても同じ画面のデータになる', { skip }, async () => {
   const a = device(alice.supa);
   await a.load();
-  assert.equal(a.st, null, 'まだ設定の行がない');
+  assert.equal(a.rows().settings.length, 0, 'まだ設定の行がない');
 
-  // 最初の保存（設定とカテゴリを作る）
-  a.st = emptySt();
-  const first = a.save(() => {});
-  assert.ok(first.some(c => c.table === 'settings' && c.action === 'insert'));
+  // 最初の保存: カテゴリの一覧を決める（設定の画面と同じ）。設定の行は、最初の保存の先頭に足される（D47）
+  a.saveRows([
+    ...categoryListChanges(a.rows(), 'expense', ['食費', '交通費', 'その他'], opts()),
+    ...categoryListChanges(a.rows(), 'income', ['給与', 'その他'], opts()),
+  ]);
+  assert.deepEqual(a.outbox[0].changes.slice(0, 1).map(c => [c.table, c.action]), [['settings', 'insert']]);
   assert.equal((await a.flush()).kind, 'done');
 
   // カード・カードの実績も st を通さずに保存する（D47 の手順5）。記録・予定・実績はカードの ID で参照する
@@ -129,10 +120,11 @@ test('新しいユーザーが一通り記録し、読み込み直しても同�
   a.saveRows([{ table: 'cards', action: 'update', id: cardId, row: { name: card.name, close_day: card.close_day, bill_day: card.bill_day, position: card.position, deleted_at: new Date().toISOString() } }]);
   assert.equal((await a.flush()).kind, 'done');
 
-  const local = comparable(a.st);
+  const local = comparable(a.rows());
+  assert.deepStrictEqual(local.expense, ['食費', '交通費', 'その他']);
   const fresh = device(alice.supa);
   await fresh.load();
-  assert.deepStrictEqual(comparable(fresh.st), local, '別の端末で読み込んでも、同じ画面のデータになる');
+  assert.deepStrictEqual(comparable(fresh.rows()), local, '別の端末で読み込んでも、同じ設定とカテゴリになる');
   assert.deepStrictEqual(fresh.rows().withdrawals.map(w => [w.date, w.amount]), [['2026-10-05', 3000]], '引き出しの行も同じ');
   assert.deepStrictEqual(fresh.rows().plans.map(p => [p.title, p.card_id, p.budget]), [['旅行', cardId, 30000]], '予定の行も同じ（カードは ID で参照する）');
   const ledger = ledgerEntries(fresh.rows());
@@ -233,14 +225,13 @@ test('ほかのユーザーには、何も見えない', { skip }, async () => {
   const bob = await createUser('bob');
   const b = device(bob.supa);
   await b.load();
-  assert.equal(b.st, null);
   assert.ok(Object.values(b.server.rows).every(rows => rows.length === 0));
 });
 
 test('移し直したあと（移行の番号が上がった）は、古い番号の操作を受け付けない', { skip }, async () => {
   const a = device(alice.supa);
   await a.load();
-  a.save(st => { st.budget = 12345; });
+  a.saveSettings({ budget: 12345 });
   const res = await fetch(`${URL_}/rest/v1/sync_state`, {
     method: 'POST',
     headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },

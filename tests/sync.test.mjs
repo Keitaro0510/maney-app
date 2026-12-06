@@ -10,13 +10,6 @@ import { TABLE_LABELS } from '../src/sync.ts'; // Node が型を消して読む�
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json', import.meta.url), 'utf8'));
 const NOW = '2026-11-02T00:00:00.000Z';
 
-// 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
-const emptySt = () => ({
-  acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-  fuyouLimit: '1300000', otherIncome: 0,
-  catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
-});
-
 // apply_op の代わり。mode で結果を変える
 function fakeSupa() {
   const f = {
@@ -46,7 +39,7 @@ function fakeSupa() {
 
 async function loaded(options = {}) {
   const supa = fakeSupa();
-  const d = syncDevice(supa, { userId: 'u1', defaultSt: emptySt, ...options });
+  const d = syncDevice(supa, { userId: 'u1', ...options });
   await d.setServer({ rows: structuredClone(fixture.rows), epoch: 1, loadedAt: NOW });
   return { supa, d };
 }
@@ -86,13 +79,13 @@ test('通信できないと、送信待ちに残してバナーを出し、「�
   assert.ok(hasLunch(d.server.rows));
 });
 
-test('受け付けられない（制約違反など）と止め、「この変更を捨てる」で送信待ちから外して st を戻す', async () => {
+test('受け付けられない（制約違反など）と止め、「この変更を捨てる」で送信待ちから外して、行を元に戻す', async () => {
   const { supa, d } = await loaded();
   supa.mode = 'error';
   await addLunch(d);
   assert.equal(d.sendBlocked, 'error');
   assert.match(d.banner.msg, /受け付けませんでした。\nnew row violates check constraint/);
-  await d.save(st => { st.budget = 12345; }); // 止めている間は送らない
+  await d.saveRows([{ table: 'tasks', action: 'insert', id: crypto.randomUUID(), row: { title: '止めている間', position: 9 } }]); // 止めている間は送らない
   assert.equal(supa.sent.length, 1);
   assert.equal(d.outbox.length, 2);
   supa.mode = 'ok';
@@ -143,7 +136,7 @@ test('競合して「サーバーの内容にする」と、送信待ちを捨�
 
 test('まだサーバーから読み込めていないときは保存せず、「もう一度読み込む」を出す', async () => {
   const supa = fakeSupa();
-  const d = syncDevice(supa, { userId: 'u1', defaultSt: emptySt });
+  const d = syncDevice(supa, { userId: 'u1' });
   await addLunch(d);
   assert.equal(d.outbox.length, 0);
   assert.match(d.banner.msg, /まだサーバーから読み込めていない/);
@@ -154,14 +147,16 @@ test('まだサーバーから読み込めていないときは保存せず、�
   assert.ok(d.server);
 });
 
-test('st を行に戻せないときは、変えた内容を取り消して知らせる（送信待ちには積まない）', async () => {
-  const { supa, d } = await loaded();
-  await d.save(st => { st.budget = 'abc'; }); // 行に戻すときに止まる形（数値にできない予算）
-  assert.equal(d.outbox.length, 0);
-  assert.equal(supa.sent.length, 0);
-  assert.match(d.banner.msg, /保存できませんでした。変えた内容は取り消しました。/);
-  assert.notEqual(d.st.budget, 'abc'); // 今の行から作り直した
-  assert.ok(d.calls.some(c => c[0] === 'renderCurrentSection'));
+test('新しいユーザーの最初の保存（設定の行がまだない）には、設定の行を同じ操作の先頭に入れる（D47）', async () => {
+  const supa = fakeSupa();
+  const d = syncDevice(supa, { userId: 'u1' });
+  await d.setServer({ rows: { ...structuredClone(fixture.rows), settings: [] }, epoch: 1, loadedAt: NOW });
+  await d.saveRows([{ table: 'tasks', action: 'insert', id: crypto.randomUUID(), row: { title: '最初のタスク', position: 0 } }]);
+  assert.deepEqual(supa.sent[0].changes.map(c => [c.table, c.action]), [['settings', 'insert'], ['tasks', 'insert']]);
+  assert.deepEqual(supa.sent[0].changes[0].row, { acct_base: 0, base_date: supa.sent[0].changes[0].row.base_date, budget: 0, other_income: 0, shift_close_day: 31, shift_pay_day: 10, fuyou_limit: '1300000' });
+  // 2回目からは足さない（設定の行がある）
+  await d.saveRows([{ table: 'tasks', action: 'insert', id: crypto.randomUUID(), row: { title: '次のタスク', position: 1 } }]);
+  assert.deepEqual(supa.sent[1].changes.map(c => c.table), ['tasks']);
 });
 
 test('行を直接保存する入り口（saveRows）は、1回の呼び出しを1つの操作にして送る。形が違えば積まずに false', async () => {
@@ -170,14 +165,14 @@ test('行を直接保存する入り口（saveRows）は、1回の呼び出し�
   assert.equal(await d.saveRows([{ table: 'tasks', action: 'insert', id, row: { title: 'テストのタスク', position: 0 } }]), true);
   assert.equal(supa.sent.length, 1);
   assert.ok((await d.rows()).tasks.some(t => t.id === id));
-  assert.equal(await d.saveRows([{ table: 'settings', action: 'insert', id: crypto.randomUUID(), row: {} }]), false);
+  assert.equal(await d.saveRows([{ table: 'nothing', action: 'insert', id: crypto.randomUUID(), row: {} }]), false);
   assert.equal(supa.sent.length, 1);
   assert.match(d.banner.msg, /保存できませんでした。/);
 });
 
 test('予定を消すときは、ひもづいたタスクの変更と同じ1つの操作にして送る。タスクが先（D44・D47）', async () => {
   const supa = fakeSupa();
-  const d = syncDevice(supa, { userId: 'u1', defaultSt: emptySt });
+  const d = syncDevice(supa, { userId: 'u1' });
   const rows = structuredClone(fixture.rows);
   const planId = '57fe7e41-989d-46d3-bc3f-c6346394740e'; // 歯医者
   const keep = crypto.randomUUID(), drop = crypto.randomUUID();
@@ -201,7 +196,7 @@ test('予定を消すときは、ひもづいたタスクの変更と同じ1つ�
 
 test('直接の保存の形が違えば、何も積まずに知らせる', async () => {
   const { supa, d } = await loaded();
-  await d.saveRows([{ table: 'settings', action: 'delete', id: 'x' }]);
+  await d.saveRows([{ table: 'nothing', action: 'delete', id: 'x' }]);
   assert.equal(supa.sent.length, 0);
   assert.match(d.banner.msg, /保存できませんでした。/);
 });
@@ -228,5 +223,5 @@ test('読み込めないときは、前の写しを残して知らせる', async
 
 test('initSync の前に使うと止める', async () => {
   const fresh = await import(`../src/sync.ts?fresh=${Date.now()}`);
-  assert.throws(() => fresh.save(), /initSync の前/);
+  assert.throws(() => fresh.saveRows([{ table: 'tasks', action: 'delete', id: 'x' }]), /initSync の前/);
 });

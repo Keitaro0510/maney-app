@@ -66,9 +66,3 @@ export function updateLedger(l: LedgerEntryRow, fields: LedgerFields) {
 export function deleteLedgerChange(id: string) {
   return { table: 'ledger_entries', action: 'delete' as const, id };
 }
-
-/** カテゴリの名前から、行の id を探す。使っているもの（削除していないもの）を先に、なければ削除済みのものを使う。なければ null */
-export function categoryIdByName(categories: readonly CategoryRow[], kind: string, name: string): string | null {
-  const all = sortByPosition(categories).filter(c => c.kind === kind && c.name === name);
-  return (all.find(c => !c.deleted_at) || all[0])?.id ?? null;
-}

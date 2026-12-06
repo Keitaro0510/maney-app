@@ -5,9 +5,9 @@
 import { state } from '../src/state.ts'; // Node が型を消して読む（D17）
 import * as sync from '../src/sync.ts';
 
-const STATE_NAMES = ['st', 'server', 'outbox', 'currentUser', 'remoteReady', 'loadingRemote', 'sending', 'sendBlocked'];
+const STATE_NAMES = ['server', 'outbox', 'currentUser', 'remoteReady', 'loadingRemote', 'sending', 'sendBlocked'];
 
-// 送っている途中・読んでいる途中の流れが終わるまで待つ（save() は送るのを待たずに戻る）
+// 送っている途中・読んでいる途中の流れが終わるまで待つ（saveRows() は送るのを待たずに戻る）
 async function idle() {
   for (let i = 0; i < 500; i++) {
     await new Promise(r => setTimeout(r, 2));
@@ -18,9 +18,9 @@ async function idle() {
 
 /**
  * @param {object} supa src/data.ts の SupaClient の形
- * @param {{ userId: string, defaultSt: () => object, fixDefaults?: () => void, hasOpenModal?: () => boolean }} options
+ * @param {{ userId: string, hasOpenModal?: () => boolean }} options
  */
-export function syncDevice(supa, { userId, defaultSt, fixDefaults = () => {}, hasOpenModal = () => false }) {
+export function syncDevice(supa, { userId, hasOpenModal = () => false }) {
   const mem = new Map();
   const storage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); } };
   const calls = []; // 画面に頼んだことの記録（['showBanner', msg] など）
@@ -34,13 +34,13 @@ export function syncDevice(supa, { userId, defaultSt, fixDefaults = () => {}, ha
     downloadJson: (name, text) => calls.push(['downloadJson', name, text]),
   };
   let snap = {
-    st: defaultSt(), server: null, outbox: [], currentUser: { id: userId },
+    server: null, outbox: [], currentUser: { id: userId },
     remoteReady: false, loadingRemote: false, sending: false, sendBlocked: null,
   };
 
   async function use(fn) {
     for (const n of STATE_NAMES) state[n] = snap[n];
-    sync.initSync({ supa, ui, storagePrefix: 'test:', storage, defaultSt, fixDefaults });
+    sync.initSync({ supa, ui, storagePrefix: 'test:', storage });
     try {
       const result = await fn();
       await idle();
@@ -52,7 +52,6 @@ export function syncDevice(supa, { userId, defaultSt, fixDefaults = () => {}, ha
 
   const d = {
     calls, banners, storage: mem,
-    get st() { return snap.st; },
     get server() { return snap.server; },
     get outbox() { return snap.outbox; },
     get sendBlocked() { return snap.sendBlocked; },
@@ -60,12 +59,10 @@ export function syncDevice(supa, { userId, defaultSt, fixDefaults = () => {}, ha
     /** 今出ているバナー（なければ null） */
     get banner() { return banners.at(-1) ?? null; },
     /** サーバーの写しを直接入れる（偽の Supabase のテスト用） */
-    setServer(server) { snap.server = server; return use(() => sync.rebuildSt()); },
+    setServer(server) { snap.server = server; return use(() => {}); },
     load: () => use(() => sync.loadRemote()),
     resync: () => use(() => sync.resyncRemote()),
     flush: () => use(() => sync.flushOutbox()),
-    /** 画面で st を変えて save() したのと同じ（送るのも待つ） */
-    save: edit => use(() => { edit(state.st); sync.save(); }),
     saveRows: changes => use(() => sync.saveRows(changes)),
     rows: () => use(() => sync.currentRows()),
     /** 今出ているバナーのボタンを押す */

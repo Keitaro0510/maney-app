@@ -1,8 +1,7 @@
 // シフト・バイト先・給与実績の画面（D20 の 5）。互換の st を通さず、jobs・shifts・salary_actuals の行を直接読み書きする（D47 の手順4）。
 // バイト先・シフトは行の ID で扱う（名前や並びの番号では探さない）
 import { renderHome } from './home.ts';
-import { state } from '../state.ts';
-import { saveRows, currentRows, rowsOf } from '../sync.ts';
+import { saveRows, currentRows, rowsOf, currentSettings } from '../sync.ts';
 import { viaOf } from '../proposals.ts';
 import { gY, gM, getNow, addM, ds2d, toDS, DAYS, monthDay, monthDate, calcH, hhmm } from '../dates.ts';
 import { endsAfterStart, followMonth } from '../clock.ts';
@@ -49,7 +48,7 @@ export function renderShiftList(): void{
   // 今の月は青インクで書く（色はトークン。夜のノートでも読める。D45）
   label.classList.toggle('is-current',isCurrentMonth);
   const jobsInMonth=[...new Set(ms.map(s=>s.job_id))];
-  const payLabel=jobsInMonth.length?jobsInMonth.map(id=>{const job=jobById(id);return `${job?.name??''} ${payM.m+1}月${monthDay(payM.y,payM.m,jobPayDay(job))}日`;}).join('　'):`${payM.m+1}月${monthDay(payM.y,payM.m,parseInt(String(state.st.shiftPayDay))||10)}日`;
+  const payLabel=jobsInMonth.length?jobsInMonth.map(id=>{const job=jobById(id);return `${job?.name??''} ${payM.m+1}月${monthDay(payM.y,payM.m,jobPayDay(job))}日`;}).join('　'):`${payM.m+1}月${monthDay(payM.y,payM.m,currentSettings().shift_pay_day||10)}日`;
   ui.elementById('shift-list-month-sub').textContent=`${ms.length}件　¥${totalInc.toLocaleString()}　振込 ${payLabel}`;
   ui.elementById('shift-met-month-label').textContent=`${m+1}月出勤`;
   ui.elementById('s-days').textContent=ms.length+'日';
@@ -116,7 +115,7 @@ export function onSalaryChangeByPayMonth(jobId: string, payY: number, payM: numb
 
 // 振込年で収入を集計（扶養計算用）
 export function yearConfirmedIncome(): number{
-  let total=parseInt(String(state.st.otherIncome))||0;
+  let total=currentSettings().other_income||0;
   const y=gY(),today=new Date();
   allJobs().forEach(job=>{
     const pay=jobPayDay(job);
@@ -132,7 +131,7 @@ export function yearConfirmedIncome(): number{
 }
 
 export function yearEstimatedIncome(): number{
-  let total=parseInt(String(state.st.otherIncome))||0;
+  let total=currentSettings().other_income||0;
   const y=gY();
   allJobs().forEach(job=>{
     for(let payM=1;payM<=12;payM++){
@@ -171,7 +170,7 @@ export function renderJobList(): void{
 }
 /** 同じ名前の、使っているバイト先があるか（DB は、使っているバイト先の名前の重なりを受け付けない） */
 const nameTaken=(name: string,exceptId: string | null): boolean=>activeJobs().some(j=>j.name===name&&j.id!==exceptId);
-export function addJob(): void{const name=ui.inputById('job-name').value.trim(),wage=parseInt(ui.inputById('job-wage').value)||0;if(!name||!wage)return;if(nameTaken(name,null)){ui.toast(`「${name}」はもうあります`);return;}const input: JobInput={name,wage,nightStart:ui.inputById('job-night-start').value||'22:00',nightRate:parseInt(ui.inputById('job-night-rate').value)||25,transport:parseInt(ui.inputById('job-transport').value)||0,closeDay:parseInt(ui.inputById('job-close-day').value)||parseInt(String(state.st.shiftCloseDay))||31,payDay:parseInt(ui.inputById('job-pay-day').value)||parseInt(String(state.st.shiftPayDay))||10,color:jobAddColorSel||PLAN_COLORS[allJobs().length%PLAN_COLORS.length].key};if(!saveRows([addJobChange(input,newId)]))return;ui.inputById('job-name').value='';ui.inputById('job-wage').value='';ui.inputById('job-transport').value='';ui.inputById('job-close-day').value='';ui.inputById('job-pay-day').value='';jobAddColorSel=null;renderJobList();renderShiftSection();renderCal();toggleJobAdd(false);ui.toast(`「${name}」を追加しました`);}
+export function addJob(): void{const name=ui.inputById('job-name').value.trim(),wage=parseInt(ui.inputById('job-wage').value)||0;if(!name||!wage)return;if(nameTaken(name,null)){ui.toast(`「${name}」はもうあります`);return;}const input: JobInput={name,wage,nightStart:ui.inputById('job-night-start').value||'22:00',nightRate:parseInt(ui.inputById('job-night-rate').value)||25,transport:parseInt(ui.inputById('job-transport').value)||0,closeDay:parseInt(ui.inputById('job-close-day').value)||currentSettings().shift_close_day||31,payDay:parseInt(ui.inputById('job-pay-day').value)||currentSettings().shift_pay_day||10,color:jobAddColorSel||PLAN_COLORS[allJobs().length%PLAN_COLORS.length].key};if(!saveRows([addJobChange(input,newId)]))return;ui.inputById('job-name').value='';ui.inputById('job-wage').value='';ui.inputById('job-transport').value='';ui.inputById('job-close-day').value='';ui.inputById('job-pay-day').value='';jobAddColorSel=null;renderJobList();renderShiftSection();renderCal();toggleJobAdd(false);ui.toast(`「${name}」を追加しました`);}
 // 「バイト先を追加」の欄を開く・閉じる（open を省くと、開いていれば閉じる）
 export function toggleJobAdd(open?: boolean): void{
   const form=ui.elementById('job-add-form'),btn=ui.elementById('job-add-toggle');
@@ -180,12 +179,12 @@ export function toggleJobAdd(open?: boolean): void{
   if(next){renderJobAddColorSwatches();ui.elementById('job-name').focus();}else btn.focus();
 }
 let jobEditId: string | null=null,jobEditColorSel='blue';
-export function openJobEdit(id: string): void{const j=jobById(id);if(!j||j.deleted_at)return renderJobList();jobEditId=id;ui.inputById('je-name').value=j.name;ui.inputById('je-wage').value=String(j.wage ?? '');ui.inputById('je-night-start').value=hhmm(j.night_start)||'22:00';ui.inputById('je-night-rate').value=String(j.night_rate||25);ui.inputById('je-transport').value=String(j.transport||'');ui.inputById('je-close-day').value=String(j.close_day||state.st.shiftCloseDay||31);ui.inputById('je-pay-day').value=String(j.pay_day||state.st.shiftPayDay||10);jobEditColorSel=jobColorObj(j,allJobs()).key;renderJobEditColorSwatches();ui.elementById('job-edit-mbg').classList.add('open');}
+export function openJobEdit(id: string): void{const j=jobById(id);if(!j||j.deleted_at)return renderJobList();jobEditId=id;ui.inputById('je-name').value=j.name;ui.inputById('je-wage').value=String(j.wage ?? '');ui.inputById('je-night-start').value=hhmm(j.night_start)||'22:00';ui.inputById('je-night-rate').value=String(j.night_rate||25);ui.inputById('je-transport').value=String(j.transport||'');ui.inputById('je-close-day').value=String(j.close_day||currentSettings().shift_close_day||31);ui.inputById('je-pay-day').value=String(j.pay_day||currentSettings().shift_pay_day||10);jobEditColorSel=jobColorObj(j,allJobs()).key;renderJobEditColorSwatches();ui.elementById('job-edit-mbg').classList.add('open');}
 export function closeJobEdit(): void{ui.elementById('job-edit-mbg').classList.remove('open');}
 export function renderJobEditColorSwatches(): void{ui.elementById('je-color-swatches').innerHTML=jobSwatches(jobEditColorSel,'edit-color');}
 export function selJobEditColor(key: string): void{jobEditColorSel=key;renderJobEditColorSwatches();}
 // シフトと給与の実績はバイト先の ID で参照しているので、名前を変えても直さなくてよい
-export function saveJobEdit(): void{const name=ui.inputById('je-name').value.trim(),wage=parseInt(ui.inputById('je-wage').value)||0;const job=jobById(jobEditId);if(!name||!wage||!job)return;if(nameTaken(name,job.id)){ui.toast(`「${name}」はもうあります`);return;}const input: JobInput={name,wage,nightStart:ui.inputById('je-night-start').value||'22:00',nightRate:parseInt(ui.inputById('je-night-rate').value)||25,transport:parseInt(ui.inputById('je-transport').value)||0,closeDay:parseInt(ui.inputById('je-close-day').value)||parseInt(String(state.st.shiftCloseDay))||31,payDay:parseInt(ui.inputById('je-pay-day').value)||parseInt(String(state.st.shiftPayDay))||10,color:jobEditColorSel};if(!saveRows([updateJobChange(job,input)]))return;closeJobEdit();renderJobList();renderShiftSection();renderCal();renderHome();}
+export function saveJobEdit(): void{const name=ui.inputById('je-name').value.trim(),wage=parseInt(ui.inputById('je-wage').value)||0;const job=jobById(jobEditId);if(!name||!wage||!job)return;if(nameTaken(name,job.id)){ui.toast(`「${name}」はもうあります`);return;}const input: JobInput={name,wage,nightStart:ui.inputById('je-night-start').value||'22:00',nightRate:parseInt(ui.inputById('je-night-rate').value)||25,transport:parseInt(ui.inputById('je-transport').value)||0,closeDay:parseInt(ui.inputById('je-close-day').value)||currentSettings().shift_close_day||31,payDay:parseInt(ui.inputById('je-pay-day').value)||currentSettings().shift_pay_day||10,color:jobEditColorSel};if(!saveRows([updateJobChange(job,input)]))return;closeJobEdit();renderJobList();renderShiftSection();renderCal();renderHome();}
 /** バイト先を削除済みにする（シフトと給与の実績が参照しているので、行は消さない） */
 export function delJob(id: string): void{const job=jobById(id);if(job&&!job.deleted_at&&!saveRows([deleteJobChange(job,new Date().toISOString())]))return;renderJobList();}
 // シフトを消す。消したあと数秒「元に戻す」を出す（押し間違えたときのため。D45 の追記）

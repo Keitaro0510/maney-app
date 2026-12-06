@@ -5,7 +5,7 @@
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { Op, Server } from './data.ts';
 import { state } from './state.ts';
-import { flushOutbox, loadRemote, loadStored, rebuildSt, type UiPort } from './sync.ts';
+import { flushOutbox, loadRemote, loadStored, type UiPort } from './sync.ts';
 
 /** 流れが画面に頼むこと（UiPort に、ログインと起動の分を足したもの） */
 export interface AuthUi extends Pick<UiPort, 'showBanner' | 'hideBanner' | 'updateSyncStatus' | 'downloadJson'> {
@@ -25,8 +25,6 @@ export interface AuthDeps {
   ui: AuthUi;
   /** 端末の保存場所のキーの頭（本番は maney:prod:。src/env.ts） */
   storagePrefix: string;
-  /** st の足りない項目を埋める（src/state.ts） */
-  fixDefaults(): void;
   /** テストで差し替える */
   storage?: Storage;
   /** ログインしたあとに戻る場所 */
@@ -83,7 +81,6 @@ export async function startWithUser(user: User): Promise<void> {
   ui.hideLogin(user);
   state.server = loadStored<Server>('server');
   state.outbox = loadStored<Op[]>('outbox') || [];
-  rebuildSt();
   ui.updateSyncStatus();
   ui.renderFirst();
   await loadRemote();
@@ -94,8 +91,7 @@ export async function startWithUser(user: User): Promise<void> {
 
 /** アプリを開いたとき（src/bootstrap.ts が最後に1回呼ぶ） */
 export async function loadData(): Promise<void> {
-  const { supa, ui, fixDefaults } = need();
-  fixDefaults();
+  const { supa, ui } = need();
 
   const { data: { session } } = await supa.auth.getSession();
   let initialLoadDone = false;

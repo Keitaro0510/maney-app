@@ -1,8 +1,7 @@
 // シフト・バイト先・給与の実績（D20 の 5・D47 の手順4）。画面とホーム・カレンダーで共有する。
 // 互換の st を通さず、jobs・shifts・salary_actuals の行を直接読み書きする。参照はバイト先の行の ID（名前では探さない）。
-// 設定の締め日・給料日（st.shiftCloseDay・shiftPayDay）は、設定を移す D47 の手順6まで st から読む
-import { state } from './state.ts';
-import { rowsOf } from './sync.ts';
+// 設定の締め日・給料日は、設定の行から読む（currentSettings。D47 の手順6）
+import { rowsOf, currentSettings } from './sync.ts';
 import { addM, monthDay, toDS } from './dates.ts';
 import { shiftIncome, type ShiftIncome, type JobRates } from './money.ts';
 import { sortByPosition, type JobRow, type SalaryActualRow, type ShiftRow } from './rows.ts';
@@ -21,11 +20,11 @@ export const allShifts = (): ShiftRow[] => sortByPosition(rowsOf('shifts'));
 const ym = (y: number, m: number): string => `${y}-${String(m + 1).padStart(2, '0')}`;
 /** その月（m は 0 が1月）のシフト */
 export const monthShifts = (y: number, m: number): ShiftRow[] => allShifts().filter(s => s.date.startsWith(`${ym(y, m)}-`));
-export const closeDay = (y: number, m: number): number => parseInt(String(state.st.shiftCloseDay)) >= 28 ? new Date(y, m + 1, 0).getDate() : parseInt(String(state.st.shiftCloseDay));
+export const closeDay = (y: number, m: number): number => currentSettings().shift_close_day >= 28 ? new Date(y, m + 1, 0).getDate() : currentSettings().shift_close_day;
 /** 給料日（バイト先にあればそれ、なければ設定の給料日、なければ10日） */
-export const jobPayDay = (job?: Pick<JobRow, 'pay_day'> | null): number => parseInt(String(job?.pay_day)) || parseInt(String(state.st.shiftPayDay)) || 10;
+export const jobPayDay = (job?: Pick<JobRow, 'pay_day'> | null): number => parseInt(String(job?.pay_day)) || currentSettings().shift_pay_day || 10;
 export function jobCloseDayNum(job: Pick<JobRow, 'close_day'> | null | undefined, y: number, m: number): number {
-  const cl = parseInt(String(job?.close_day)) || parseInt(String(state.st.shiftCloseDay)) || 31;
+  const cl = parseInt(String(job?.close_day)) || currentSettings().shift_close_day || 31;
   return cl >= 28 ? new Date(y, m + 1, 0).getDate() : cl;
 }
 /** 勤務した月（shiftM は 0 が1月）の給料が入る月（salary_actuals.pay_month。'YYYY-MM-01'） */
