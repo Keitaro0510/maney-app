@@ -27,7 +27,7 @@ export interface AppState {
 
 export function defaultSt(): St {
   return { acctBase: 0, baseDate: getToday(), shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-    jobs: [], shifts: [], cards: [], actualInputs: [], fuyouLimit: '1300000',
+    cards: [], actualInputs: [], fuyouLimit: '1300000',
     otherIncome: 0, catExp: [...DEF_EXP], catInc: [...DEF_INC] };
 }
 

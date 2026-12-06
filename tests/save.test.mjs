@@ -54,32 +54,6 @@ test('記録が参照しているカードが配列から消えたら、保存�
   assert.throws(() => changesAfter(st => { st.cards.splice(1); }), /カードの実績: カード 1 がありません/);
 });
 
-test('バイト先の名前を変えると、バイト先の行の更新だけになる（シフト・給与の実績は ID で参照している）', () => {
-  const changes = changesAfter(st => {
-    const i = st.jobs.findIndex(j => j.name === 'カフェ');
-    st.jobs[i] = { ...st.jobs[i], name: '喫茶店' };
-    st.shifts.forEach(s => { if (s.job === 'カフェ') s.job = '喫茶店'; });
-    st.actualInputs.forEach(a => {
-      if (a.type === 'shift' && a.job === 'カフェ') { a.job = '喫茶店'; a.salaryKey = a.salaryKey.replace('カフェ|', '喫茶店|'); }
-    });
-  });
-  assert.equal(changes.length, 1);
-  assert.equal(changes[0].table, 'jobs');
-  assert.equal(changes[0].row.name, '喫茶店');
-});
-
-test('削除済みのバイト先と同じ名前で追加すると、その行を戻す（新しい行を作らない）', () => {
-  const dead = rowOf('jobs', r => r.name === '塾');
-  const changes = changesAfter(st => {
-    st.jobs.push({ name: '塾', wage: 1600, color: 'green', nightStart: '22:00', nightRate: 25, transport: 0 });
-  });
-  assert.equal(changes.length, 1);
-  assert.equal(changes[0].action, 'update');
-  assert.equal(changes[0].id, dead.id);
-  assert.equal(changes[0].row.deleted_at, null);
-  assert.equal(changes[0].row.wage, 1600);
-});
-
 test('カテゴリを一覧から消すと削除済みにし、また足すと同じ行を戻す', () => {
   const food = rowOf('categories', r => r.kind === 'expense' && r.name === '食費');
   const removed = changesAfter(st => { st.catExp = st.catExp.filter(c => c !== '食費'); });
@@ -111,17 +85,6 @@ test('カードの実績を _id なしで置き換えても、同じカード・
   assert.equal(changes.length, 1);
   assert.equal(changes[0].action, 'update');
   assert.equal(changes[0].row.actual_amount, 52000);
-});
-
-test('新しい給与の実績は、2つの実績のテーブルを通した最後の並びに付ける', () => {
-  const changes = changesAfter(st => {
-    st.actualInputs.push({ type: 'shift', job: 'カフェ', salaryKey: 'カフェ|2026-11', date: '2026-11-10', actualAmount: 50000, estimatedAmount: 49000 });
-  });
-  const max = Math.max(...fixture.rows.card_bill_actuals.map(r => r.position), ...fixture.rows.salary_actuals.map(r => r.position));
-  assert.equal(changes.length, 1);
-  assert.equal(changes[0].table, 'salary_actuals');
-  assert.equal(changes[0].row.position, max + 1);
-  assert.equal(changes[0].row.pay_month, '2026-11-01');
 });
 
 test('設定を変えると、設定の行の更新になる', () => {
@@ -268,8 +231,8 @@ const task = {
 };
 const withTasks = { ...fixture.rows, tasks: [task] };
 
-test('家計簿・予定・固定費・引き出し・tasks は互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
-  assert.deepStrictEqual(DIRECT_TABLES, ['ledger_entries', 'plans', 'fixed_costs', 'withdrawals', 'tasks']);
+test('バイト先・家計簿・シフト・予定・固定費・引き出し・給与の実績・tasks は互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
+  assert.deepStrictEqual(DIRECT_TABLES, ['jobs', 'ledger_entries', 'shifts', 'plans', 'fixed_costs', 'withdrawals', 'salary_actuals', 'tasks']);
   for (const t of DIRECT_TABLES) assert.ok(TABLES.includes(t) && !COMPAT_TABLES.includes(t), t);
   assert.ok(!TABLES.includes('fixed_incomes'), '固定収入は固定費にまとめたので読まない（D14）');
   assert.deepStrictEqual([...COMPAT_TABLES, ...DIRECT_TABLES].sort(), [...TABLES].sort());
@@ -340,7 +303,7 @@ test('固定費（毎月のお金）は直接保存できる。「来月から�
 
 test('タスクを直接保存する変更: 正しくなければ送信待ちに積まない', () => {
   assert.throws(() => checkDirectChanges([]), /変更がありません/);
-  assert.throws(() => checkDirectChanges([{ table: 'shifts', action: 'delete', id: 'x' }]),
+  assert.throws(() => checkDirectChanges([{ table: 'cards', action: 'delete', id: 'x' }]),
     /この入り口からは保存できません/, '互換の st が持つテーブルは save() から保存する');
   assert.throws(() => checkDirectChanges([{ table: 'tasks', action: 'upsert', id: 'x', row: {} }]), /action/);
   assert.throws(() => checkDirectChanges([{ table: 'tasks', action: 'insert', row: { title: 'x' } }]), /id がありません/);

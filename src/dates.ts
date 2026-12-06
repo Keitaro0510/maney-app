@@ -46,3 +46,6 @@ export const calcH = (s: string, e: string, rest: unknown): number => {
   const [eh, em] = e.split(':').map(Number);
   return Math.max(0, (eh * 60 + em - sh * 60 - sm - (parseInt(String(rest)) || 0)) / 60);
 };
+
+/** DB の時刻 '10:00:00' → '10:00'（時刻なしは ''） */
+export const hhmm = (t: string | null | undefined): string => (t ? t.slice(0, 5) : '');

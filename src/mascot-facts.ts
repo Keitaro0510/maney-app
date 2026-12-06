@@ -2,13 +2,14 @@
 // 画面を使わない関数だけ置く（テストできるように）。文は、責めずに一緒に見る言い方にする（D33）。
 import { weekdayAverages, weekdayRangeStart } from './analysis.ts';
 import { DAYS } from './dates.ts';
-import type { StShift } from './compat.ts';
 import type { LedgerFacts } from './ledger.ts';
 import type { PlanRow } from './rows.ts';
 import { hhmm, sortPlans } from './plans.ts';
 
 export type BudgetPace = 'over' | 'fast' | 'ok' | 'slow';
 export type ShiftInfo = { job: string; start: string | null; end: string | null };
+/** シフトの行に、バイト先の名前を添えたもの（D47 の手順4） */
+export type MascotShift = { date: string; job: string; start_time: string | null; end_time: string | null };
 export type MascotFacts = {
   /** 次の給料日まで何日か（今日が給料日なら 0。給料日の登録がなければ null） */
   daysToPayday: number | null;
@@ -83,7 +84,7 @@ export function weekdayFact(ledger: LedgerFacts[], today: string): MascotFacts['
 
 export type FactsInput = {
   ledger: LedgerFacts[]; payDays: number[]; budget: number; today: string;
-  plans?: PlanRow[]; shifts?: StShift[]; holiday?: string | null;
+  plans?: PlanRow[]; shifts?: MascotShift[]; holiday?: string | null;
 };
 
 const dsOf = (ms: number): string => { const t = new Date(ms); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`; };
@@ -92,13 +93,13 @@ export function tomorrowOf(today: string): string { const [y, m, d] = parse(toda
 /** 先月の月（'YYYY-MM'） */
 const prevMonthKey = (today: string): string => { const [y, m] = parse(today); return dsOf(Date.UTC(y, m - 2, 1)).slice(0, 7); };
 
-const startKey = (s: StShift): string => s.start || '99:99';
-const byStart = (a: StShift, b: StShift): number => (startKey(a) < startKey(b) ? -1 : startKey(a) > startKey(b) ? 1 : 0);
-const shiftInfo = (s: StShift): ShiftInfo => ({ job: s.job, start: s.start || null, end: s.end || null });
+const startKey = (s: MascotShift): string => hhmm(s.start_time) || '99:99';
+const byStart = (a: MascotShift, b: MascotShift): number => (startKey(a) < startKey(b) ? -1 : startKey(a) > startKey(b) ? 1 : 0);
+const shiftInfo = (s: MascotShift): ShiftInfo => ({ job: s.job, start: hhmm(s.start_time) || null, end: hhmm(s.end_time) || null });
 
 /** 今日のシフト（いちばん早いもの）と、今月で何日目のバイトか（今日までのシフトの日の数。同じ日に2つあっても1日） */
-export function todayShiftFact(shifts: StShift[], today: string): MascotFacts['todayShift'] {
-  const live = shifts.filter(s => !s._deleted && s.date);
+export function todayShiftFact(shifts: MascotShift[], today: string): MascotFacts['todayShift'] {
+  const live = shifts.filter(s => s.date);
   const mine = live.filter(s => s.date === today).sort(byStart);
   if (!mine.length) return null;
   const month = today.slice(0, 7);
@@ -107,9 +108,9 @@ export function todayShiftFact(shifts: StShift[], today: string): MascotFacts['t
 }
 
 /** 明日のシフト（いちばん早いもの） */
-export function tomorrowShiftFact(shifts: StShift[], today: string): MascotFacts['tomorrowShift'] {
+export function tomorrowShiftFact(shifts: MascotShift[], today: string): MascotFacts['tomorrowShift'] {
   const t = tomorrowOf(today);
-  const mine = shifts.filter(s => !s._deleted && s.date === t).sort(byStart);
+  const mine = shifts.filter(s => s.date === t).sort(byStart);
   return mine.length ? shiftInfo(mine[0]) : null;
 }
 

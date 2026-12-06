@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import {
   DAYS, getNow, getToday, setNow, gY, gM, gD, toDS, fmtMD, addM, ds2d, monthDay, monthDate, calcH,
 } from '../src/dates.ts'; // Node が型を消して読む（D17）
-import { PLAN_COLORS, planColor, jobColorObj, jobColorByName, DEF_EXP, DEF_INC, CAT_COL } from '../src/palette.ts';
-import { state } from '../src/state.ts';
+import { PLAN_COLORS, planColor, jobColorObj, jobColorById, DEF_EXP, DEF_INC, CAT_COL } from '../src/palette.ts';
 
 test('toDS・fmtMD・ds2d: 月は 0 から始まり、端末の時刻の日付になる', () => {
   assert.equal(toDS(2026, 0, 5), '2026-01-05');
@@ -59,15 +58,12 @@ test('色: 名前から引く。なければ最初の色', () => {
 });
 
 test('バイト先の色: 色の指定があればそれ、なければ並びの順。バイト先がなければ最初の色', () => {
-  const jobs = [{ name: 'A' }, { name: 'B', color: 'purple' }, { name: 'C' }];
-  try {
-    state.st = /** @type {any} */ ({ jobs });
-    assert.equal(jobColorObj(null), PLAN_COLORS[0]);
-    assert.equal(jobColorObj(jobs[1]), planColor('purple'));
-    assert.equal(jobColorObj(jobs[2]), PLAN_COLORS[2]);
-    assert.equal(jobColorByName('B').key, 'purple');
-    assert.equal(jobColorByName('D'), PLAN_COLORS[0]);
-  } finally { state.st = /** @type {any} */ ({ jobs: [] }); } // 入れる前の状態には戻せない（読むと止める）ので、空にしておく
+  const jobs = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', color: 'purple' }, { id: 'c', name: 'C', color: null }];
+  assert.equal(jobColorObj(null, jobs), PLAN_COLORS[0]);
+  assert.equal(jobColorObj(jobs[1], jobs), planColor('purple'));
+  assert.equal(jobColorObj(jobs[2], jobs), PLAN_COLORS[2]);
+  assert.equal(jobColorById('b', jobs).key, 'purple');
+  assert.equal(jobColorById('d', jobs), PLAN_COLORS[0]);
 });
 
 test('最初のカテゴリとグラフの色', () => {

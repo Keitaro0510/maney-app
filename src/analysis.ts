@@ -1,8 +1,7 @@
 // 分析の計算（D28）。画面を使わない関数だけ置く（テストできるように）。
 import { addM, toDS, DAYS } from './dates.ts';
-import type { StJob, StShift } from './compat.ts';
 import type { LedgerFacts } from './ledger.ts';
-import type { PlanRow } from './rows.ts';
+import type { JobRow, PlanRow, ShiftRow } from './rows.ts';
 
 export type MonthTotal = { y: number; m: number; label: string; income: number; expense: number; net: number };
 
@@ -72,8 +71,8 @@ export function dailyExpenseHeat(ledger: LedgerFacts[], y: number, m: number): M
 }
 
 /** バイト先の時給の平均（削除済み・時給のないものは除く）。登録がなければ null */
-export function averageWage(jobs: StJob[]): number | null {
-  const wages = jobs.filter(j => !j._deleted).map(j => Number(j.wage) || 0).filter(w => w > 0);
+export function averageWage(jobs: Pick<JobRow, 'wage' | 'deleted_at'>[]): number | null {
+  const wages = jobs.filter(j => !j.deleted_at).map(j => Number(j.wage) || 0).filter(w => w > 0);
   return wages.length ? Math.round(wages.reduce((a, w) => a + w, 0) / wages.length) : null;
 }
 
@@ -212,9 +211,9 @@ export function averageOnDays(list: DayOfMonthAvg[], days: number[]): number | n
 export type DayGroup = { days: number; total: number; avg: number };
 export type EventCompare = { withEvent: DayGroup; without: DayGroup };
 
-/** 予定のある日・シフトのある日の集まり（'YYYY-MM-DD'）。予定は、はじめの日から終わりの日までの全日（シフトの削除済みは除く）。
+/** 予定のある日・シフトのある日の集まり（'YYYY-MM-DD'）。予定は、はじめの日から終わりの日までの全日。
  *  シフトはその日。長すぎる（1年を超える）予定は、入力の間違いとみなして1年で止める */
-export function eventDaySet(plans: Pick<PlanRow, 'start_date' | 'end_date'>[], shifts: StShift[]): Set<string> {
+export function eventDaySet(plans: Pick<PlanRow, 'start_date' | 'end_date'>[], shifts: Pick<ShiftRow, 'date'>[]): Set<string> {
   const set = new Set<string>();
   for (const p of plans) {
     const start = p.start_date;
@@ -226,7 +225,7 @@ export function eventDaySet(plans: Pick<PlanRow, 'start_date' | 'end_date'>[], s
     let n = 0;
     for (let t = new Date(sy, sm - 1, sd); t.getTime() <= last && n < 366; t.setDate(t.getDate() + 1), n++) set.add(toDS(t.getFullYear(), t.getMonth(), t.getDate()));
   }
-  for (const s of shifts) if (!s._deleted && s.date) set.add(s.date);
+  for (const s of shifts) if (s.date) set.add(s.date);
   return set;
 }
 

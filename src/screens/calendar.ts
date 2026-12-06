@@ -3,23 +3,23 @@ import { state } from '../state.ts';
 import { saveRows, currentRows, rowsOf } from '../sync.ts';
 import { withdrawalsOn } from '../withdrawals.ts';
 import { viaOf } from '../proposals.ts';
-import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS } from '../dates.ts';
+import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS, hhmm } from '../dates.ts';
 import { followMonth } from '../clock.ts';
 import * as MoneyUI from '../ui.ts';
 import * as MoneyTasks from '../tasks.ts';
 import { taskRows, planRows, openTaskSheet, openNewTaskSheet, onTasksChanged } from './tasks.ts';
-import { monthShifts, jobPayDay, jobCloseDayNum, getActualSalary, totalShiftIncForJob, calcShiftInc } from '../shifts.ts';
+import { allJobs, allShifts, jobName, monthShifts, jobPayDay, jobCloseDayNum, getActualSalary, totalShiftIncForJob, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
 import { plansOnDay, planTimeOnDay, hm2min, planGroup, updatePlan } from '../plans.ts';
 import { ledgerEntries, onDay, payLabel } from '../ledger.ts';
 import { cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
-import { jobColorByName, planColor } from '../palette.ts';
+import { jobColorById, planColor } from '../palette.ts';
 import { renderHome } from './home.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
 import { openPlanModal, openPlanEdit, deletePlan } from './plans.ts';
 import { openShiftModal } from './shift.ts';
 import { openLedgerModal, openLdgEdit, delLedger } from './ledger.ts';
-import type { StShift } from '../compat.ts';
+import type { ShiftRow } from '../rows.ts';
 import {
   listShares, fetchSharedCalendar, sharedPlansOnDay, sharedPlanTime, sharedShiftsOnDay, sharedShiftTime,
   type ShareRow, type SharedCalendar,
@@ -121,11 +121,12 @@ async function renderCalMonth(seq: number): Promise<void>{
   const partner=await loadPartner(first,total);
   if(seq!==calRenderSeq)return;
   if(viewOwner) renderWho(); // 読み込みの失敗を、メッセージに出す
-  const byDay: Record<number, StShift[]>={};
-  monthShifts(calY,calM).forEach(s=>{const d=new Date(s.date).getDate();(byDay[d]=byDay[d]||[]).push(s);});
+  const byDay: Record<number, ShiftRow[]>={};
+  monthShifts(calY,calM).forEach(s=>{const d=Number(s.date.slice(8,10));(byDay[d]=byDay[d]||[]).push(s);});
+  const jobs=allJobs();
   const withdrawals=rowsOf('withdrawals'),planList=rowsOf('plans');
   const fcDays=new Set(monthlyRowsIn(calY,calM).map(fc=>monthDay(calY,calM,fc.day))); // 毎月のお金がある日（D14）
-  const shimeD=state.st.jobs.map(j=>jobCloseDayNum(j,calY,calM)),payD=(state.st.jobs.length?state.st.jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10]).map(p=>monthDay(calY,calM,p));
+  const shimeD=jobs.map(j=>jobCloseDayNum(j,calY,calM)),payD=(jobs.length?jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10]).map(p=>monthDay(calY,calM,p));
   const taskCount=MoneyTasks.countByDay(taskRows()); // タスクの件数（期限の日ごと。D10）
   let html='';
   for(let i=0;i<total;i++){
@@ -172,7 +173,7 @@ async function renderCalMonth(seq: number): Promise<void>{
     if(isBill) pills+='<div class="pill hikiotoshi">引落</div>';
     if(hasFc) pills+='<div class="pill fixedcost">毎月</div>';
     if(wdT.length) pills+='<div class="pill wd">ATM</div>';
-    shifts.forEach(s=>{pills+=`<div class="pill" style="--pc:${jobColorByName(s.job).dot}">${(s.start || '').slice(0,5)}</div>`;});
+    shifts.forEach(s=>{pills+=`<div class="pill" style="--pc:${jobColorById(s.job_id,jobs).dot}">${(s.start_time || '').slice(0,5)}</div>`;});
     // 予定は時刻順に並べ、時刻があれば先頭に表示する。.pillはoverflow:hidden+ellipsisがあるので
     // JS側でtitleを.sliceして切らない方が正しく省略される
     plans.sort((a,b)=>planTimeOnDay(a,ds).min-planTimeOnDay(b,ds).min);
@@ -222,7 +223,7 @@ const timeRange=(t: { start: string; end: string }): string=>t.start&&t.end?`${t
 type DayItem = { sort: number; html: string };
 function buildDay(ds: string): DayItem[]{
   const d=ds2d(ds), y=d.getFullYear(), m=d.getMonth(), day=d.getDate();
-  const shifts=state.st.shifts.filter(s=>s.date===ds),lds=onDay(ledgerEntries(currentRows()),ds),wdList=withdrawalsOn(rowsOf('withdrawals'),ds),
+  const shifts=allShifts().filter(s=>s.date===ds),jobs=allJobs(),lds=onDay(ledgerEntries(currentRows()),ds),wdList=withdrawalsOn(rowsOf('withdrawals'),ds),
         plans=plansOnDay(rowsOf('plans'),ds),fcList=monthlyRowsIn(y,m).filter(fc=>monthDay(y,m,fc.day)===day);
   const items: DayItem[]=[];
   const push=(sort: number,html: string): void=>{items.push({sort,html});};
@@ -232,12 +233,12 @@ function buildDay(ds: string): DayItem[]{
   const dayTasks=MoneyTasks.tasksOnDay(taskRows(),ds);
   dayTasks.forEach(t=>push(-1,itemHtml({kind:t.completed_at?'タスク・済み':'タスク',name:esc(t.title),nameCls:'task-ri-title',cls:'task-ri'+(t.completed_at?' done':'')})));
 
-  state.st.jobs.forEach(job=>{
+  jobs.forEach(job=>{
     const jPayD=monthDay(y,m,jobPayDay(job)),jShimeD=jobCloseDayNum(job,y,m);
     if(day===jPayD){
       const sm=addM(y,m,-1);
-      const act=getActualSalary(job.name,sm.y,sm.m);
-      const si=act?parseInt(String(act.actualAmount)):totalShiftIncForJob(job.name,sm.y,sm.m);
+      const act=getActualSalary(job.id,sm.y,sm.m);
+      const si=act?act.actual_amount:totalShiftIncForJob(job.id,sm.y,sm.m);
       if(si>0)push(-1,itemHtml({kind:'給料の入金',name:esc(job.name),amt:'+'+yen(si),amtIn:true}));
     }
     if(day===jShimeD&&day!==jPayD)push(-1,itemHtml({kind:'バイトの締め日',name:esc(job.name)}));
@@ -283,10 +284,10 @@ function buildDay(ds: string): DayItem[]{
     push(t.min,`<div class="ri plan-ri${p.done?' done':''}">${main}${prepHtml(p.id,title,c.dot,planList,allTasks)}</div>`);
   });
   shifts.forEach(s=>{
-    const c=jobColorByName(s.job),r=calcShiftInc(s);
+    const c=jobColorById(s.job_id,jobs),r=calcShiftInc(s),start=hhmm(s.start_time),end=hhmm(s.end_time);
     const sub=[r.restMin>0?`休憩${r.restMin}分`:'',r.nightH>0?`深夜${r.nightH.toFixed(1)}h`:'',r.transport>0?`交通費 ${yen(r.transport)}`:''].filter(Boolean).join('　');
-    const via=viaOf(currentRows(),'shifts',s._id);
-    push(hm2min(s.start || ''),itemHtml({kind:`シフト・${s.start}〜${s.end}${via?'・'+via:''}`,name:esc(s.job),sub,dot:c.dot,amt:'+'+yen(r.total),amtIn:true}));
+    const via=viaOf(currentRows(),'shifts',s.id);
+    push(hm2min(start),itemHtml({kind:`シフト・${start}〜${end}${via?'・'+via:''}`,name:esc(jobName(s.job_id)),sub,dot:c.dot,amt:'+'+yen(r.total),amtIn:true}));
   });
   const cards=rowsOf('cards');
   lds.forEach(l=>{

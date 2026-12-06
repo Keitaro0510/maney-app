@@ -12,7 +12,7 @@ const NOW = '2026-11-02T00:00:00.000Z';
 
 // 新しいユーザーの st（src/state.ts の defaultSt と同じ形）
 const emptySt = () => ({
-  acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0, jobs: [], shifts: [],
+  acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
   cards: [], actualInputs: [], fuyouLimit: '1300000', otherIncome: 0,
   catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
 });
@@ -170,7 +170,7 @@ test('行を直接保存する入り口（saveRows）は、1回の呼び出し�
   assert.equal(await d.saveRows([{ table: 'tasks', action: 'insert', id, row: { title: 'テストのタスク', position: 0 } }]), true);
   assert.equal(supa.sent.length, 1);
   assert.ok((await d.rows()).tasks.some(t => t.id === id));
-  assert.equal(await d.saveRows([{ table: 'shifts', action: 'insert', id: crypto.randomUUID(), row: {} }]), false);
+  assert.equal(await d.saveRows([{ table: 'cards', action: 'insert', id: crypto.randomUUID(), row: {} }]), false);
   assert.equal(supa.sent.length, 1);
   assert.match(d.banner.msg, /保存できませんでした。/);
 });
@@ -201,7 +201,7 @@ test('予定を消すときは、ひもづいたタスクの変更と同じ1つ�
 
 test('直接の保存の形が違えば、何も積まずに知らせる', async () => {
   const { supa, d } = await loaded();
-  await d.saveRows([{ table: 'shifts', action: 'delete', id: 'x' }]);
+  await d.saveRows([{ table: 'cards', action: 'delete', id: 'x' }]);
   assert.equal(supa.sent.length, 0);
   assert.match(d.banner.msg, /保存できませんでした。/);
 });

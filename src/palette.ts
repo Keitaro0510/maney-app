@@ -1,6 +1,5 @@
 // 色と、最初のカテゴリ（D20 の 1）。js/app-core.js から移した。
 // - 予定・バイト先の色の選択肢（PLAN_COLORS）と、色の読み上げの名前、カテゴリごとのグラフの色、最初のカテゴリ
-import { state } from './state.ts';
 import { DEF_EXP, DEF_INC } from './default-categories.ts';
 export { DEF_EXP, DEF_INC } from './default-categories.ts';
 
@@ -21,16 +20,16 @@ export const PLAN_COLORS: PlanColor[] = [
 /** 色の名前（key）から色を引く。なければ最初の色 */
 export const planColor = (key: string | undefined): PlanColor => PLAN_COLORS.find(c => c.key === key) || PLAN_COLORS[0];
 
-/** バイト先の色。色の指定がなければ、並びの順に色を割り当てる。バイト先がなければ最初の色 */
-export function jobColorObj(job: { color?: string } | null | undefined): PlanColor {
+type JobLike = { id: string; color?: string | null };
+/** バイト先の色。色の指定がなければ、並び（jobs。削除済みも含めた並び順）の順に色を割り当てる。バイト先がなければ最初の色 */
+export function jobColorObj(job: JobLike | null | undefined, jobs: readonly JobLike[]): PlanColor {
   if (!job) return PLAN_COLORS[0];
   if (job.color) return planColor(job.color);
-  const idx = (state.st.jobs as { color?: string }[]).indexOf(job);
+  const idx = jobs.findIndex(j => j.id === job.id);
   return PLAN_COLORS[idx >= 0 ? idx % PLAN_COLORS.length : 0];
 }
-export function jobColorByName(name: string): PlanColor {
-  return jobColorObj((state.st.jobs as { name?: string; color?: string }[]).find(j => j.name === name));
-}
+/** バイト先の行の id から色を引く */
+export const jobColorById = (id: string | null | undefined, jobs: readonly JobLike[]): PlanColor => jobColorObj(jobs.find(j => j.id === id), jobs);
 
 /** 最初のカテゴリ（新しいユーザー・カテゴリが空のとき） */
 
