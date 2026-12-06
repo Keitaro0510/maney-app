@@ -10,6 +10,7 @@ import { renderLedger, renderLedgerMetrics, updateLdgNav_ } from './screens/ledg
 import { renderMonthlyTab } from './screens/monthly.ts';
 import { renderShiftSection } from './screens/shift.ts';
 import { renderTaskTab, maybeShowStartupTasks } from './screens/tasks.ts';
+import { maybeShowWeeklyReview } from './screens/weekly-review.ts';
 import { initSettingTab } from './screens/settings.ts';
 import { tabFromSearch } from './push.ts';
 import type { ReactNode } from 'react';
@@ -131,6 +132,6 @@ export const appUi: UiPort & AuthUi = {
   hasOpenModal: () => !!document.querySelector('.mbg.open'), downloadJson,
   showLogin: showLoginScreen, hideLogin: hideLoginScreen,
   renderFirst: () => { renderHome(); void renderCal(); openTabFromUrl(); },
-  showStartupTasks: () => maybeShowStartupTasks(),
+  showStartupTasks: () => { maybeShowStartupTasks(); void maybeShowWeeklyReview(); }, // 「今日のタスク」のあとに、週1回のふりかえり（D49）
   reload: () => location.reload(),
 };

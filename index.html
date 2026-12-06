@@ -542,6 +542,15 @@
   <label class="task-startup-hide" hidden><input type="checkbox" id="task-startup-hide"/><span>今日は表示しない</span></label>
 </dialog>
 
+<!-- 週1回のふりかえり（D49）。日曜の21時を過ぎて開くと、真ん中にふわっと出す。×で閉じたら、その週はもう出さない（src/screens/weekly-review.ts） -->
+<dialog class="sheet task-startup-dialog weekly-review-dialog" id="weekly-review" aria-labelledby="weekly-review-title">
+  <div class="sheet-head">
+    <div><h2 id="weekly-review-title">今週のふりかえり</h2><div class="task-startup-date" id="weekly-review-range"></div></div>
+    <button type="button" class="icon-btn" aria-label="閉じる" id="weekly-review-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="weekly-review-body"></div>
+</dialog>
+
 <!-- MODALS -->
 <div class="mbg" id="wd-mbg"><div class="modal"><div class="modal-handle"></div><h3>ATMで現金を引き出す</h3><div class="amount-display" id="wd-display" aria-live="polite">¥0</div><div class="numpad"><button type="button" class="numkey" data-atm-key="1">1</button><button type="button" class="numkey" data-atm-key="2">2</button><button type="button" class="numkey" data-atm-key="3">3</button><button type="button" class="numkey" data-atm-key="4">4</button><button type="button" class="numkey" data-atm-key="5">5</button><button type="button" class="numkey" data-atm-key="6">6</button><button type="button" class="numkey" data-atm-key="7">7</button><button type="button" class="numkey" data-atm-key="8">8</button><button type="button" class="numkey" data-atm-key="9">9</button><button type="button" class="numkey" data-atm-key="000">000</button><button type="button" class="numkey" data-atm-key="0">0</button><button type="button" class="numkey" data-atm-key="backspace" aria-label="1けた消す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-5-6z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button></div><div class="ldg-sheet-actions"><button type="button" class="btn" data-atm-action="close">キャンセル</button><button type="button" class="btn primary" data-atm-action="withdraw">引き出す</button></div></div></div>
 <div class="mbg" id="plan-mbg"><div class="modal"><div class="modal-handle"></div><h3 id="plan-modal-title">予定を追加</h3>

@@ -11,6 +11,7 @@ import { bindCalendarControls, onCalendarDayChanged } from './screens/calendar.t
 import { bindShiftControls, onShiftDayChanged } from './screens/shift.ts';
 import { bindLedgerControls, onLedgerDayChanged } from './screens/ledger.ts';
 import { bindTaskControls, maybeShowStartupTasks } from './screens/tasks.ts';
+import { bindWeeklyReview, maybeShowWeeklyReview } from './screens/weekly-review.ts';
 import { bindBackupControls } from './screens/backup.ts';
 import { bindHomeControls } from './screens/home.ts';
 import { bindProposalControls, refreshProposals } from './screens/proposals.ts';
@@ -30,7 +31,7 @@ function onDayChange(now: Date): void {
   onCalendarDayChanged(prev, now);
   onShiftDayChanged(prev, now);
   onLedgerDayChanged(prev, now);
-  if (state.currentUser) { renderCurrentSection(); maybeShowStartupTasks(); }
+  if (state.currentUser) { renderCurrentSection(); maybeShowStartupTasks(); void maybeShowWeeklyReview(); }
 }
 
 const CHOICE_SELECTOR = 'button.pay-chip,button.chip,button.color-swatch,button.chk-day,#plan-mode-allday,#plan-mode-timed';
@@ -53,6 +54,7 @@ export function startBootstrap(): void {
   bindCalendarControls();
   bindLedgerControls();
   bindTaskControls();
+  bindWeeklyReview();
   bindBackupControls();
   bindHomeControls();
   bindProposalControls();
@@ -96,7 +98,7 @@ export function startBootstrap(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     watcher.check();
-    void resyncRemote().then(() => maybeShowStartupTasks(true)).then(refreshProposals); // Muse などからの提案も読み直す（D46）
+    void resyncRemote().then(() => { maybeShowStartupTasks(true); void maybeShowWeeklyReview(); }).then(refreshProposals); // Muse などからの提案も読み直す（D46）
   });
   window.addEventListener('focus', () => watcher.check());
   window.addEventListener('online', resyncRemote);

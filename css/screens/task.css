@@ -91,6 +91,17 @@ dialog.sheet.task-startup-dialog::before{
   background:color-mix(in srgb, var(--tape) 72%, transparent);transform:rotate(-2deg);
   clip-path:polygon(0 10%, 3% 0, 6% 14%, 9% 0, 100% 0, 97% 25%, 100% 50%, 96% 75%, 100% 100%, 0 100%, 4% 80%, 0 55%, 3% 30%);
 }
+/* 週1回のふりかえり（D49）。起動時のお知らせと同じ方眼紙の1枚を、下から少し浮かせて、ふわっと出す */
+dialog.sheet.weekly-review-dialog[open]{animation:weekly-review-in .45s cubic-bezier(.2,.8,.2,1)}
+dialog.sheet.weekly-review-dialog[open]::backdrop{animation:weekly-review-fade .45s ease-out}
+@keyframes weekly-review-in{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes weekly-review-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){dialog.sheet.weekly-review-dialog[open],dialog.sheet.weekly-review-dialog[open]::backdrop{animation:none}}
+.weekly-review-sec{margin-top:14px}
+.weekly-review-sec-title{font-family:var(--hand);font-weight:700;font-size:var(--fs-md);color:var(--sumi);margin:0 0 4px}
+.weekly-review-sec ul{margin:0;padding-left:1.2em}
+.weekly-review-sec li{margin:3px 0;font-size:var(--fs-md);line-height:1.55;color:var(--sumi)}
+.weekly-review-sec li::marker{color:var(--sumi-soft)}
 .task-startup-date{font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi-soft);margin-top:2px}
 .task-startup-group{margin-top:14px}
 .task-startup-all{display:flex;width:100%;margin-top:18px}
