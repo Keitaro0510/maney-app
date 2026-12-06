@@ -116,3 +116,54 @@ test('月をずらす・並びの次の番号', () => {
   assert.equal(M.nextPosition([]), 0);
   assert.equal(M.nextPosition([{ position: 2 }, { position: 7 }]), 8);
 });
+
+// ---------- ある月から変える・中身の決まり・期間の重なり（MCP の毎月のお金のツールと共通。D48） ----------
+
+test('ある月から変える: 元のルールをその前の月で終わらせ、その月からのルールを作る。いつまでは引き継ぐ', () => {
+  const [end, insert] = M.switchFromMonthChanges(rule({ start_month: '2026-01-01', end_month: '2027-06-01' }), '2026-12-01',
+    { name: '家賃（更新後）', amount: 52000, day: 25 }, { newId: () => 'r2', position: 4 });
+  assert.deepStrictEqual(end, { table: 'fixed_costs', action: 'update', id: 'r1', row: { end_month: '2026-11-01' } });
+  assert.deepStrictEqual(insert, { table: 'fixed_costs', action: 'insert', id: 'r2', row: {
+    name: '家賃（更新後）', amount: 52000, day: 25, kind: 'expense', payment_method: 'bank', card_id: null,
+    start_month: '2026-12-01', end_month: '2027-06-01', position: 4,
+  } });
+});
+
+test('ある月から変える: 始まりの月と同じか前・もう終わっている月からはできない。過去の月からはできる', () => {
+  const opts = { newId: () => 'x', position: 1 };
+  assert.throws(() => M.switchFromMonthChanges(rule({ start_month: '2026-12-01' }), '2026-12-01', {}, opts), /同じか前/);
+  assert.throws(() => M.switchFromMonthChanges(rule({ start_month: '2026-12-01' }), '2026-11-01', {}, opts), /同じか前/);
+  assert.throws(() => M.switchFromMonthChanges(rule({ end_month: '2026-10-01' }), '2026-11-01', {}, opts), /終わっている/);
+  assert.equal(M.switchFromMonthChanges(rule({ end_month: '2026-11-01' }), '2026-11-01', {}, opts)[0].row.end_month, '2026-10-01', '最後の月からは変えられる');
+  assert.equal(M.switchFromMonthChanges(rule(), '2026-03-01', {}, opts)[0].row.end_month, '2026-02-01', '前から続いているものは、過去の月からも分けられる');
+});
+
+test('来月から変えるは、ある月から変えると同じ変更になる（画面と MCP が同じ処理を通る）', () => {
+  const r = rule({ start_month: '2026-01-01' }), opts = { newId: () => 'r2', position: 3 };
+  assert.deepStrictEqual(M.changeAmountChanges(r, TODAY, 55000, opts), M.switchFromMonthChanges(r, '2026-12-01', { amount: 55000 }, opts));
+});
+
+test('中身の決まり: DB の決まりに合わないものに、直し方の分かる文を返す', () => {
+  const ok = { name: 'Claude', amount: 3306, day: 18, kind: 'expense', payment_method: 'card', card_id: 'c1', start_month: null, end_month: null };
+  assert.equal(M.ruleProblem(ok), null);
+  assert.equal(M.ruleProblem({ ...ok, kind: 'income', payment_method: null, card_id: null }), null);
+  assert.match(M.ruleProblem({ ...ok, name: ' ' }), /名前/);
+  assert.match(M.ruleProblem({ ...ok, amount: -1 }), /金額/);
+  assert.match(M.ruleProblem({ ...ok, amount: 1.5 }), /整数/);
+  assert.match(M.ruleProblem({ ...ok, day: 0 }), /1〜31/);
+  assert.match(M.ruleProblem({ ...ok, day: 32 }), /1〜31/);
+  assert.match(M.ruleProblem({ ...ok, kind: 'income' }), /払い方は持ちません/);
+  assert.match(M.ruleProblem({ ...ok, payment_method: null, card_id: null }), /払い方/);
+  assert.match(M.ruleProblem({ ...ok, card_id: null }), /カードがいります/);
+  assert.match(M.ruleProblem({ ...ok, payment_method: 'bank' }), /カード払いのときだけ/);
+  assert.match(M.ruleProblem({ ...ok, start_month: '2026-12-01', end_month: '2026-11-01' }), /より前/);
+});
+
+test('期間の重なり: 空の「いつから」は前から、空の「いつまで」はずっと', () => {
+  const p = (start_month, end_month) => ({ start_month, end_month });
+  assert.equal(M.periodsOverlap(p(null, null), p('2026-12-01', null)), true);
+  assert.equal(M.periodsOverlap(p(null, '2026-11-01'), p('2026-12-01', null)), false);
+  assert.equal(M.periodsOverlap(p(null, '2026-12-01'), p('2026-12-01', null)), true, '同じ月で接している');
+  assert.equal(M.periodsOverlap(p('2027-01-01', null), p(null, '2026-12-01')), false);
+  assert.equal(M.periodsOverlap(p('2026-01-01', '2026-03-01'), p('2026-02-01', '2026-02-01')), true);
+});

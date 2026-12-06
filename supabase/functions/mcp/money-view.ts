@@ -148,7 +148,7 @@ export function formatLedger(l: Row, categories: Row[], cards: Row[]): Row {
 
 export function formatFixedCost(fc: Row, cards: Row[]): Row {
   return {
-    name: fc.name, kind: fc.kind === 'income' ? '入金' : '支出', amount: fc.amount, day: fc.day,
+    id: fc.id, name: fc.name, kind: fc.kind === 'income' ? '入金' : '支出', amount: fc.amount, day: fc.day,
     payment: fc.kind === 'income' ? null : PAY_LABEL[String(fc.payment_method)] ?? fc.payment_method, card: nameOf(cards, fc.card_id),
     from_month: fc.start_month ? String(fc.start_month).slice(0, 7) : null, until_month: fc.end_month ? String(fc.end_month).slice(0, 7) : null,
   };

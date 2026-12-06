@@ -1,4 +1,4 @@
-// ローカルの Supabase で、MCP のツール（予定・タスクの追加・変更・削除）を、OAuth のトークンで実際に呼んで確かめる（Issue #190・D37）。
+// ローカルの Supabase で、MCP のツール（予定・タスク・シフト・毎月のお金の追加・変更・削除）を、OAuth のトークンで実際に呼んで確かめる（Issue #190・D37）。
 // 実行: node scripts/check-mcp-tools.mjs   （準備は docs/MCP.md。ローカル専用で、本番には向けない）
 // テストユーザー mcp-spike@example.com（docs/MCP.md の手順で作る）の、ローカルの DB だけに書く。終わりに、作ったものを片付ける。
 import { createClient } from '@supabase/supabase-js';
@@ -63,7 +63,7 @@ async function call(name, args = {}) {
 const idOf = text => (text.match(/"id": "([0-9a-f-]{36})"/) || [])[1];
 const step = (title, r) => console.log(`■ ${title}\n  ${r.error ? '【エラー】' : ''}${r.text.replace(/\n/g, '\n  ')}\n`);
 
-const created = { plans: [], tasks: [], shifts: [], jobs: [] };
+const created = { plans: [], tasks: [], shifts: [], jobs: [], fixed_costs: [], cards: [] };
 try {
   const tools = await rpc('tools/list', {});
   console.log('ツール:', tools.json.result.tools.map(t => t.name).join('、'), '\n');
@@ -205,12 +205,94 @@ try {
   // 履歴に残っている（戻せる）
   const { data: hist } = await supa.rpc('apply_op', { op: { id: crypto.randomUUID(), epoch: 1, changes: [{ table: 'plans', action: 'delete', id: planId, base: '2000-01-01T00:00:00Z' }] } });
   assert.equal(hist.status, 'applied'); // すでに消えた行を消すのは成功
+
+  // ---- 毎月のお金（固定費。D48）。依頼の受け入れのシナリオ: Claude を Pro から Max 5x に変えた（2026-12 から、毎月6日に 16,500 円） ----
+  // ほかのデータが混ざらないよう、月末締め・27日引き落としの検証用のカードを作る
+  const fcCardId = crypto.randomUUID(), fcCardName = `検証楽天${Date.now() % 10000}`;
+  const mkCard = await supa.rpc('apply_op', { op: { id: crypto.randomUUID(), epoch: 1, changes: [{ table: 'cards', action: 'insert', id: fcCardId, row: { name: fcCardName, close_day: 31, bill_day: 27, position: 9 } }] } });
+  assert.equal(mkCard.data?.status, 'applied', JSON.stringify(mkCard)); created.cards.push(fcCardId);
+  const fcName = `検証Claude${Date.now() % 10000}`;
+  const fcAdd = await call('add_fixed_cost', { name: fcName, kind: 'expense', amount: 3306, day: 18, card: fcCardName });
+  step('add_fixed_cost（カード払い）', fcAdd);
+  assert.ok(!fcAdd.error, fcAdd.text);
+  created.fixed_costs.push(idOf(fcAdd.text));
+  const fcDup = await call('add_fixed_cost', { name: fcName, kind: 'expense', amount: 3306, day: 18, card: fcCardName });
+  step('add_fixed_cost（同じ名前で期間が重なる → 入れずに知らせる）', fcDup);
+  assert.match(fcDup.text, /入れませんでした/);
+  for (const [title, args, pattern] of [
+    ['カードがない', { name: '誤り', kind: 'expense', amount: 1, day: 1, card: 'ないカード' }, /見つかりません/],
+    ['払い方がない', { name: '誤り', kind: 'expense', amount: 1, day: 1 }, /payment/],
+    ['いつまでが前', { name: '誤り', kind: 'expense', amount: 1, day: 1, payment: 'bank', from_month: '2026-12', until_month: '2026-11' }, /より前/],
+    ['収入にカード', { name: '誤り', kind: 'income', amount: 1, day: 1, card: fcCardName }, /収入/],
+  ]) {
+    const r = await call('add_fixed_cost', args);
+    step(`add_fixed_cost（${title} → 誤り）`, r);
+    assert.ok(r.error); assert.match(r.text, pattern);
+  }
+  const billsOf = async () => JSON.parse((await call('list_card_bills')).text.replace(/^[^\n]*\n/, '')).find(c => c.card === fcCardName);
+  const billsBefore = await billsOf();
+  // 1. list_fixed_costs で id を取る
+  const fcList = await call('list_fixed_costs');
+  step('list_fixed_costs（id つき）', fcList);
+  const listedFc = JSON.parse(fcList.text.replace(/^[^\n]*\n/, '')).find(x => x.name === fcName);
+  assert.deepEqual([listedFc.amount, listedFc.day, listedFc.card, listedFc.from_month, listedFc.until_month], [3306, 18, fcCardName, null, null]);
+  // 2. switch_fixed_cost
+  const sw = await call('switch_fixed_cost', { id: listedFc.id, from_month: '2026-12', name: `${fcName} Max`, amount: 16500, day: 6 });
+  step('switch_fixed_cost（2026-12 から Max・16,500円・6日）', sw);
+  assert.ok(!sw.error, sw.text);
+  const swOut = JSON.parse(sw.text.slice(sw.text.indexOf('{')));
+  created.fixed_costs.push(swOut.created.id);
+  // 3. 確かめ: 元は 2026-11 まで。新しいほうは 2026-12 から、16,500 円・6日・同じカード
+  const { data: oldRow } = await supa.from('fixed_costs').select('*').eq('id', listedFc.id).single();
+  const { data: newRow } = await supa.from('fixed_costs').select('*').eq('id', swOut.created.id).single();
+  assert.deepEqual([oldRow.end_month, oldRow.amount, oldRow.day], ['2026-11-01', 3306, 18]);
+  assert.deepEqual([newRow.name, newRow.start_month, newRow.end_month, newRow.amount, newRow.day, newRow.card_id], [`${fcName} Max`, '2026-12-01', null, 16500, 6, fcCardId]);
+  assert.deepEqual([swOut.ended.until_month, swOut.created.from_month, swOut.created.card], ['2026-11', '2026-12', fcCardName]);
+  const billsAfter = await billsOf();
+  console.log(`■ list_card_bills（${fcCardName}）\n  前: ${billsBefore.next_bill.bill_date} ¥${billsBefore.next_bill.amount}・${billsBefore.following_bill.bill_date} ¥${billsBefore.following_bill.amount}\n  後: ${billsAfter.next_bill.bill_date} ¥${billsAfter.next_bill.amount}・${billsAfter.following_bill.bill_date} ¥${billsAfter.following_bill.amount}\n`);
+  assert.deepEqual([billsAfter.next_bill.bill_date, billsAfter.next_bill.amount], ['2026-12-27', billsBefore.next_bill.amount], '2026-12-27 の分（11月の利用）は変わらない');
+  assert.equal(billsAfter.next_bill.amount, 3306);
+  assert.equal(billsAfter.following_bill.bill_date, '2027-01-27');
+  assert.equal(billsAfter.following_bill.amount - billsBefore.following_bill.amount, 16500 - 3306, '2027-01-27 の分（12月の利用）は 13,194 円増える');
+  const sched = JSON.parse((await call('list_money_schedule', { from: '2027-02-01', to: '2027-03-31' })).text.replace(/^[^\n]*\n/, ''));
+  const febBills = sched.money_moves.filter(m => m.name === fcCardName).map(m => [m.date, m.amount]);
+  step('list_money_schedule（2027-02〜03 の引き落とし）', { error: false, text: JSON.stringify(febBills) });
+  assert.deepEqual(febBills, [['2027-02-27', -16500], ['2027-03-27', -16500]], '2027-02-27 以降にも 16,500 円');
+  // 終わったものは、省くと出さない。include_ended で出す
+  assert.ok(!(await call('list_fixed_costs')).text.includes(listedFc.id), '終わったものが出ている');
+  assert.ok((await call('list_fixed_costs', { include_ended: true })).text.includes(listedFc.id));
+  // switch の誤り: 始まりの月と同じか前 → update_fixed_cost を案内
+  const swBad = await call('switch_fixed_cost', { id: swOut.created.id, from_month: '2026-12', amount: 1 });
+  step('switch_fixed_cost（始まりの月と同じ → 誤り）', swBad);
+  assert.ok(swBad.error); assert.match(swBad.text, /update_fixed_cost/);
+  // update_fixed_cost: 期間をつける・null で消す
+  step('update_fixed_cost（いつまでをつける）', await call('update_fixed_cost', { id: swOut.created.id, until_month: '2027-11' }));
+  const up = await call('update_fixed_cost', { id: swOut.created.id, until_month: null, amount: 16000 });
+  step('update_fixed_cost（いつまでを null で消し、金額を直す）', up);
+  const { data: upRow } = await supa.from('fixed_costs').select('end_month,amount').eq('id', swOut.created.id).single();
+  assert.deepEqual([upRow.end_month, upRow.amount], [null, 16000]);
+  // 2つの変更は1回の保存: 片方が DB の決まりに合わないと、もう片方も入らない（apply_op は1つの取引）
+  const { data: baseRow } = await supa.from('fixed_costs').select('updated_at').eq('id', swOut.created.id).single();
+  const { data: half, error: halfErr } = await supa.rpc('apply_op', { op: { id: crypto.randomUUID(), epoch: 1, changes: [
+    { table: 'fixed_costs', action: 'update', id: swOut.created.id, base: baseRow.updated_at, row: { end_month: '2027-01-01' } },
+    { table: 'fixed_costs', action: 'insert', id: crypto.randomUUID(), row: { name: '誤り', amount: 1, day: 99, kind: 'expense', payment_method: 'bank', position: 99 } },
+  ] } });
+  const { data: still } = await supa.from('fixed_costs').select('end_month').eq('id', swOut.created.id).single();
+  assert.equal(still.end_month, null, '片方だけ保存された');
+  console.log(`■ 2つの変更の片方が誤り → どちらも保存されない（apply_op: ${halfErr ? halfErr.message : half?.status}）
+`);
+  // delete_fixed_cost
+  step('delete_fixed_cost', await call('delete_fixed_cost', { id: swOut.created.id }));
+  created.fixed_costs = created.fixed_costs.filter(x => x !== swOut.created.id);
+  const delAgain = await call('delete_fixed_cost', { id: swOut.created.id });
+  step('delete_fixed_cost（もう無い）', delAgain);
+  assert.match(delAgain.text, /見つかりません/);
   // ---- 読むだけのつなぎ先（Muse など。D46）: 書き込みのツールが出ず、トークンで直接書いても DB が止める ----
   const roToken = await tokenFor('check-mcp-tools (読むだけ)', CODE_PAGE);
   const roTools = (await rpc('tools/list', {}, roToken)).json.result.tools.map(x => x.name);
   console.log('読むだけのつなぎ先のツール:', roTools.join('、'));
   assert.ok(roTools.includes('list_plans') && roTools.includes('list_tasks'));
-  for (const w of ['add_plan', 'update_plan', 'delete_plan', 'add_task', 'update_task', 'complete_task', 'delete_task', 'add_shift', 'update_shift', 'delete_shift']) assert.ok(!roTools.includes(w), `${w} が出ている`);
+  for (const w of ['add_plan', 'update_plan', 'delete_plan', 'add_task', 'update_task', 'complete_task', 'delete_task', 'add_shift', 'update_shift', 'delete_shift', 'add_fixed_cost', 'update_fixed_cost', 'switch_fixed_cost', 'delete_fixed_cost']) assert.ok(!roTools.includes(w), `${w} が出ている`);
   const ro = createClient(API, KEY, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${roToken}` } } });
   const { data: kind } = await ro.rpc('request_client_kind');
   assert.equal(kind, 'other');
@@ -262,5 +344,7 @@ try {
   for (const id of created.tasks) await supa.from('tasks').delete().eq('id', id);
   for (const id of created.shifts) await supa.from('shifts').delete().eq('id', id);
   for (const id of created.jobs) await supa.from('jobs').delete().eq('id', id);
+  for (const id of created.fixed_costs) await supa.from('fixed_costs').delete().eq('id', id);
+  for (const id of created.cards) await supa.from('cards').delete().eq('id', id);
   if (created.card) await supa.from('cards').delete().eq('id', created.card);
 }

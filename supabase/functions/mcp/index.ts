@@ -1,6 +1,6 @@
 // Claude から予定・タスクを入れる・変える MCP サーバー（Issue #190・D37）。Muse など、Claude 以外のつなぎ先には読むツールだけを出す（Issue #238・D46）。
 // 認証は、Supabase Auth を OAuth 2.1 の認可サーバーにする。この関数は、トークンを確かめて、その人として動く（RLS が効く）。
-// 書けるのは、予定（plans）・タスク（tasks）・シフト（shifts）だけ（Claude だけ）。家計簿・お金・ジムは、読むツールだけ（Claude にも Muse にも出す。D46。money-view.ts）。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録・残高・設定は、読めない・書けない。
+// 書けるのは、予定（plans）・タスク（tasks）・シフト（shifts）・毎月のお金（fixed_costs。D48）だけ（Claude だけ）。家計簿・お金・ジムは、読むツールだけ（Claude にも Muse にも出す。D46。money-view.ts）。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録・残高・設定は、読めない・書けない。
 // 書き込みは、アプリと同じ apply_op（履歴・競合の検知・二重保存の防止つき）を通す。削除も履歴に残り、戻せる（docs/db/RESTORE.md）。
 // DB や MCP に触れない部分は logic.ts（Node のテストあり）。
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
@@ -21,6 +21,9 @@ import {
   type Rows,
 } from './money-view.ts'
 import { buildCardBillProposal, buildSalaryProposal, planPayload, taskPayload, formatProposal } from './proposal-logic.ts'
+import {
+  buildNewFixedCost, buildFixedCostUpdate, buildFixedCostSwitch, findOverlappingFixedCost, isEnded, describeFixedCost,
+} from './fixed-cost-logic.ts'
 
 // deno-lint-ignore no-explicit-any
 type Db = any
@@ -62,13 +65,13 @@ async function jobNamesOf(db: Db): Promise<JobRef[]> {
   return (data as JobRef[]) ?? []
 }
 
-async function nextPosition(db: Db, table: 'plans' | 'tasks' | 'shifts'): Promise<number> {
+async function nextPosition(db: Db, table: 'plans' | 'tasks' | 'shifts' | 'fixed_costs'): Promise<number> {
   const { data, error } = await db.from(table).select('position').order('position', { ascending: false }).limit(1)
   if (error) throw new Error(error.message)
   return ((data?.[0]?.position as number | undefined) ?? -1) + 1
 }
 
-async function getRow(db: Db, table: 'plans' | 'tasks' | 'shifts', id: string): Promise<Row | null> {
+async function getRow(db: Db, table: 'plans' | 'tasks' | 'shifts' | 'fixed_costs', id: string): Promise<Row | null> {
   const { data, error } = await db.from(table).select('*').eq('id', id).maybeSingle()
   if (error) throw new Error(error.message)
   return data as Row | null
@@ -374,6 +377,108 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     return text(`予定を削除しました: ${describePlan(formatPlan(current, cards))}${prepNote}`)
   })
 
+  // ---------- 毎月のお金（固定費。D48） ----------
+  // 行の中身の決まりと「ある月から変える」は、アプリと同じ src/monthly.ts（fixed-cost-logic.ts から使う）。保存はアプリと同じ apply_op
+  const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'YYYY-MM の形で（例: 2026-12）')
+  const fcId = z.string().uuid().describe('list_fixed_costs で確かめた id')
+  const fcAmount = z.number().int().min(0).max(MAX_BUDGET).describe('金額（円・整数）')
+  const fcDay = z.number().int().min(1).max(31).describe('毎月何日か（1〜31。29〜31日は、その日がない月は月末として数える）')
+  const fcPayment = z.enum(['card', 'bank', 'cash']).describe('払い方（支出のとき）。card＝カード、bank＝口座からの引き落とし・振込、cash＝現金')
+  const fcCard = z.string().min(1).max(100).describe('カードの名前（カード払いのとき。list_cards にある名前）')
+  const fcView = async (row: Row): Promise<Row> => formatFixedCost(row, await selectAll(db, 'cards', 'id, name'))
+  const FC_EFFECT = '変えると、カードの引き落とし（list_card_bills）・お金の予定（list_money_schedule）・使えるお金（get_money_summary）の見込みも変わる。'
+
+  writeTool('add_fixed_cost', {
+    description: `毎月のお金（家賃・サブスク・仕送りなど、毎月決まった日に動くお金）を1件追加する。金額・日・払い方・カードをユーザーが言っていないときは、呼ぶ前に聞くこと。カード払いなら先に list_cards で名前を確かめる。kind は expense＝支出、income＝収入（入金）。収入は口座に入るものとして数えるので、payment と card は省く。from_month・until_month は YYYY-MM（省くと「ずっと」）。同じ名前で期間が重なる毎月のお金がすでにあるときは、入れずに知らせる（別のものとして入れるなら allow_duplicate を true に）。${FC_EFFECT}`,
+    inputSchema: z.object({
+      name: z.string().min(1).max(100).describe('名前（例: 家賃、Claude）'),
+      kind: z.enum(['expense', 'income']).describe('expense＝支出、income＝収入（入金）'),
+      amount: fcAmount,
+      day: fcDay,
+      payment: fcPayment.optional(),
+      card: fcCard.optional(),
+      from_month: month.optional().describe('数え始める月（YYYY-MM）。省くと、前から続いている'),
+      until_month: month.optional().describe('数える最後の月（YYYY-MM）。省くと、ずっと続く'),
+      allow_duplicate: z.boolean().default(false).describe('同じ名前で期間が重なるものがあっても、別のものとして入れる'),
+    }),
+  }, async (input) => {
+    const cards = await cardsOf(db)
+    const built = buildNewFixedCost(input, cards, await nextPosition(db, 'fixed_costs'))
+    if (!built.ok) return problem(built.error)
+    if (!input.allow_duplicate) {
+      const dup = findOverlappingFixedCost(await selectAll(db, 'fixed_costs', '*'), input.name, input.from_month, input.until_month)
+      if (dup) return text(`同じ名前で期間が重なる毎月のお金がすでにあるので、入れませんでした: ${describeFixedCost(await fcView(dup))}（id: ${dup.id}）。中身を変えるなら update_fixed_cost か switch_fixed_cost を、別のものとして入れるなら allow_duplicate を true にして、もう一度呼んでください。`)
+    }
+    const rowId = crypto.randomUUID()
+    const failed = await applyOp(db, [{ table: 'fixed_costs', action: 'insert', id: rowId, row: built.value }])
+    if (failed) return problem(failed)
+    const view = await fcView({ ...built.value, id: rowId })
+    return text(`毎月のお金を追加しました: ${describeFixedCost(view)}`, view)
+  })
+
+  writeTool('update_fixed_cost', {
+    description: `毎月のお金を変える（名前・種類・金額・日・払い方・カード・いつから・いつまで）。変えたい項目だけ渡す。from_month・until_month に null を渡すと、その制限を消す（前から続いている・ずっと続く）。金額や日を書き換えると、期間内のすべての月（過去の月も含む）がその値で数え直される。ある月から金額や日が変わるときは、これではなく switch_fixed_cost を使うこと。やめるときは、until_month を最後に払う月にする。カードを変えるときは、先に list_cards で名前を確かめる。id は list_fixed_costs で確かめる。${FC_EFFECT}`,
+    inputSchema: z.object({
+      id: fcId,
+      name: z.string().min(1).max(100).optional(),
+      kind: z.enum(['expense', 'income']).optional().describe('expense＝支出、income＝収入（入金）'),
+      amount: fcAmount.optional(),
+      day: fcDay.optional(),
+      payment: fcPayment.optional(),
+      card: fcCard.optional(),
+      from_month: month.nullable().optional().describe('数え始める月（YYYY-MM）。null で「前から続いている」にする'),
+      until_month: month.nullable().optional().describe('数える最後の月（YYYY-MM）。null で「ずっと続く」にする'),
+    }),
+    annotations: { idempotentHint: true },
+  }, async ({ id: rowId, ...patch }) => {
+    const current = await getRow(db, 'fixed_costs', rowId)
+    if (!current) return notFound('毎月のお金', 'list_fixed_costs')
+    const built = buildFixedCostUpdate(current, patch, await cardsOf(db))
+    if (!built.ok) return problem(built.error)
+    if (!Object.keys(built.value.changes).length) return text(`変更はありません: ${describeFixedCost(await fcView(current))}`)
+    const failed = await applyOp(db, [{ table: 'fixed_costs', action: 'update', id: rowId, base: current.updated_at, row: built.value.changes }])
+    if (failed) return problem(failed)
+    const view = await fcView(built.value.merged)
+    return text(`毎月のお金を変えました: ${describeFixedCost(view)}`, view)
+  })
+
+  writeTool('switch_fixed_cost', {
+    description: `毎月のお金の中身を、ある月から変える（値上げ・プランの変更・引き落とし日の変更など）。元の毎月のお金を from_month の前の月で終わらせ、from_month から新しい内容の毎月のお金を作る。2つの変更は1回の保存でまとめて行う（片方だけにはならない）。from_month より前の月は、元の内容のまま数える。新しいほうの「いつまで」は、元のものを引き継ぐ。変える項目（name・amount・day・payment・card）だけ渡す（渡さない項目は元のまま）。from_month が元の毎月のお金の始まりの月と同じか前のときは、これではなく update_fixed_cost を使う。カードを変えるときは、先に list_cards で名前を確かめる。id は list_fixed_costs で確かめる。終わらせた毎月のお金と、作った毎月のお金（どちらも id つき）を返す。${FC_EFFECT}`,
+    inputSchema: z.object({
+      id: fcId,
+      from_month: month.describe('新しい内容が始まる月（YYYY-MM）'),
+      name: z.string().min(1).max(100).optional(),
+      amount: fcAmount.optional(),
+      day: fcDay.optional(),
+      payment: fcPayment.optional(),
+      card: fcCard.optional(),
+    }),
+  }, async ({ id: rowId, from_month, ...patch }) => {
+    const current = await getRow(db, 'fixed_costs', rowId)
+    if (!current) return notFound('毎月のお金', 'list_fixed_costs')
+    const newId = crypto.randomUUID()
+    const built = buildFixedCostSwitch(current, from_month, patch, await cardsOf(db), { newId: () => newId, position: await nextPosition(db, 'fixed_costs') })
+    if (!built.ok) return problem(built.error)
+    // 元の行の更新には、読んだときの updated_at を付ける（あとから変えられていたら、両方とも保存しない）
+    const changes = built.value.changes.map((c, i) => (i === 0 ? { ...c, base: current.updated_at } : c))
+    const failed = await applyOp(db, changes)
+    if (failed) return problem(failed)
+    const [ended, created] = await Promise.all([fcView(built.value.ended), fcView(built.value.created)])
+    return text(`${from_month} から中身を変えました。\n終わらせたもの: ${describeFixedCost(ended)}\n作ったもの: ${describeFixedCost(created)}`, { ended, created })
+  })
+
+  writeTool('delete_fixed_cost', {
+    description: `毎月のお金を削除する。削除は履歴に残り、あとから戻せるが、ユーザーに、どの固定費を消すか確かめてから呼ぶこと。やめた固定費は、消すより until_month で終わらせるほうがよい（過去の請求の見込みが変わらないため。update_fixed_cost で until_month を最後に払う月にする）。消すのは、まちがえて入れたものなど。id は list_fixed_costs で確かめる。${FC_EFFECT}`,
+    inputSchema: z.object({ id: fcId }),
+    annotations: { destructiveHint: true },
+  }, async ({ id: rowId }) => {
+    const current = await getRow(db, 'fixed_costs', rowId)
+    if (!current) return notFound('毎月のお金', 'list_fixed_costs')
+    const failed = await applyOp(db, [{ table: 'fixed_costs', action: 'delete', id: rowId, base: current.updated_at }])
+    if (failed) return problem(failed)
+    return text(`毎月のお金を削除しました: ${describeFixedCost(await fcView(current))}`)
+  })
+
   // ---------- タスク ----------
   writeTool('add_task', {
     description: 'タスク（やること）を1件追加する。期限（日付）は、ユーザーが言っていなければ、聞いてよい（なければ省く）。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じタイトル・同じ期限の、まだ終えていないタスクがあるときは、入れずに知らせる。予定の準備（「旅行の前に宿を予約する」など）なら、list_plans で予定の id を確かめて plan_id に渡すと、その予定の準備のタスクになる（アプリの予定の詳細に出る）。何日もある予定は、どの日の id を渡しても、初日の予定にひもづく。',
@@ -572,13 +677,18 @@ function registerMoneyTools(server: McpServer, db: Db): void {
   })
 
   server.registerTool('list_fixed_costs', {
-    description: '毎月のお金（家賃・サブスク・仕送りなど、毎月決まった日に動くお金）の一覧。いつから・いつまで（月）も出す。',
-    inputSchema: z.object({}),
+    description: '毎月のお金（家賃・サブスク・仕送りなど、毎月決まった日に動くお金）の一覧。いつから・いつまで（月）も出す。id は、変える・ある月から変える・消すときに使う。省くと、もう終わったもの（until_month が先月以前）は出さない。終わったものも見るときは include_ended を true にする。',
+    inputSchema: z.object({
+      include_ended: z.boolean().default(false).describe('もう終わった毎月のお金（until_month が先月以前）も出す'),
+    }),
     annotations: RO,
-  }, async () => {
+  }, async ({ include_ended }) => {
+    const today = todayJst()
     const [rows, cards] = await Promise.all([selectAll(db, 'fixed_costs', '*'), selectAll(db, 'cards', 'id, name')])
-    const list = rows.sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0)).map(fc => formatFixedCost(fc, cards))
-    return text(`毎月のお金は ${list.length} 件です。`, list)
+    const list = rows.filter(fc => include_ended || !isEnded(fc, today))
+      .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0)).map(fc => formatFixedCost(fc, cards))
+    const ended = include_ended ? '' : `（終わったもの ${rows.filter(fc => isEnded(fc, today)).length} 件は出していません）`
+    return text(`毎月のお金は ${list.length} 件です${ended}。`, list)
   })
 
   server.registerTool('list_gym_workouts', {

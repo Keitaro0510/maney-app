@@ -1706,3 +1706,21 @@ D9 で「移行のためだけ」として置いた互換の `st`（DB の行 �
 - 色（`jobColorObj`・`jobColorById`）は、バイト先の並びを引数で受け取る形にした（`src/palette.ts` が state を読まなくなった）。DB の時刻を 'HH:MM' にする `hhmm` は `src/dates.ts` にまとめた
 - `DIRECT_TABLES` に `jobs`・`shifts`・`salary_actuals` を足し、`St`・`rowsToSt`・`stToRows`・`defaultSt` から外した。`src/compat.ts` は 425 行から 244 行になった
 - テスト: `tests/shifts.test.mjs`（新規。サーバーの写しを state に入れて、読む補助と変更を確かめる）。結合テストは、バイト先・シフト・給与の実績を直接保存する形にした（同じ月の給与の実績を2台で足したときの競合も）。画面の写しは、ボタンと入力欄の属性（バイト先の名前・並びの番号 → 行の ID）だけ変わった
+
+## D48: Claude（MCP）から毎月のお金（固定費）を変えられるようにする（2026-12-06）
+
+D37 では、MCP で書けるのを予定・タスク・シフトだけにした（D46 で、家計簿・お金は読むだけ）。固定費は `list_fixed_costs` で読めるだけで、Claude に「Claude の契約を Max に変えた」と言っても、反映できなかった。
+
+決定（2026-12-06。ユーザーの依頼）: Claude にだけ、毎月のお金を変えるツール（`add_fixed_cost`・`update_fixed_cost`・`switch_fixed_cost`・`delete_fixed_cost`）を出す。`list_fixed_costs` に `id` と `include_ended` を足す（今までの項目は変えない）。Muse など書けないつなぎ先には出さない（D46 のまま。DB でも止まる）
+
+理由: 契約の変更（値上げ・プラン変更・引き落とし日の変更）を、話しかけるだけで反映したい。予定・タスクと同じ設計にそろえる
+
+作り:
+- **アプリと同じ処理を通す**: 行の中身の決まり（`ruleProblem`）と「ある月から変える」（`switchFromMonthChanges`）を `src/monthly.ts` に置き、MCP（`supabase/functions/mcp/fixed-cost-logic.ts`）とアプリの「来月から金額を変える」（`changeFromNextMonthChanges`）が同じ関数を使う。保存はアプリと同じ `apply_op`
+- **ある月から変える（`switch_fixed_cost`）**: 元の行の「いつまで」を前の月にする変更と、新しい行を作る変更を、1回の `apply_op`（1つの取引）で送る。片方が DB の決まりに合わなければ、もう片方も入らない（ローカルで確かめた）。元の行の更新には読んだときの `updated_at` を付けるので、あとからアプリで変えられていたら、どちらも保存しない
+- **`update_fixed_cost` と使い分ける**: 金額・日を書き換えると、期間内のすべての月（過去も）が数え直される。説明文に「ある月から変わるときは switch_fixed_cost を使う」と書いた。`switch_fixed_cost` で、始まりの月と同じか前から変えようとしたら、誤りにして `update_fixed_cost` を案内する
+- **削除は予定と同じ**（`apply_op` の削除。履歴に残り、戻せる）。説明文に「消すより until_month で終わらせるほうがよい（過去の請求の見込みが変わらないため）」と書いた
+- 値の形: `kind` は `expense`／`income`、払い方は `card`／`bank`／`cash`（アプリの値）。月は `YYYY-MM`。日は 1〜31（その日がない月は月末として数える。アプリと同じ）。収入は口座に入るものとして払い方を持たない（アプリと同じ。`card`・`cash` やカードの名前を渡すと誤り）。カードは `list_cards` にある名前（`add_plan` と同じ選び方）
+- 依頼にあった `memo` は、`fixed_costs` にメモの列がないので受け付けない（列を足すなら、マイグレーションとアプリの画面も要る）
+- 作成元・最後に変えた人の印（`created_via`・`updated_via`。D46）は、`fixed_costs` にはない。Claude が変えた毎月のお金に印を出したいなら、列を足すマイグレーションが要る（今回はしていない）
+- 確かめたこと: Node のテスト（`tests/mcp-fixed-costs.test.mjs`。依頼の受け入れのシナリオ＝Claude を 2026-12 から Max 5x・16,500円・6日にすると、楽天カードの 2026-12-27 は ¥3,306 のまま、2027-01-27 は ¥13,194 増え、2027-02-27 以降も ¥16,500。`tests/monthly.test.mjs` に共通の関数）。ローカルの Supabase で、MCP の関数を動かし、OAuth のトークンで実際にツールを呼んで、同じシナリオと誤り・1つの取引・削除を確かめた（`scripts/check-mcp-tools.mjs`）

@@ -34,8 +34,17 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `list_card_bills` | カードごとの締め日・引き落とし日、確定と集計中の額（ユーザーの実額か、記録から数えた見込みか）、過去の実額 |
 | `list_salaries` | バイト先ごとの給料日と月ごとの額（実額か、シフトからの見込みか） |
 | `list_ledger` | 家計簿の記録（期間は366日まで。支出・収入・キーワード） |
-| `list_fixed_costs` | 毎月のお金（いつから・いつまで） |
+| `list_fixed_costs` | 毎月のお金（いつから・いつまで）。`id` つき（変えるツールで使う）。省くと、もう終わったもの（`until_month` が先月以前）は出さない。`include_ended: true` で出す |
 | `list_gym_workouts` | ジムの記録（種目ごとのセット・時間）と、行った日数・週ごとの回数 |
+
+**毎月のお金（固定費）を変えるツール**（D48。2026-12-06。Claude だけ）。行の中身の決まりと「ある月から変える」は、アプリと同じ `src/monthly.ts`（`ruleProblem`・`switchFromMonthChanges`。アプリの「来月から金額を変える」も同じ関数を通る）を `supabase/functions/mcp/fixed-cost-logic.ts` が使う。保存はアプリと同じ `apply_op`:
+
+| ツール | できること |
+|---|---|
+| `add_fixed_cost` | 毎月のお金を追加（名前・`kind` expense／income・金額・日・払い方 card／bank／cash・カード名・`from_month`／`until_month`（YYYY-MM））。金額・日・払い方・カードを言っていなければ聞く。収入は口座に入るものとして、払い方なし（アプリと同じ）。同じ名前で期間が重なるものがあれば、入れずに知らせる（`allow_duplicate`） |
+| `update_fixed_cost` | 毎月のお金を変える（変えた項目だけ）。`from_month`／`until_month` に null で制限を消す。**期間内のすべての月（過去も）が数え直される**ので、ある月から変わるときは `switch_fixed_cost` を使うよう説明に書いた |
+| `switch_fixed_cost` | ある月（`from_month`）から中身を変える。元を前の月で終わらせ、その月から新しいものを作る（**2つを1回の `apply_op`＝1つの取引**で）。新しいほうの「いつまで」は元を引き継ぐ。`from_month` が元の始まりの月と同じか前なら誤り（`update_fixed_cost` を案内）。終わらせたものと作ったもの（どちらも `id` つき）を返す |
+| `delete_fixed_cost` | 毎月のお金を削除（履歴に残り、戻せる。`delete_plan` と同じ）。やめたものは、消すより `until_month` で終わらせるよう説明に書いた（過去の請求の見込みが変わらないため） |
 
 **提案のツール**（D46。2026-12-04。書けないつなぎ先＝Muse などだけ。Claude は直接書くので出さない）。提案は保存されず、アプリの「承認待ち」に入る。ユーザーがアプリ（ホームの付箋 → シート）で承認したときだけ、アプリと同じ `apply_op` で保存される:
 
@@ -51,10 +60,10 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 - **足りない情報は、Claude が聞き返す**。`add_plan` の説明に「時間・予算・払い方（カードならどのカード）を、ユーザーが言っていないときは、呼ぶ前に必ず聞く。「なし」と言われたら省く」と書いてある。確実な保証はできない（Claude の判断）。最初から「何時、予算はいくら、カードで」と言えば、聞かずに入る
 - 予定の色は、Claude からは指定しない（アプリの新しい予定と同じ `pink`）
 - **保存は、アプリと同じ `apply_op`**（履歴・競合の検知・二重保存の防止つき）を、その人の権限で呼ぶ。削除も履歴に残り、戻せる（`docs/db/RESTORE.md`）。更新・削除は、読んだときの `updated_at` を `base` に付けるので、あとからアプリで変えられていたら、上書きせずに「変更されています」と返す
-- 触れるのは、`plans`・`tasks`・`shifts`・`cards`／`jobs`（名前を読むだけ。`jobs` の時給は、シフトを作るときのコピー元として内部で読むだけで、Claude には返さない）・`sync_state`（移行の番号）だけ。家計簿・残高・毎月のお金・カードの引き落とし・給料・ジムは、読むツールだけ（D46。書くツールはない）
+- 書けるのは、`plans`・`tasks`・`shifts`・`fixed_costs`（毎月のお金。D48）だけ。`cards`／`jobs` は名前を読むだけ（`jobs` の時給は、シフトを作るときのコピー元として内部で読むだけで、Claude には返さない）。`sync_state` は移行の番号を読む。家計簿・残高・カードの引き落とし・給料・ジムは、読むツールだけ（D46。書くツールはない）。毎月のお金を変えると、`list_card_bills`・`list_money_schedule`・`get_money_summary` の見込みにもすぐ出る（MCP は毎回 DB から読み、キャッシュを持たない）
 - **シフトは、アプリと同じく、退勤が出勤より後のものだけ**（日をまたぐシフトは、アプリの入力が受け付けず、給与の計算も想定していないので、Claude からも入れない。すでにある日をまたぐシフトは、`list_shifts` では読める）。休憩は、働く時間より短く（0〜720分）
 - 入力は、zod（形）と `logic.ts`（実在する日付・時刻・予算の範囲・終了時刻だけの指定・カードの名前）で検査する。誤りは、直し方が分かる文面で返す
-- DB や MCP に触れない部分は `supabase/functions/mcp/logic.ts` に分け、`tests/mcp-logic.test.mjs` で確かめる（Node。CI で動く）。実際の DB に対する確かめは `scripts/check-mcp-tools.mjs`（ローカルの Supabase。下の手順）
+- DB や MCP に触れない部分は `supabase/functions/mcp/logic.ts`・`fixed-cost-logic.ts` に分け、`tests/mcp-logic.test.mjs`・`tests/mcp-fixed-costs.test.mjs`（依頼の受け入れのシナリオも）で確かめる（Node。CI で動く）。実際の DB に対する確かめは `scripts/check-mcp-tools.mjs`（ローカルの Supabase。下の手順）
 
 ローカルで、ツールを実際に呼んで確かめる:
 ```bash
