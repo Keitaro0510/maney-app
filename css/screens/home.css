@@ -184,6 +184,26 @@
 #home-more .home-bud-bar .pbar{background:var(--ink);border-radius:1px}
 #home-more .home-bud-bar .pbar.over{background:var(--red)}
 
+/* 今月の着地の予想（D49）。予算の棒と同じ手書きの枠に、いま（青インク）・予想の幅（薄い青）・予想（青の縦線）・予算（赤ペンの縦線）を描く */
+.landing-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-top:8px;font-family:var(--hand);font-weight:600;font-size:15px;color:var(--sumi-soft)}
+.landing-line b{font-size:20px;color:var(--sumi)}
+.landing-arrow{color:var(--sumi-soft)}
+.landing-range{margin-top:2px;font-size:13px;color:var(--sumi-soft);font-variant-numeric:tabular-nums}
+.landing-bar{position:relative;height:16px;margin:8px 0 0;border:1.5px solid var(--sumi);border-radius:3px;overflow:hidden}
+.landing-bar > span{position:absolute;top:0;bottom:0}
+.landing-range-band{background:color-mix(in srgb, var(--ink) 18%, transparent)}
+.landing-spent{left:0;background:var(--ink)}
+.landing-mark{width:2px;margin-left:-1px}
+.landing-mark.forecast{background:var(--ink)}
+.landing-mark.budget{background:var(--red)}
+.landing-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:12px;color:var(--sumi-soft)}
+.landing-legend .k::before{content:"";display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border-radius:2px}
+.landing-legend .k.spent::before{background:var(--ink)}
+.landing-legend .k.forecast::before{width:2px;background:var(--ink)}
+.landing-legend .k.budget::before{width:2px;background:var(--red)}
+.landing-verdict{margin-top:8px;font-family:var(--hand);font-weight:600;font-size:15px;color:var(--sumi)}
+.landing-verdict.over{color:var(--red)}
+
 /* ===== 棒人間の動きを選ぶシート（D42 の追記。src/react/mascot-sheet.tsx）=====
    <dialog> を画面いっぱいに広げ、中の背景とシートを Motion で出し入れする。後ろの棒人間が動くのが見えるように、幕はほかのシートより薄くする。
    シートは方眼紙の1枚、動きのボタンは白いラベルシール（押すと沈む） */

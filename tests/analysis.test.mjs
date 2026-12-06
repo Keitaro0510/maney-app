@@ -1,7 +1,7 @@
 // 分析の計算（src/analysis.ts）。D28。実行: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthlyTotals } from '../src/analysis.ts'; // Node が型を消して読む（D17）
+import { monthlyTotals, monthEndForecast } from '../src/analysis.ts'; // Node が型を消して読む（D17）
 
 // 家計簿の記録は、行にカテゴリの名前を添えた形（src/ledger.ts の LedgerEntry。D47 の手順3）
 const e = (date, kind, amount) => ({ date, kind, amount, category: '' });
@@ -239,4 +239,32 @@ test('compareEventDays: 該当の日がなければ平均は0（0で割らない
   const r = compareEventDays([], new Set(), '2026-01-01', '2026-01-03');
   assert.deepEqual(r.withEvent, { days: 0, total: 0, avg: 0 });
   assert.equal(r.without.days, 3);
+});
+
+// ---------------- 月末の着地の予想（D49） ----------------
+
+test('monthEndForecast: 今月ここまで ＋ 過去の月の「翌日〜月末」の平均。幅は少ない月・多い月', () => {
+  const ledger = [
+    e('2026-12-01', 'expense', 3000), e('2026-12-07', 'expense', 2000),
+    e('2026-12-08', 'expense', 99999), // 今日より後の日付は、ここまでに数えない
+    e('2026-12-05', 'income', 50000), // 収入は数えない
+    e('2026-11-03', 'expense', 7000), e('2026-11-07', 'expense', 1000), // 7日までは、残りの日に入らない
+    e('2026-11-08', 'expense', 10000), e('2026-11-30', 'expense', 2000),
+    e('2026-10-20', 'expense', 30000), e('2026-10-31', 'income', 80000),
+  ];
+  const f = monthEndForecast(ledger, '2026-12-07');
+  assert.deepEqual(f, {
+    spent: 5000, typical: 21000, low: 12000, high: 30000,
+    forecast: 26000, forecastLow: 17000, forecastHigh: 35000, months: 2,
+  });
+});
+
+test('monthEndForecast: 記録のない月は数えない。使える月がなければ null。短い月は残り 0', () => {
+  assert.equal(monthEndForecast([e('2026-12-01', 'expense', 100)], '2026-12-07'), null);
+  // 9月（記録なし）は飛ばし、6か月より前（2026-05）は使わない
+  const ledger = [e('2026-11-10', 'expense', 4000), e('2026-05-10', 'expense', 999)];
+  assert.equal(monthEndForecast(ledger, '2026-12-07').months, 1);
+  // 3/31 の予想: 2月には31日がないので、2月の残りは 0
+  const march = monthEndForecast([e('2026-02-10', 'expense', 5000), e('2026-03-31', 'expense', 100)], '2026-03-31');
+  assert.deepEqual([march.spent, march.typical, march.forecast], [100, 0, 100]);
 });

@@ -14,6 +14,7 @@ import { allCards, cycle, getActualCard, cardCloseDay } from '../cards.ts';
 import { allJobs, allShifts, activeJobs, jobName, jobPayDay, jobCloseDayNum, totalShiftIncForJob, getActualSalary, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn, monthlyPayLabel } from './monthly.ts';
 import { ledgerEntries, inMonth } from '../ledger.ts';
+import { monthEndForecast } from '../analysis.ts';
 import { plansOnDay } from '../plans.ts';
 import { planColor } from '../palette.ts';
 import { renderHomeTasks } from './tasks.ts';
@@ -128,11 +129,36 @@ function renderHomeUpcoming(rows: Rows): void{
 }
 
 // くわしく（画面を開いているときだけ描く。グラフは見えていないと大きさが決まらないため）
-function renderHomeMore(): void{renderBalanceChart();renderTimeline();renderHomeBudget();}
+function renderHomeMore(): void{renderBalanceChart();renderTimeline();renderHomeBudget();renderLanding();}
 // 「くわしく」の画面（下から出る）を開く。グラフは、画面が見えてから描く
 let closeHomeMoreFn: (() => void) | null=null;
 export function openHomeMore(opener: HTMLElement): void{closeHomeMoreFn=MoneyUI.openSheet(MoneyUI.dialogById('home-more'),opener);renderHomeMore();}
 export function closeHomeMore(): void{if(closeHomeMoreFn)closeHomeMoreFn();}
+// 「¥18.5万」の形（1万未満は「¥3,400」）。予想は目安なので、細かい桁は出さない
+const yenMan=(v: number): string=>Math.abs(v)<10000?'¥'+Math.round(v).toLocaleString():'¥'+(Math.round(v/1000)/10).toLocaleString()+'万';
+// 今月の着地の予想（D49）。いまの支出・予想・幅を文字で、棒に「いま」「予想」「予算」の位置を出す
+function renderLanding(): void{
+  const box=MoneyUI.elementById('h-landing');
+  const f=monthEndForecast(ledgerEntries(currentRows()),getToday());
+  if(!f){box.innerHTML='<p class="home-more-note">先月までの家計簿がたまると、予想が出ます</p>';return;}
+  const bud=currentSettings().budget||0;
+  const scale=Math.max(f.forecastHigh,bud,1),pct=(v: number): string=>(Math.min(100,v/scale*100)).toFixed(1)+'%';
+  const over=bud>0?f.forecast-bud:0;
+  const verdict=bud<=0?'':over>0?`<p class="landing-verdict over">予算を 約${yenMan(over)} こえそう</p>`:`<p class="landing-verdict">予算に 約${yenMan(-over)} 余りそう</p>`;
+  const nextDay=gD()+1,dim=new Date(gY(),gM()+1,0).getDate();
+  const basis=nextDay>dim?'今日で月末なので、いまの支出がそのまま着地です':`過去${f.months}か月の、${nextDay}日〜月末の支出の平均（¥${f.typical.toLocaleString()}）を足した見込み`;
+  box.innerHTML=`<p class="landing-line"><span>いま ¥${f.spent.toLocaleString()}</span><span class="landing-arrow" aria-hidden="true">→</span><span>月末は <b>約${yenMan(f.forecast)}</b></span></p>`+
+    // 幅は、少ない月と多い月で違うときだけ出す（過去の月が1つだけなら同じになる）
+    (yenMan(f.forecastLow)!==yenMan(f.forecastHigh)?`<p class="landing-range">（${yenMan(f.forecastLow)}〜${yenMan(f.forecastHigh)}）</p>`:'')+
+    `<div class="landing-bar" role="img" aria-label="いまの支出 ${f.spent.toLocaleString()}円、予想 ${f.forecast.toLocaleString()}円${bud>0?'、予算 '+bud.toLocaleString()+'円':''}">`+
+      `<span class="landing-range-band" style="left:${pct(f.forecastLow)};width:calc(${pct(f.forecastHigh)} - ${pct(f.forecastLow)})"></span>`+
+      `<span class="landing-spent" style="width:${pct(f.spent)}"></span>`+
+      `<span class="landing-mark forecast" style="left:${pct(f.forecast)}"></span>`+
+      (bud>0?`<span class="landing-mark budget" style="left:${pct(bud)}"></span>`:'')+
+    `</div>`+
+    `<p class="landing-legend"><span class="k spent">いま</span><span class="k forecast">予想</span>${bud>0?`<span class="k budget">予算 ¥${bud.toLocaleString()}</span>`:''}</p>`+
+    verdict+`<p class="home-more-note">${basis}</p>`;
+}
 function renderHomeBudget(): void{
   const y=gY(),m=gM(),lexp=inMonth(rowsOf('ledger_entries'),y,m).filter(l=>l.kind==='expense').reduce((a,l)=>a+l.amount,0);
   const bud=currentSettings().budget||0,pct=bud>0?Math.min(100,Math.round(lexp/bud*100)):0;

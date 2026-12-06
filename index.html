@@ -426,6 +426,11 @@
     <p class="home-bud"><span id="h-budused"></span><span id="h-budlbl">予算 ¥0</span></p>
     <div class="pwrap home-bud-bar"><div class="pbar" id="h-prog"></div></div>
   </section>
+  <section class="home-more-sec" aria-labelledby="home-landing-title">
+    <h3 class="tape-label bleed" id="home-landing-title">今月の着地の予想</h3>
+    <!-- 月末の支出の予想（D49。src/screens/home.ts の renderLanding。計算は src/analysis.ts の monthEndForecast） -->
+    <div id="h-landing"></div>
+  </section>
 </dialog>
 
 <!-- タスクの編集（D3） -->
