@@ -233,4 +233,33 @@
 </div>
 </div>
 </section>
+<section class="home-more-sec" aria-labelledby="home-landing-title">
+<h3 class="tape-label bleed" id="home-landing-title">今月の着地の予想</h3>
+<!-- 月末の支出の予想（D49。src/screens/home.ts の renderLanding。計算は src/analysis.ts の monthEndForecast） -->
+<div id="h-landing">
+<p class="landing-line">
+<span>いま ¥8,300</span>
+<span class="landing-arrow" aria-hidden="true">→</span>
+<span>月末は <b>約¥1.1万</b>
+</span>
+</p>
+<div class="landing-bar" role="img" aria-label="いまの支出 8,300円、予想 11,300円、予算 80,000円">
+<span class="landing-range-band" style="left: 14.1%; width: calc(0%);">
+</span>
+<span class="landing-spent" style="width: 10.4%;">
+</span>
+<span class="landing-mark forecast" style="left: 14.1%;">
+</span>
+<span class="landing-mark budget" style="left: 100%;">
+</span>
+</div>
+<p class="landing-legend">
+<span class="k spent">いま</span>
+<span class="k forecast">予想</span>
+<span class="k budget">予算 ¥80,000</span>
+</p>
+<p class="landing-verdict">予算に 約¥6.9万 余りそう</p>
+<p class="home-more-note">過去1か月の、13日〜月末の支出の平均（¥3,000）を足した見込み</p>
+</div>
+</section>
 </dialog>

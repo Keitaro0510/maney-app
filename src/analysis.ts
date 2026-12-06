@@ -245,3 +245,38 @@ export function compareEventDays(ledger: LedgerFacts[], events: Set<string>, sta
   for (const g of [withEvent, without]) g.avg = g.days ? Math.round(g.total / g.days) : 0;
   return { withEvent, without };
 }
+
+export type MonthEndForecast = {
+  /** 今月の1日から today までの支出 */
+  spent: number;
+  /** 過去の月の「today の翌日〜月末」の支出の平均・少ない月・多い月 */
+  typical: number; low: number; high: number;
+  /** 月末の着地の予想（spent ＋ 平均）と、その幅（spent ＋ 少ない月・多い月） */
+  forecast: number; forecastLow: number; forecastHigh: number;
+  /** 平均に使った月の数（記録のある月だけ数える） */
+  months: number;
+};
+
+/**
+ * 月末の支出の着地の予想（D49。やり方1）。「今月ここまで使った額」に、過去の月の「同じ日の翌日〜月末」に使った額の平均を足す。
+ * 過去の月は、今月の前の months か月のうち、家計簿の記録（支出か収入）が1件でもある月だけ使う（使い始める前の月を 0 と数えないため）。
+ * 短い月（今日が31日で、その月に31日がない など）は、残りの日が無いので 0。使える月が1つもなければ null
+ */
+export function monthEndForecast(ledger: LedgerFacts[], today: string, months = 6): MonthEndForecast | null {
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)) - 1, day = Number(today.slice(8, 10));
+  const prefixOf = (yy: number, mm: number): string => `${yy}-${String(mm + 1).padStart(2, '0')}-`;
+  const expenseOf = (l: LedgerFacts): number => (l.kind === 'expense' ? Number(l.amount) || 0 : 0);
+  const thisPrefix = prefixOf(y, m);
+  const spent = ledger.filter(l => l.date.startsWith(thisPrefix) && l.date <= today).reduce((a, l) => a + expenseOf(l), 0);
+  const rest: number[] = [];
+  for (let i = 1; i <= months; i++) {
+    const p = addM(y, m, -i), prefix = prefixOf(p.y, p.m);
+    const inMonth = ledger.filter(l => l.date.startsWith(prefix));
+    if (!inMonth.length) continue;
+    rest.push(inMonth.filter(l => Number(l.date.slice(8, 10)) > day).reduce((a, l) => a + expenseOf(l), 0));
+  }
+  if (!rest.length) return null;
+  const typical = Math.round(rest.reduce((a, v) => a + v, 0) / rest.length);
+  const low = Math.min(...rest), high = Math.max(...rest);
+  return { spent, typical, low, high, forecast: spent + typical, forecastLow: spent + low, forecastHigh: spent + high, months: rest.length };
+}
