@@ -20,6 +20,8 @@ import {
   moneySummary, moneySchedule, cardBills, salaries, formatLedger, formatFixedCost, gymView, daySchedule,
   type Rows,
 } from './money-view.ts'
+import { weeklyReview, reviewWeekStart, reviewInputFromRows, gymFromRows, type GymRows } from '../../../src/weekly-review.ts'
+import type { DbRows } from '../../../src/rows.ts'
 import { buildCardBillProposal, buildSalaryProposal, planPayload, taskPayload, formatProposal } from './proposal-logic.ts'
 import {
   buildNewFixedCost, buildFixedCostUpdate, buildFixedCostSwitch, findOverlappingFixedCost, isEnded, describeFixedCost,
@@ -581,6 +583,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   registerMoneyTools(server, db)
+  registerWeeklyReviewTools(server, db, writeTool)
   // 書けないつなぎ先（Muse など）には、代わりに「提案」のツールを出す（アプリで承認したものだけ保存される。D46）
   if (!canWrite) registerProposalTools(server, db)
 
@@ -710,6 +713,69 @@ function registerMoneyTools(server: McpServer, db: Db): void {
     for (let i = 0; i < ids.length; i += 100) sets.push(...await selectAll(db, 'gym_sets', 'workout_id, exercise_id, kg, reps, rpe, position', q => q.in('workout_id', ids.slice(i, i + 100))))
     const exercises = await selectAll(db, 'gym_exercises', 'id, name')
     return text(`${start}〜${end} のジムの記録です。`, gymView(workouts, sets, exercises))
+  })
+}
+
+/** 週1回のふりかえり（D49）。数字は、アプリのポップアップと同じ計算（src/weekly-review.ts）。
+ *  get_weekly_review はだれでも読める。save_weekly_review は Claude だけ（DB でも Claude だけが書ける） */
+const REVIEW_STYLE = [
+  '日本語で、友だちに話すようなやさしい口調。です・ます調でよい',
+  '数字は get_weekly_review の sections にあるものだけを使う。ない数字を作らない・計算し直さない',
+  '全体で300〜600字くらい。2〜4段落。段落の間は空の行',
+  'Markdown の記号（#・*・-・表）は使わない。アプリはそのままの文字で出す',
+  '責めない。使いすぎた週も、理由（予定・週末など）と次の週の見通しにつなげる',
+  'ジムの自己ベストなど、よかったことがあれば1つ触れる',
+]
+function registerWeeklyReviewTools(server: McpServer, db: Db, writeTool: typeof server.registerTool): void {
+  const monday = date.refine(d => new Date(`${d}T00:00:00Z`).getUTCDay() === 1, '月曜の日付にしてください')
+  /** 今のふりかえりの週（日本時間の日曜21時から、その週）。Deno は UTC なので、日本時間に9時間ずらした日時で数える */
+  const currentWeek = (): string => reviewWeekStart(new Date(Date.now() + 9 * 3600000))
+  /** 家計簿は「今日の95日前」から読むので、比べる4週を含めて数えられる週だけ受け付ける */
+  const weekProblem = (week: string, today: string): string | null =>
+    week > today ? 'まだ始まっていない週です'
+      : week < addDays(today, -56) ? '8週より前の週は、ふりかえれません（比べる前の週の家計簿を読まないため）' : null
+
+  server.registerTool('get_weekly_review', {
+    description: '週1回のふりかえり（月〜日）の数字: 支出と前の週との比べ・気づいたこと・ジム・次の週（予定・給料日・カードの引き落とし・使えるお金）。アプリが日曜21時から出すポップアップと同じ計算。week_start を省くと、今のふりかえりの週（日曜21時までは前の週）。Claude が書いた文（claude_text）がもうあれば、それも返す。',
+    inputSchema: z.object({ week_start: monday.optional().describe('週の月曜の日付（省くと今のふりかえりの週）') }),
+    annotations: { readOnlyHint: true },
+  }, async ({ week_start }) => {
+    const today = todayJst()
+    const week = week_start ?? currentWeek()
+    const bad = weekProblem(week, today)
+    if (bad) return problem(bad)
+    const weekEnd = addDays(week, 6)
+    const [rows, workouts, exercises, saved] = await Promise.all([
+      moneyRows(db, today),
+      selectAll(db, 'gym_workouts', 'id, date', q => q.lte('date', weekEnd)),
+      selectAll(db, 'gym_exercises', 'id, name'),
+      db.from('weekly_reviews').select('body, updated_at').eq('week_start', week).maybeSingle(),
+    ])
+    const ids = workouts.map(w => String(w.id))
+    const sets: Row[] = []
+    for (let i = 0; i < ids.length; i += 100) sets.push(...await selectAll(db, 'gym_sets', 'workout_id, exercise_id, kg, reps', q => q.in('workout_id', ids.slice(i, i + 100))))
+    const gym = gymFromRows({ workouts, sets, exercises } as unknown as GymRows)
+    const review = weeklyReview(reviewInputFromRows(rows as unknown as DbRows, today, gym), week)
+    return text(`${review.range} のふりかえりの数字です。`, {
+      week_start: review.weekStart, week_end: review.weekEnd, range: review.range, sections: review.sections,
+      claude_text: saved.data?.body ?? null, claude_text_updated_at: saved.data?.updated_at ?? null,
+      writing_guide: REVIEW_STYLE,
+      notes: ['sections は、アプリのポップアップに「もとの数字」として出るもの', 'save_weekly_review で文を入れると、アプリのポップアップに先に出る（Claude だけが入れられる）'],
+    })
+  })
+
+  writeTool('save_weekly_review', {
+    description: `週1回のふりかえりの文を、アプリに入れる（Claude だけ）。アプリは日曜21時からのポップアップで、この文を先に出し、数字は「もとの数字」として下に畳む。先に get_weekly_review で、同じ週の数字を読んでから書く。同じ週にもう一度入れると上書きする。書き方: ${REVIEW_STYLE.join('。')}。`,
+    inputSchema: z.object({
+      week_start: monday.describe('週の月曜の日付（get_weekly_review の week_start）'),
+      body: z.string().trim().min(1).max(3000).describe('ふりかえりの文（段落の間は空の行。Markdown は使わない）'),
+    }),
+  }, async ({ week_start, body }) => {
+    const bad = weekProblem(week_start, todayJst())
+    if (bad) return problem(bad)
+    const { error } = await db.from('weekly_reviews').upsert({ week_start, body }, { onConflict: 'user_id,week_start' })
+    if (error) return problem(`入れられませんでした: ${error.message}`)
+    return text(`${week_start} の週のふりかえりの文を入れました。アプリのポップアップに出ます（ユーザーがその週をもう閉じていたら、出ません）。`)
   })
 }
 
