@@ -95,6 +95,33 @@ test('開いたときのタスクと、ホーム', async ({ page }) => {
   await shot(page, 'home-more.png', { fullPage: false });
 });
 
+
+// ほかのテストがデータを変える前に動かす（予定やお金の数字が、そのテストの残したデータで変わるため）
+test('週1回のふりかえり: 「今日のタスク」を閉じると出る。×で閉じたら、その週はもう出ない（D49）', async ({ page }) => {
+  await open(page, '/', { weeklyReview: true });
+  await expect(page.locator('#task-startup')).toBeVisible();
+  await expect(page.locator('#weekly-review')).not.toBeVisible();
+  await page.locator('#task-startup [data-task-action="close"]').click();
+  const review = page.locator('#weekly-review');
+  await expect(review).toBeVisible();
+  await settle(page);
+  await expect(page.locator('#weekly-review-range')).toHaveText('11/2（月）〜11/8（日）');
+  await expect(page.locator('#weekly-review-title')).toHaveText('先週のふりかえり'); // 11/12（木）に開いたので
+  // 使えるお金は、前のテストが変えたデータで毎回変わるので、比べない（DOM は決まった文字に置き換え、写真では隠す）
+  const html = (await dom(page, '#weekly-review')).replace(/使えるお金は ¥[\d,]+/, '使えるお金は ¥（比べない）');
+  expect.soft(html).toMatchSnapshot('weekly-review.html');
+  await shot(page, 'weekly-review.png', { fullPage: false, mask: [page.locator('canvas'), page.locator('.weekly-review-next li:last-child')] });
+  await page.locator('#weekly-review-close').click();
+  await expect(review).not.toBeVisible();
+  // 開き直しても、同じ週はもう出ない
+  await page.reload();
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('login-screen')).display === 'none');
+  await settle(page);
+  await closeAll(page);
+  await page.waitForTimeout(500);
+  await expect(review).not.toBeVisible();
+});
+
 test('カレンダー（月と日の詳細）', async ({ page }) => {
   await open(page);
   await closeAll(page);
@@ -1022,29 +1049,4 @@ test('提案: ホームの付箋から、承認・却下できる（D46）', asy
   expect(rows).toHaveLength(1);
   const bills = await fetch(`${url}/rest/v1/card_bill_actuals?select=id&bill_month=eq.2027-02-01`, { headers: { apikey: key, Authorization: `Bearer ${login.access_token}` } }).then(r => r.json());
   expect(bills).toHaveLength(0);
-});
-
-test('週1回のふりかえり: 「今日のタスク」を閉じると出る。×で閉じたら、その週はもう出ない（D49）', async ({ page }) => {
-  await open(page, '/', { weeklyReview: true });
-  await expect(page.locator('#task-startup')).toBeVisible();
-  await expect(page.locator('#weekly-review')).not.toBeVisible();
-  await page.locator('#task-startup [data-task-action="close"]').click();
-  const review = page.locator('#weekly-review');
-  await expect(review).toBeVisible();
-  await settle(page);
-  await expect(page.locator('#weekly-review-range')).toHaveText('11/2（月）〜11/8（日）');
-  await expect(page.locator('#weekly-review-title')).toHaveText('先週のふりかえり'); // 11/12（木）に開いたので
-  // 使えるお金は、前のテストが変えたデータで毎回変わるので、比べない（DOM は決まった文字に置き換え、写真では隠す）
-  const html = (await dom(page, '#weekly-review')).replace(/使えるお金は ¥[\d,]+/, '使えるお金は ¥（比べない）');
-  expect.soft(html).toMatchSnapshot('weekly-review.html');
-  await shot(page, 'weekly-review.png', { fullPage: false, mask: [page.locator('canvas'), page.locator('.weekly-review-next li:last-child')] });
-  await page.locator('#weekly-review-close').click();
-  await expect(review).not.toBeVisible();
-  // 開き直しても、同じ週はもう出ない
-  await page.reload();
-  await page.waitForFunction(() => getComputedStyle(document.getElementById('login-screen')).display === 'none');
-  await settle(page);
-  await closeAll(page);
-  await page.waitForTimeout(500);
-  await expect(review).not.toBeVisible();
 });
