@@ -53,7 +53,7 @@ bash scripts/db-test-docker.sh 05_tasks   # 名前に 05_tasks を含むテス�
 
 ## アプリのテスト（Node）
 
-`src/` のデータの層（`data.ts`）・互換層（`compat.ts`）・計算は、Node だけでテストできる。Node は `.ts` の型を消してそのまま読む（D17）ので、Node.js 24 が要る（22.18 より古いと読めない）。
+`src/` のデータの層（`data.ts`）・計算（`money.ts`・`ledger.ts`・`settings.ts` など）は、Node だけでテストできる。Node は `.ts` の型を消してそのまま読む（D17）ので、Node.js 24 が要る（22.18 より古いと読めない）。
 
 ```bash
 node --test "tests/*.test.mjs"
@@ -61,7 +61,7 @@ node --test "tests/*.test.mjs"
 
 このテストは、PR を出したときと main に入ったときに、GitHub Actions でも自動で動く（[`.github/workflows/test.yml`](../../.github/workflows/test.yml)）。ローカルの Supabase が要るテストは、まだ CI では動かさない。
 
-互換層のテストは、DB の逆の変換（`private.export_to_user_data`）の結果と比べる。DB の変換を変えたら、ローカルの Supabase でテストのデータを作り直す。
+テストのデータ（`tests/fixtures/compat-fixture.json`）は、ローカルの Supabase で作った「テーブルの行」と「DB の逆の変換（`private.export_to_user_data`）の結果」。家計簿の表示（`tests/ledger.test.mjs`）は、この逆の変換の結果と比べる。DB の変換を変えたら、ローカルの Supabase でテストのデータを作り直す（ファイルの名前は、互換層があったころのまま）。
 
 ```bash
 docker exec -i supabase_db_maney-app psql -U postgres -q -At -v ON_ERROR_STOP=1 < tests/fixtures/compat_fixture.sql > tests/fixtures/compat-fixture.json

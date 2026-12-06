@@ -1,15 +1,16 @@
 // 保存・送信・読み込みの流れ（D19 の手順4）。js/app-core.js から移した。
 // - 状態は src/state.ts の入れ物。DOM には触らず、起動するときに src/main.ts から渡す UiPort だけを呼ぶ（バナーのボタンで動かす操作も、ここで作って渡す）
-// - Supabase のクライアント（src/supa.ts が作る）と、st の既定値（defaultSt・fixDefaults）も src/main.ts から受け取る
+// - Supabase のクライアント（src/supa.ts が作る）も src/main.ts から受け取る
 //
 // サーバーの写し（server）: 新しいテーブルから読んだ行と、その updated_at。src/data.ts で読む
 // 送信待ち（outbox）: まだ送れていない操作の列。この端末に保存し、再起動しても残す
-// 画面のデータ（st）: サーバーの写しに送信待ちを重ねた行から、互換層（src/compat.ts）で組み立てる
-// 保存: 画面で st を変えたら、互換層で行に戻し、前の行との違いを1つの操作にして送信待ちに入れ、順に apply_op で送る
-import { rowsToSt, stToRows, type St } from './compat.ts';
+// 今の行（currentRows）: サーバーの写しに送信待ちを重ねたもの。画面と計算は、これを読む（D47 で互換層をなくした）
+// 保存: 画面は変えたい行の変更を saveRows に渡す。1回の呼び出しを1つの操作にして送信待ちに入れ、順に apply_op で送る
 import type { DbRows } from './rows.ts';
+import { firstSaveChanges, settingsOf, type Settings } from './settings.ts';
+import { getToday } from './dates.ts';
 import {
-  acknowledge, applyOutbox, checkDirectChanges, COMPAT_TABLES, diffRows, discardOp, loadAllTables, makeOp, rewriteForOverwrite, sendOp,
+  acknowledge, applyOutbox, checkDirectChanges, discardOp, loadAllTables, makeOp, rewriteForOverwrite, sendOp,
   type Change, type Conflict, type Op, type Rows, type Server, type SupaClient,
 } from './data.ts';
 import { state } from './state.ts';
@@ -36,9 +37,6 @@ export interface SyncDeps {
   ui: UiPort;
   /** 端末の保存場所のキーの頭（本番は maney:prod:。src/env.ts） */
   storagePrefix: string;
-  /** st の既定値と、足りない項目を埋める処理（src/state.ts） */
-  defaultSt(): St;
-  fixDefaults(): void;
   /** テストで差し替える */
   storage?: Pick<Storage, 'getItem' | 'setItem'>;
   newId?(): string;
@@ -105,25 +103,21 @@ export function store(name: string, value: unknown): void {
   }
 }
 
-// ---------- 今の行と st ----------
+// ---------- 今の行 ----------
 
 /** 今の行（サーバーの写しに、送信待ちを重ねたもの）。まだサーバーから読み込めていないときは、空の行（お金の計算が止まらないように） */
 export function currentRows(): Rows {
   return state.server ? applyOutbox(state.server.rows, state.outbox) : {};
 }
 
-/** 1つのテーブルの今の行を、そのテーブルの型で返す（互換の st を通さない画面が読む。D47）。読み込む前は空 */
-export function rowsOf<K extends keyof DbRows>(table: K): NonNullable<DbRows[K]> {
-  return (currentRows()[table] || []) as unknown as NonNullable<DbRows[K]>;
+/** 今の設定（設定の行がなければ既定の値。D47 の手順6） */
+export function currentSettings(): Settings {
+  return settingsOf(currentRows() as DbRows, getToday());
 }
 
-/** 今の行から、画面のデータ（互換の st）を作り直す。サーバーの写しがなければ false */
-export function rebuildSt(): boolean {
-  if (!state.server) return false;
-  const { defaultSt, fixDefaults } = need();
-  state.st = rowsToSt(currentRows() as DbRows) || defaultSt();
-  fixDefaults();
-  return true;
+/** 1つのテーブルの今の行を、そのテーブルの型で返す（画面が読む。D47）。読み込む前は空 */
+export function rowsOf<K extends keyof DbRows>(table: K): NonNullable<DbRows[K]> {
+  return (currentRows()[table] || []) as unknown as NonNullable<DbRows[K]>;
 }
 
 // ---------- 保存 ----------
@@ -131,36 +125,6 @@ export function rebuildSt(): boolean {
 function showNotLoaded(): void {
   need().ui.showBanner('まだサーバーから読み込めていないので、保存できません。',
     [{ label: 'もう一度読み込む', onclick: loadRemote, primary: true }]);
-}
-
-/**
- * 保存: 画面の処理は st を変えてから save() を呼ぶ。そのあとの描画は、作り直した st で行われる。
- * st の外のテーブル（tasks・plans など。D1・D47）は saveRows で保存する
- */
-export function save(): void {
-  const { ui, newId, now: clock } = need();
-  if (!state.server) {
-    rebuildSt();
-    showNotLoaded();
-    return;
-  }
-  try {
-    const now = clock().toISOString();
-    const before = currentRows();
-    const after = stToRows(state.st, before as DbRows, { newId, now });
-    // 互換の st が持つテーブルだけを比べる（tasks などは st にないので、比べると全部「消えた」と見なしてしまう。D1）
-    queueChanges(diffRows(before, after, COMPAT_TABLES), now);
-  } catch (e) {
-    console.warn('保存できませんでした:', e);
-    rebuildSt();
-    ui.renderCurrentSection();
-    ui.showBanner('保存できませんでした。変えた内容は取り消しました。\n' + errText(e),
-      [{ label: '閉じる', onclick: () => ui.hideBanner() }]);
-    return;
-  }
-  rebuildSt(); // 新しい記録にも _id が付く（続けて編集しても、同じ行の更新になる）
-  ui.updateSyncStatus();
-  void flushOutbox();
 }
 
 /** 変更の列を1つの操作にして、送信待ちに積む（端末にも保存する） */
@@ -174,19 +138,22 @@ export function queueChanges(changes: Change[], now: string): void {
 }
 
 /**
- * 互換の st を通さずに、行を直接保存する入り口（tasks など。D1）。1回の呼び出しが1つの操作になる。
+ * 行を保存する入り口（D1・D47。画面の保存は、すべてここを通る）。1回の呼び出しが1つの操作になる。
  * changes: [{table, action: 'insert'|'update'|'delete', id, row}]。row にはサーバーが決める列（id・user_id・日時）を入れない。
  * base（読み込んだときの updated_at）は makeOp が付ける。保存した行は currentRows()[table] で読める。
+ * 新しいユーザーの最初の保存（設定の行がまだない）なら、設定の行も同じ操作の先頭に入れる（今まで互換の st の最初の保存で作っていた。D47）。
  * 保存できたら true。できなければ知らせを出して false（送信待ちには積まない）
  */
 export function saveRows(changes: unknown): boolean {
-  const { ui, now } = need();
+  const { ui, now, newId } = need();
   if (!state.server) {
     showNotLoaded();
     return false;
   }
   try {
-    queueChanges(checkDirectChanges(changes), now().toISOString());
+    const checked = checkDirectChanges(changes);
+    const first = checked.some(c => c.table === 'settings') ? [] : firstSaveChanges(currentRows() as DbRows, getToday(), newId);
+    queueChanges([...first, ...checked], now().toISOString());
   } catch (e) {
     console.warn('保存できませんでした:', e);
     ui.showBanner('保存できませんでした。\n' + errText(e), [{ label: '閉じる', onclick: () => ui.hideBanner() }]);
@@ -253,7 +220,6 @@ export async function loadRemote(): Promise<void> {
     state.server = server;
     store('server', server);
     state.remoteReady = true;
-    rebuildSt();
     if (!state.sendBlocked) ui.hideBanner();
     ui.renderCurrentSection();
     console.log('サーバーから読み込みました', server.loadedAt);
@@ -317,7 +283,6 @@ export async function overwriteWithMine(op: Op, conflicts: Conflict[]): Promise<
   store('outbox', state.outbox);
   state.sendBlocked = null;
   ui.hideBanner();
-  rebuildSt();
   ui.renderCurrentSection();
   await flushOutbox();
   if (!state.outbox.length) await loadRemote(); // 別の端末の、ほかの変更も読み込む
@@ -362,8 +327,7 @@ export function showSendError(op: Op, error: unknown): void {
         store('outbox', state.outbox);
         state.sendBlocked = null;
         ui.hideBanner();
-        rebuildSt();
-        ui.renderCurrentSection();
+            ui.renderCurrentSection();
         void flushOutbox();
       } },
       { label: 'もう一度送る', onclick: () => { state.sendBlocked = null; ui.hideBanner(); void flushOutbox(); }, primary: true },

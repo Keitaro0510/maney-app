@@ -1,8 +1,8 @@
 // 家計簿の入力・一覧・グラフ（D20 の 7）。記録は互換の st を通さず、ledger_entries の行を直接読み書きする（D47 の手順3）。
-// カテゴリの一覧（st.catExp・catInc）は、カテゴリを移す手順6まで st から読む。保存するときに、名前からカテゴリの行の id を探す
+// カテゴリの一覧は categories の行から読む（D47 の手順6）。保存するときに、名前からカテゴリの行の id を探す
 import { renderHome } from './home.ts';
-import { state } from '../state.ts';
-import { save, saveRows, rowsOf, currentRows } from '../sync.ts';
+import { saveRows, rowsOf, currentRows } from '../sync.ts';
+import { categoryNames, categoryIdFor, type Kind } from '../categories.ts';
 import { getToday, getNow, addM, ds2d, DAYS } from '../dates.ts';
 import { followMonth } from '../clock.ts';
 import * as ink from './ledger-ink.ts';
@@ -10,7 +10,7 @@ import { onThemeChange } from '../theme.ts';
 import * as ui from '../ui.ts';
 import { renderCurrentSection } from '../navigation.ts';
 import { renderCal, refreshDayViews } from './calendar.ts';
-import { ledgerEntries, inMonth, payLabel, ledgerFields, insertLedger, updateLedger, deleteLedgerChange, nextLedgerPosition, categoryIdByName, type LedgerEntry } from '../ledger.ts';
+import { ledgerEntries, inMonth, payLabel, ledgerFields, insertLedger, updateLedger, deleteLedgerChange, nextLedgerPosition, type LedgerEntry } from '../ledger.ts';
 import { renderCardList } from './cards.ts';
 import { queueCelebration } from '../mascot-motion.ts';
 import { renderAnalysis } from './analysis.tsx';
@@ -31,18 +31,13 @@ const yenSigned = (v: number): string => (v<0?'-':'')+'¥'+Math.abs(v).toLocaleS
 export const allLedger = (): LedgerEntry[] => ledgerEntries(currentRows());
 const findEntry = (id: string | null): LedgerEntry | undefined => (id ? allLedger().find(l => l.id === id) : undefined);
 
-/** カテゴリの名前から行の id を探す。新しいユーザーで、まだ行がない（st の最初のカテゴリだけがある）ときは、先に st を保存して行を作る */
-function categoryIdFor(kind: string, name: string): string | null {
-  const found = categoryIdByName(rowsOf('categories'), kind, name);
-  if (found || !state.server) return found;
-  save(); // 設定とカテゴリの行を作る（カテゴリを移す D47 の手順6まで）
-  return categoryIdByName(rowsOf('categories'), kind, name);
-}
+/** 一覧に出すカテゴリの名前（使っているものを並び順に。1つもなければ最初のカテゴリ） */
+const catsOf = (kind: string): string[] => categoryNames(currentRows(), kind === 'income' ? 'income' : 'expense');
 
-export function openLedgerModal(ds?: string, opts: { repeat?: boolean } = {}): void{ldgType='expense';ldgPay='cash';ldgCardId=null;ldgCat=state.st.catExp[0]||'';ldgReceive='現金';ui.inputById('ldg-date').value=ds||getToday();ui.inputById('ldg-amount').value='';ui.inputById('ldg-name').value='';ui.textareaById('ldg-memo').value='';ui.inputById('ldg-repeat').checked=!!opts.repeat;renderLdgType();renderCatChips();renderPayChips();renderLdgRepeat();ui.elementById('ldg-mbg').classList.add('open');setTimeout(()=>ui.elementById('ldg-amount')?.focus(),80);}
-export function selLdgType(t: string): void{ldgType=t;ldgCat=(t==='expense'?state.st.catExp[0]:state.st.catInc[0])||'';renderLdgType();renderCatChips();renderPayChips();renderLdgRepeat();}
+export function openLedgerModal(ds?: string, opts: { repeat?: boolean } = {}): void{ldgType='expense';ldgPay='cash';ldgCardId=null;ldgCat=catsOf('expense')[0]||'';ldgReceive='現金';ui.inputById('ldg-date').value=ds||getToday();ui.inputById('ldg-amount').value='';ui.inputById('ldg-name').value='';ui.textareaById('ldg-memo').value='';ui.inputById('ldg-repeat').checked=!!opts.repeat;renderLdgType();renderCatChips();renderPayChips();renderLdgRepeat();ui.elementById('ldg-mbg').classList.add('open');setTimeout(()=>ui.elementById('ldg-amount')?.focus(),80);}
+export function selLdgType(t: string): void{ldgType=t;ldgCat=catsOf(t)[0]||'';renderLdgType();renderCatChips();renderPayChips();renderLdgRepeat();}
 export function renderLdgType(): void{document.querySelectorAll('#ldg-type-chips .pay-chip').forEach((el,i)=>el.classList.toggle('sel',['expense','income'][i]===ldgType));}
-export function renderCatChips(): void{const cats=ldgType==='expense'?state.st.catExp:state.st.catInc;if(!cats.includes(ldgCat))ldgCat=cats[0]||'';ui.elementById('cat-chips').innerHTML=cats.map(c=>`<button type="button" class="chip${ldgCat===c?' sel':''}" data-ledger-action="select-cat" data-value="${ui.escapeHtml(c)}">${ui.escapeHtml(c)}</button>`).join('');}
+export function renderCatChips(): void{const cats=catsOf(ldgType);if(!cats.includes(ldgCat))ldgCat=cats[0]||'';ui.elementById('cat-chips').innerHTML=cats.map(c=>`<button type="button" class="chip${ldgCat===c?' sel':''}" data-ledger-action="select-cat" data-value="${ui.escapeHtml(c)}">${ui.escapeHtml(c)}</button>`).join('');}
 export function selCat(c: string): void{ldgCat=c;document.querySelectorAll('#cat-chips .chip').forEach(el=>el.classList.toggle('sel',el.textContent===c));}
 // 支払い方法の選択肢: 現金・口座（D11）・カード。削除済みのカードは、その記録が使っているときだけ出す
 type PayOption = { label: string; pay: Pay; cardId: string | null };
@@ -87,11 +82,14 @@ export function renderLdgRepeat(): void{
   ui.inputById('ldg-name').placeholder=on?(ldgType==='income'?'仕送り、奨学金など':'家賃、動画のサブスクなど'):'ランチ、交通費など';
   ui.elementById('ldg-name-err').hidden=true;
 }
-/** 入力の値から、保存する列を作る。カテゴリの行が見つからなければ null */
+/**
+ * 入力の値から、保存する列を作る。カテゴリの行が見つからなければ null。
+ * 新しいユーザーで、カテゴリの行がまだない（最初のカテゴリを見せているだけ）ときは、その行を作る変更も返す（記録と同じ1回の保存に入れる）
+ */
 function fieldsFrom(i: { date: string; amount: string; name: string; memo: string; kind: string; cat: string; pay: Pay; cardId: string | null; receive: Receive }) {
-  const categoryId=categoryIdFor(i.kind,i.cat);
-  if(!categoryId){ui.toast('カテゴリが見つかりません。設定でカテゴリを確かめてください');return null;}
-  return ledgerFields({date:i.date,kind:i.kind,amount:parseInt(i.amount),name:i.name||i.cat,memo:i.memo,categoryId,pay:i.pay,cardId:i.cardId,receive:i.receive==='現金'?'cash':'bank'});
+  const cat=categoryIdFor(currentRows(),(i.kind==='income'?'income':'expense') as Kind,i.cat,{newId:()=>crypto.randomUUID(),now:new Date().toISOString()});
+  if(!cat){ui.toast('カテゴリが見つかりません。設定でカテゴリを確かめてください');return null;}
+  return { fields: ledgerFields({date:i.date,kind:i.kind,amount:parseInt(i.amount),name:i.name||i.cat,memo:i.memo,categoryId:cat.id,pay:i.pay,cardId:i.cardId,receive:i.receive==='現金'?'cash':'bank'}), catChanges: cat.changes };
 }
 export function saveLedger(): void{const date=ui.inputById('ldg-date').value,amount=ui.inputById('ldg-amount').value,name=ui.inputById('ldg-name').value.trim(),memo=ui.textareaById('ldg-memo').value.trim();if(!date||!amount)return;
   if(ui.inputById('ldg-repeat').checked){
@@ -101,9 +99,9 @@ export function saveLedger(): void{const date=ui.inputById('ldg-date').value,amo
     if(!ok)return;
     closeLdgModal();renderCurrentSection();return;
   }
-  const fields=fieldsFrom({date,amount,name,memo,kind:ldgType,cat:ldgCat,pay:ldgPay,cardId:ldgCardId,receive:ldgReceive});
-  if(!fields)return;
-  if(!saveRows([insertLedger(crypto.randomUUID(),fields,nextLedgerPosition(rowsOf('ledger_entries')))]))return;
+  const built=fieldsFrom({date,amount,name,memo,kind:ldgType,cat:ldgCat,pay:ldgPay,cardId:ldgCardId,receive:ldgReceive});
+  if(!built)return;
+  if(!saveRows([...built.catChanges,insertLedger(crypto.randomUUID(),built.fields,nextLedgerPosition(rowsOf('ledger_entries')))]))return;
   queueCelebration();closeLdgModal();renderLedger();renderLedgerMetrics();renderCal();renderHome();renderCardList();}
 export function closeLdgModal(): void{ui.elementById('ldg-mbg').classList.remove('open');}
 export function openLdgEdit(id: string): void{
@@ -117,7 +115,7 @@ export function openLdgEdit(id: string): void{
 export function closeLdgEdit(): void{ui.elementById('ldg-edit-mbg').classList.remove('open');}
 export function selLdeType(t: string): void{ldeType=t;renderLdeType();renderLdeCatChips();renderLdePayChips();}
 export function renderLdeType(): void{document.querySelectorAll('#lde-type-chips .pay-chip').forEach((el,i)=>el.classList.toggle('sel',['expense','income'][i]===ldeType));}
-export function renderLdeCatChips(): void{const cats=ldeType==='expense'?state.st.catExp:state.st.catInc;if(!cats.includes(ldeCat))ldeCat=cats[0]||'';ui.elementById('lde-cat-chips').innerHTML=cats.map(c=>`<button type="button" class="chip${ldeCat===c?' sel':''}" data-ledger-action="select-edit-cat" data-value="${ui.escapeHtml(c)}">${ui.escapeHtml(c)}</button>`).join('');}
+export function renderLdeCatChips(): void{const cats=catsOf(ldeType);if(!cats.includes(ldeCat))ldeCat=cats[0]||'';ui.elementById('lde-cat-chips').innerHTML=cats.map(c=>`<button type="button" class="chip${ldeCat===c?' sel':''}" data-ledger-action="select-edit-cat" data-value="${ui.escapeHtml(c)}">${ui.escapeHtml(c)}</button>`).join('');}
 export function selLdeCat(c: string): void{ldeCat=c;document.querySelectorAll('#lde-cat-chips .chip').forEach(el=>el.classList.toggle('sel',el.textContent===c));}
 export function renderLdePayChips(): void{
   const pw=ui.elementById('lde-pay-wrap');
@@ -143,9 +141,9 @@ export function saveLdgEdit(): void{
   if(!date||!amount)return;
   const original=findEntry(ldeId);
   if(!original){closeLdgEdit();renderLedger();refreshDayViews();return;} // 開いているあいだに、別の端末などで消えた
-  const fields=fieldsFrom({date,amount,name,memo,kind:ldeType,cat:ldeCat,pay:ldePay,cardId:ldeCardId,receive:ldeReceive});
-  if(!fields)return;
-  if(!saveRows([updateLedger(original,fields)]))return;
+  const built=fieldsFrom({date,amount,name,memo,kind:ldeType,cat:ldeCat,pay:ldePay,cardId:ldeCardId,receive:ldeReceive});
+  if(!built)return;
+  if(!saveRows([...built.catChanges,updateLedger(original,built.fields)]))return;
   closeLdgEdit();renderLedger();renderLedgerMetrics();renderCal();renderHome();renderCardList();
 }
 export function ldgTab(t: string): void{document.querySelectorAll('#ldg-main-tabs .tb2').forEach((el,i)=>{const selected=['list','graph','monthly'][i]===t;el.classList.toggle('active',selected);el.setAttribute('aria-pressed',String(selected));});ui.elementById('ldg-list-sec').style.display=t==='list'?'block':'none';ui.elementById('ldg-graph-sec').style.display=t==='graph'?'block':'none';ui.elementById('ldg-monthly-sec').style.display=t==='monthly'?'block':'none';updateLdgNav_();if(t==='graph')renderCharts();if(t==='monthly')renderMonthlyTab();}

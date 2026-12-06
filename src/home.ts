@@ -1,11 +1,11 @@
 // ホームで使う残高と今月の見込み（D20 の 8）。表示は screens/home.ts。
 import { state } from './state.ts';
-import { currentRows } from './sync.ts';
+import { currentRows, currentSettings } from './sync.ts';
 import { getToday, ds2d } from './dates.ts';
 import * as money from './money.ts';
 
 export function estimateAcct(): number {
-  return state.server ? money.balanceAt(currentRows(), getToday()) : (parseInt(String(state.st.acctBase)) || 0);
+  return state.server ? money.balanceAt(currentRows(), getToday()) : (currentSettings().acct_base || 0);
 }
 
 // グラフ用。dates は日付（今日から）、marks は日ごとの入出金（お金が動いた日に点を打つ）、lowIndex は残高の最低点（D22）

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  ledgerEntries, inMonth, onDay, payLabel, ledgerFields, nextLedgerPosition, insertLedger, updateLedger, deleteLedgerChange, categoryIdByName,
+  ledgerEntries, inMonth, onDay, payLabel, ledgerFields, nextLedgerPosition, insertLedger, updateLedger, deleteLedgerChange,
 } from '../src/ledger.ts'; // Node が型を消して読む（D17）
 import { checkDirectChanges } from '../src/data.ts';
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json', import.meta.url), 'utf8'));
@@ -54,18 +54,6 @@ test('入力の値から保存する列を作る: 支出のカード・口座・
   assert.deepStrictEqual([ledgerFields({ ...base, kind: 'income', pay: 'cash', receive: 'cash' })].map(f => [f.payment_method, f.card_id]), [['cash', null]]);
 });
 
-test('カテゴリの名前から id: 使っているものを先に、なければ削除済み、なければ null', () => {
-  const cats = [
-    { id: 'old', kind: 'expense', name: '食費', position: 0, deleted_at: '2026-01-01' },
-    { id: 'now', kind: 'expense', name: '食費', position: 1, deleted_at: null },
-    { id: 'gone', kind: 'expense', name: '娯楽', position: 2, deleted_at: '2026-01-01' },
-    { id: 'inc', kind: 'income', name: '食費', position: 0, deleted_at: null },
-  ];
-  assert.equal(categoryIdByName(cats, 'expense', '食費'), 'now');
-  assert.equal(categoryIdByName(cats, 'income', '食費'), 'inc', '支出と収入は別');
-  assert.equal(categoryIdByName(cats, 'expense', '娯楽'), 'gone');
-  assert.equal(categoryIdByName(cats, 'expense', 'ない'), null);
-});
 
 test('足す・変える・消す変更は、直接保存の入り口を通る形。変えるときは行の中身をすべて送る', () => {
   const rows = fixture.rows.ledger_entries;

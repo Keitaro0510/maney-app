@@ -4,7 +4,6 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { state } from '../src/state.ts';
-import { rowsToSt } from '../src/compat.ts';
 import { checkDirectChanges } from '../src/data.ts';
 import {
   allCards, activeCards, cardById, billMonthOf, getActualCard, cardCloseDay, cardCycleForBillMonth, cycle, cardBillAmount,
@@ -18,7 +17,6 @@ const newId = () => `new-${seq++}`;
 beforeEach(() => {
   state.server = { rows: structuredClone(fixture.rows), epoch: 1, loadedAt: NOW };
   state.outbox = [];
-  state.st = rowsToSt(fixture.rows);
   seq = 0;
 });
 

@@ -106,7 +106,7 @@ export function activeInMonth(fc: Pick<FixedCostRow, 'start_month' | 'end_month'
 // ---------- 給料 ----------
 /** 1回のシフトの時刻（'HH:MM' か 'HH:MM:SS'）と休憩（分） */
 export interface ShiftTimes { start: string; end: string; rest?: number | string | null }
-/** 給料の計算に使うバイト先の値（画面の st からも渡すので、数が文字のこともある） */
+/** 給料の計算に使うバイト先の値（数が文字のこともある） */
 export interface JobRates { wage: number; nightStart?: string | null; nightRate?: number | string | null; transport?: number | string | null }
 export interface ShiftIncome { wage: number; nightWage: number; transport: number; total: number; nightH: number; restMin: number }
 

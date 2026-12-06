@@ -464,6 +464,30 @@ test('家計簿をカード払いで追加し、編集して口座払いにし�
   await expect(page.locator('#ldg-list')).not.toContainText('行の保存の確認');
 });
 
+test('設定の予算を変えると保存され、ホームの「くわしく」の予算に出る。元に戻せる（D47 の手順6）', async ({ page }) => {
+  await open(page);
+  await closeAll(page);
+  await page.locator('#settings-btn').click();
+  const bud = page.locator('#set-bud');
+  const original = await bud.inputValue();
+  await bud.fill('54321');
+  await bud.dispatchEvent('change');
+  await expect(page.locator('#ui-toast')).toContainText('設定を保存しました');
+  await page.locator('#nav-home').click();
+  await page.locator('#home-more-btn').click();
+  await expect(page.locator('#h-budlbl')).toContainText('¥54,321');
+  await page.locator('#home-more-close').click();
+  // 元に戻す（あとのテストの画面を変えないように）
+  await page.locator('#settings-btn').click();
+  await expect(bud).toHaveValue('54321'); // 開き直すと、保存した設定の行から読む
+  await bud.fill(original);
+  await bud.dispatchEvent('change');
+  await page.locator('#nav-home').click();
+  await page.locator('#home-more-btn').click();
+  await expect(page.locator('#h-budlbl')).toContainText(`¥${Number(original || 0).toLocaleString()}`);
+  await page.locator('#home-more-close').click();
+});
+
 test('設定のカテゴリとカードを実際の操作で追加・編集・削除する', async ({ page }) => {
   await open(page);
   await closeAll(page);

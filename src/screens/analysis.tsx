@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as ui from '../ui.ts';
 import { mountReact } from '../react/mount.tsx';
 import { useAppState } from '../react/use-app-state.ts';
-import { currentRows, rowsOf } from '../sync.ts';
+import { currentRows, rowsOf, currentSettings } from '../sync.ts';
 import { ledgerEntries } from '../ledger.ts';
 import * as ink from './ledger-ink.ts';
 import { getNow, getToday, DAYS } from '../dates.ts';
@@ -172,7 +172,7 @@ const CYCLE_RANGES: { id: WeekdayRange; label: string }[] = [{ id: 'all', label:
 
 /** 月の中の時期（D32 の 3）。1〜31日それぞれの、1日あたりの平均支出。給料日（青インクで塗る）・カードの締め日（マステの色）の日は色を変える */
 function MonthCycleCard() {
-  const { st } = useAppState();
+  useAppState();
   const ledger = ledgerEntries(currentRows()); // 家計簿の記録（D47 の手順3。データが変わると、上の useAppState で描き直す）
   const [range, setRange] = useState<WeekdayRange>('6m');
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -181,7 +181,7 @@ function MonthCycleCard() {
   const start = weekdayRangeStart(ledger, range, today);
   const list = start ? dayOfMonthAverages(ledger, start, today) : null;
   const jobs = activeJobs();
-  const payDays = [...new Set((jobs.length ? jobs.map(jobPayDay) : [parseInt(String(st.shiftPayDay)) || 10]).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
+  const payDays = [...new Set((jobs.length ? jobs.map(jobPayDay) : [currentSettings().shift_pay_day || 10]).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
   const closeDays = [...new Set(activeCards().map(c => c.close_day).filter(d => d >= 1 && d <= 31))].sort((a, b) => a - b);
   const empty = !list || list.every(c => c.total === 0);
   const key = JSON.stringify([list, payDays, closeDays]);

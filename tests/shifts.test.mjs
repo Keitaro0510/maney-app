@@ -4,7 +4,6 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { state } from '../src/state.ts';
-import { rowsToSt } from '../src/compat.ts';
 import { checkDirectChanges } from '../src/data.ts';
 import {
   allJobs, activeJobs, jobById, jobName, monthShifts, jobPayDay, payMonthOf, getActualSalary, calcShiftInc, totalShiftIncNoTransportForJob,
@@ -18,7 +17,6 @@ const newId = () => `new-${seq++}`;
 beforeEach(() => {
   state.server = { rows: structuredClone(fixture.rows), epoch: 1, loadedAt: NOW };
   state.outbox = [];
-  state.st = rowsToSt(fixture.rows); // 設定の締め日・給料日は、手順6まで st から読む
   seq = 0;
 });
 

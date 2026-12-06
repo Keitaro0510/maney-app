@@ -1,73 +1,16 @@
-// 保存の向き（互換の st → テーブルの行 → 送信待ちの操作）のテスト。実行: node --test "tests/*.test.mjs"
+// 保存の向き（行の変更 → 送信待ちの操作）のテスト。実行: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rowsToSt, stToRows } from '../src/compat.ts'; // Node が型を消して読む（D17）
 import {
-  TABLES, DIRECT_TABLES, COMPAT_TABLES,
-  diffRows, checkDirectChanges, makeOp, applyChanges, applyOutbox, isReady, acknowledge, rewriteForOverwrite, discardOp, sendOp,
+  TABLES,
+  checkDirectChanges, makeOp, applyChanges, applyOutbox, isReady, acknowledge, rewriteForOverwrite, discardOp, sendOp,
 } from '../src/data.ts'; // Node が型を消して読む（D17）
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json', import.meta.url), 'utf8'));
 const NOW = '2026-10-30T00:00:00.000Z';
 
-// 決まった順に id を作る
-function options() {
-  let n = 0;
-  return { newId: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, now: NOW };
-}
-
-// 画面で st を変えて保存したときの変更の列（src/sync.ts の save() と同じく、互換の st が持つテーブルだけを比べる）
-function changesAfter(edit, base = fixture.rows) {
-  const st = rowsToSt(base);
-  edit(st);
-  return diffRows(base, stToRows(st, base, options()), COMPAT_TABLES);
-}
-
 const rowOf = (table, pred) => fixture.rows[table].find(pred);
-
-// ============================================================
-// 互換の st → テーブルの行
-// ============================================================
-
-test('何も変えなければ、変更は0件（開いただけで余計な更新を送らない）', () => {
-  assert.deepStrictEqual(changesAfter(() => {}), []);
-});
-
-test('カテゴリを一覧から消すと削除済みにし、また足すと同じ行を戻す', () => {
-  const food = rowOf('categories', r => r.kind === 'expense' && r.name === '食費');
-  const removed = changesAfter(st => { st.catExp = st.catExp.filter(c => c !== '食費'); });
-  assert.deepStrictEqual(removed.map(c => [c.table, c.action, c.id, c.row.deleted_at]), [['categories', 'update', food.id, NOW]]);
-
-  const dead = rowOf('categories', r => r.name === '娯楽');
-  const added = changesAfter(st => { st.catExp.push('娯楽'); });
-  assert.equal(added.length, 1);
-  assert.equal(added[0].id, dead.id);
-  assert.equal(added[0].row.deleted_at, null);
-});
-
-test('設定を変えると、設定の行の更新になる', () => {
-  const changes = changesAfter(st => { st.budget = 90000; });
-  assert.equal(changes.length, 1);
-  assert.equal(changes[0].table, 'settings');
-  assert.equal(changes[0].row.budget, 90000);
-});
-
-test('数値にできない金額はエラーにする（DB に送らない）', () => {
-  assert.throws(() => changesAfter(st => { st.budget = 'abc'; }), /数値ではありません/);
-});
-
-test('変更を重ねた行から作った st は、変えた内容になっている', () => {
-  const base = fixture.rows;
-  const st = rowsToSt(base);
-  st.catExp.push('日用品');
-  st.budget = 70000;
-  const after = stToRows(st, base, options());
-  const rebuilt = rowsToSt(applyChanges(base, diffRows(base, after, COMPAT_TABLES), NOW));
-  assert.ok(rebuilt.catExp.includes('日用品'));
-  assert.equal(rebuilt.budget, 70000);
-  assert.deepStrictEqual(diffRows(after, stToRows(rebuilt, after, options())), [], '作り直した st から、もう一度変更は出ない');
-});
 
 // ============================================================
 // 送信待ちの操作
@@ -190,28 +133,6 @@ const task = {
 };
 const withTasks = { ...fixture.rows, tasks: [task] };
 
-test('設定とカテゴリのほかは、互換の st を通さないテーブル。互換のテーブルとあわせて全部になる', () => {
-  assert.deepStrictEqual(DIRECT_TABLES, ['cards', 'jobs', 'ledger_entries', 'shifts', 'plans', 'fixed_costs', 'withdrawals', 'salary_actuals', 'card_bill_actuals', 'tasks']);
-  assert.deepStrictEqual(COMPAT_TABLES, ['settings', 'categories']);
-  for (const t of DIRECT_TABLES) assert.ok(TABLES.includes(t) && !COMPAT_TABLES.includes(t), t);
-  assert.ok(!TABLES.includes('fixed_incomes'), '固定収入は固定費にまとめたので読まない（D14）');
-  assert.deepStrictEqual([...COMPAT_TABLES, ...DIRECT_TABLES].sort(), [...TABLES].sort());
-});
-
-test('互換の st から保存しても、タスクは消えない（互換のテーブルだけを比べる）', () => {
-  const st = rowsToSt(withTasks);
-  st.catExp.push('日用品');
-  const after = stToRows(st, withTasks, options());
-  assert.ok(!('tasks' in after), '互換の st は tasks を持たない');
-
-  const changes = diffRows(withTasks, after, COMPAT_TABLES);
-  assert.deepStrictEqual(changes.map(c => `${c.table}:${c.action}`), ['categories:insert']);
-
-  // すべてのテーブルを比べると、タスクを「消えた」と見なしてしまう（だから COMPAT_TABLES で比べる）
-  const all = diffRows(withTasks, after);
-  assert.ok(all.some(c => c.table === 'tasks' && c.action === 'delete'));
-});
-
 test('タスクを直接保存する変更: 追加・更新・削除を受け付ける', () => {
   const changes = [
     { table: 'tasks', action: 'insert', id: 't-new', row: { title: '部屋の片付け', due_date: null, memo: '' } },
@@ -219,22 +140,6 @@ test('タスクを直接保存する変更: 追加・更新・削除を受け付
   ];
   assert.equal(checkDirectChanges(changes), changes);
   assert.doesNotThrow(() => checkDirectChanges([{ table: 'tasks', action: 'delete', id: task.id }]));
-});
-
-test('互換の st から保存しても、固定費（毎月のお金）は消えない（D14）', () => {
-  const st = rowsToSt(fixture.rows);
-  st.catExp.push('日用品');
-  const after = stToRows(st, fixture.rows, options());
-  assert.ok(!('fixed_costs' in after), '互換の st は固定費を持たない');
-  assert.deepStrictEqual(diffRows(fixture.rows, after, COMPAT_TABLES).map(c => `${c.table}:${c.action}`), ['categories:insert']);
-});
-
-test('互換の st から保存しても、ATM の引き出しは消えない（D47 の手順1）', () => {
-  const st = rowsToSt(fixture.rows);
-  st.budget = 70000;
-  const after = stToRows(st, fixture.rows, options());
-  assert.ok(!('withdrawals' in after), '互換の st は引き出しを持たない');
-  assert.deepStrictEqual(diffRows(fixture.rows, after, COMPAT_TABLES).map(c => `${c.table}:${c.action}`), ['settings:update']);
 });
 
 test('ATM の引き出しは、直接保存の入り口から保存できる（D47 の手順1）', () => {
@@ -261,10 +166,11 @@ test('固定費（毎月のお金）は直接保存できる。「来月から�
   assert.equal(rows.fixed_costs.find(r => r.id === 'fc-new').amount, 1000);
 });
 
-test('タスクを直接保存する変更: 正しくなければ送信待ちに積まない', () => {
+test('直接保存する変更: 正しくなければ送信待ちに積まない', () => {
   assert.throws(() => checkDirectChanges([]), /変更がありません/);
-  assert.throws(() => checkDirectChanges([{ table: 'settings', action: 'delete', id: 'x' }]),
-    /この入り口からは保存できません/, '互換の st が持つテーブルは save() から保存する');
+  assert.throws(() => checkDirectChanges([{ table: 'nothing', action: 'delete', id: 'x' }]),
+    /この入り口からは保存できません/, '知らないテーブル');
+  for (const t of TABLES) assert.doesNotThrow(() => checkDirectChanges([{ table: t, action: 'delete', id: 'x' }]), `${t} は保存できる（D47 で、すべてのテーブルを画面が直接保存するようにした）`);
   assert.throws(() => checkDirectChanges([{ table: 'tasks', action: 'upsert', id: 'x', row: {} }]), /action/);
   assert.throws(() => checkDirectChanges([{ table: 'tasks', action: 'insert', row: { title: 'x' } }]), /id がありません/);
   assert.throws(() => checkDirectChanges([{ table: 'tasks', action: 'insert', id: 'x' }]), /中身がありません/);
@@ -302,11 +208,8 @@ test('タスクの操作も、ほかのテーブルと同じ送信待ちの仕�
 });
 
 test('読み込みの写しに tasks がなくても（tasks を足す前の端末の写し）、保存できる', () => {
-  const st = rowsToSt(fixture.rows);
-  st.catExp.push('日用品');
-  const changes = diffRows(fixture.rows, stToRows(st, fixture.rows, options()), COMPAT_TABLES);
-  assert.equal(changes.length, 1);
+  const { tasks, ...noTasks } = fixture.rows;
   const op = makeOp(checkDirectChanges([{ table: 'tasks', action: 'insert', id: 't1', row: { title: 'x' } }]),
-    { id: 'op-t', epoch: 2, now: NOW, server: { rows: fixture.rows, epoch: 2 }, outbox: [] });
-  assert.equal(applyOutbox(fixture.rows, [op]).tasks.length, 1);
+    { id: 'op-t', epoch: 2, now: NOW, server: { rows: noTasks, epoch: 2 }, outbox: [] });
+  assert.equal(applyOutbox(noTasks, [op]).tasks.length, 1);
 });

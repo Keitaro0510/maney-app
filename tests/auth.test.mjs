@@ -11,12 +11,6 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json'
 const NOW = '2026-11-02T00:00:00.000Z';
 const USER = { id: 'u1', email: 'u1@example.test' };
 
-const emptySt = () => ({
-  acctBase: 0, baseDate: '2026-11-01', shiftCloseDay: 31, shiftPayDay: 10, budget: 0,
-  fuyouLimit: '1300000', otherIncome: 0,
-  catExp: ['食費', 'その他'], catInc: ['給与', 'その他'],
-});
-
 // localStorage の代わり（key(i)・length も使う）
 class MemoryStorage {
   #m = new Map();
@@ -66,11 +60,10 @@ function setup({ session = null, tables = fixture.rows, storage = new MemoryStor
     reload: rec('reload'),
   };
   // 状態を初めに戻す
-  state.st = emptySt();
   state.server = null; state.outbox = []; state.currentUser = null;
   state.remoteReady = state.loadingRemote = state.sending = false; state.sendBlocked = null;
-  const common = { supa, ui, storagePrefix: 'test:', storage, fixDefaults: rec('fixDefaults') };
-  initSync({ ...common, defaultSt: emptySt });
+  const common = { supa, ui, storagePrefix: 'test:', storage };
+  initSync(common);
   initAuth({ ...common, currentUrl: () => 'http://127.0.0.1:8765/' });
   return { supa, ui, calls, banners, storage, fire: (event, s) => authListener(event, s) };
 }
@@ -84,9 +77,8 @@ test('開いたときにログイン済みなら、端末の写しで描いて�
   await loadData();
   assert.equal(state.currentUser.id, 'u1');
   assert.equal(state.remoteReady, true);
-  const order = names(calls).filter(n => ['fixDefaults', 'hideLogin', 'renderFirst', 'renderCurrentSection', 'showStartupTasks', 'showLogin'].includes(n));
-  // fixDefaults は loadData の始めと、st を作り直すたび（端末の写し・読み込み）
-  assert.deepEqual(order, ['fixDefaults', 'hideLogin', 'fixDefaults', 'renderFirst', 'fixDefaults', 'renderCurrentSection', 'showStartupTasks']);
+  const order = names(calls).filter(n => ['hideLogin', 'renderFirst', 'renderCurrentSection', 'showStartupTasks', 'showLogin'].includes(n));
+  assert.deepEqual(order, ['hideLogin', 'renderFirst', 'renderCurrentSection', 'showStartupTasks']);
   assert.deepEqual(calls.find(c => c[0] === 'hideLogin')[1], USER);
 });
 

@@ -5,7 +5,8 @@
 // 家計簿の画面（ledger.ts・analysis.tsx）だけが使う。Chart.defaults は変えない（ほかの画面のグラフに響くため）
 import { useEffect, useState } from 'react';
 import { token, onThemeChange } from '../theme.ts';
-import { state } from '../state.ts';
+import { currentRows } from '../sync.ts';
+import { categoryNames } from '../categories.ts';
 
 /** '#RRGGBB' に透明度を付ける（canvas は color-mix を読めない環境があるため、rgba にする） */
 export function alpha(color: string, a: number): string {
@@ -128,7 +129,7 @@ export function catFill(cat: string, other = false): CanvasPattern | string {
     () => hatch(c.sumi, c.paper),
     () => hatch(c.ink, c.fusen),
   ];
-  const all = [...state.st.catExp, ...state.st.catInc];
+  const rows = currentRows(), all = [...categoryNames(rows, 'expense'), ...categoryNames(rows, 'income')];
   let i = all.indexOf(cat);
   if (i < 0) i = [...cat].reduce((a, ch) => a + ch.charCodeAt(0), 0); // 消したカテゴリなど
   return fills[i % fills.length]();

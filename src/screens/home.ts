@@ -1,6 +1,6 @@
 // ホームの画面（D20 の 8）。計算は ../home.ts。
 import { state } from '../state.ts';
-import { currentRows, rowsOf } from '../sync.ts';
+import { currentRows, rowsOf, currentSettings } from '../sync.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, DAYS, hhmm } from '../dates.ts';
 import * as MoneyCalc from '../money.ts';
 import * as MoneyUI from '../ui.ts';
@@ -92,7 +92,7 @@ function renderMascot(spendable: number): void{
   if(holidayAskedFor!==today){holidayAskedFor=today;void ensureHolidays([today]).then(()=>{if(getHoliday(today))renderMascot(spendable);});}
   const jobs=activeJobs();
   const facts=mascotFacts({
-    ledger,payDays:jobs.length?jobs.map(jobPayDay):[parseInt(String(state.st.shiftPayDay))||10],budget:Number(state.st.budget)||0,today,
+    ledger,payDays:jobs.length?jobs.map(jobPayDay):[currentSettings().shift_pay_day||10],budget:currentSettings().budget||0,today,
     plans:rowsOf('plans'),shifts:allShifts().map(s=>({...s,job:jobName(s.job_id)})),holiday:getHoliday(today),
   });
   const v=mascotView({spendable,streak:recordStreak(dates,today).current,recordedToday:dates.includes(today),daysSinceRecord:daysSinceRecord(dates,today),facts,hour:getNow().getHours(),today});
@@ -135,7 +135,7 @@ export function openHomeMore(opener: HTMLElement): void{closeHomeMoreFn=MoneyUI.
 export function closeHomeMore(): void{if(closeHomeMoreFn)closeHomeMoreFn();}
 function renderHomeBudget(): void{
   const y=gY(),m=gM(),lexp=inMonth(rowsOf('ledger_entries'),y,m).filter(l=>l.kind==='expense').reduce((a,l)=>a+l.amount,0);
-  const bud=state.st.budget||0,pct=bud>0?Math.min(100,Math.round(lexp/bud*100)):0;
+  const bud=currentSettings().budget||0,pct=bud>0?Math.min(100,Math.round(lexp/bud*100)):0;
   MoneyUI.elementById('h-budlbl').textContent='予算 ¥'+bud.toLocaleString();
   MoneyUI.elementById('h-budused').textContent='支出 ¥'+lexp.toLocaleString();
   // 8割を超えたら、赤ペンの色にする（色は css/screens/home.css）

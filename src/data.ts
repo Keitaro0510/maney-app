@@ -1,5 +1,5 @@
 // 新しいテーブルを読み書きするデータの層（テーブル分割 #11）。
-// 画面のための変換（src/compat.ts の互換層）とは分けている。Phase 4 で画面を作り直しても、この層は使い続ける。
+// 画面と計算は、ここで読んだ行（に送信待ちを重ねたもの）を直接読む（D47 で、画面のための互換層 src/compat.ts をなくした）。
 // 設計は docs/db/TABLE_SPLIT.md の「保存の仕組み」「読み込み」。
 
 // ---------- 型 ----------
@@ -51,13 +51,6 @@ export const TABLES: string[] = [
   'settings', 'cards', 'jobs', 'categories', 'ledger_entries', 'shifts', 'plans',
   'fixed_costs', 'withdrawals', 'salary_actuals', 'card_bill_actuals', 'tasks',
 ];
-// 互換の st を通さず、画面が行を直接読み書きするテーブル（D1）。保存は saveRows の入り口から。
-// 固定費は「毎月のお金」の画面（D14。src/screens/monthly.ts）から。家計簿・予定・ATM の引き出し・バイト先・シフト・給与の実績・
-// カード・カードの実績は src/screens/ledger.ts・plans.ts・atm.ts・shift.ts・cards.ts から（D47 の手順1〜5）
-export const DIRECT_TABLES: string[] = ['cards', 'jobs', 'ledger_entries', 'shifts', 'plans', 'fixed_costs', 'withdrawals', 'salary_actuals', 'card_bill_actuals', 'tasks'];
-// 互換の st（src/compat.ts）が持つテーブル。今の画面の save() は、これだけを比べる
-export const COMPAT_TABLES: string[] = TABLES.filter(t => !DIRECT_TABLES.includes(t));
-
 // Supabase が1回に返す件数には上限（既定は1,000件）があるので、それより小さく分けて読む
 export const PAGE_SIZE = 500;
 
@@ -112,50 +105,15 @@ const SERVER_COLUMNS = ['id', 'user_id', 'created_at', 'updated_at'];
 const PENDING = 'pending:';
 const keyOf = (table: string, id: string): string => `${table}:${id}`;
 
-function contentOf(row: Row): Record<string, unknown> {
-  const content: Record<string, unknown> = {};
-  for (const k of Object.keys(row)) if (!SERVER_COLUMNS.includes(k)) content[k] = row[k];
-  return content;
-}
-
-function sameContent(a: Row, b: Row): boolean {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  for (const k of keys) {
-    if (SERVER_COLUMNS.includes(k)) continue;
-    if ((a[k] ?? null) !== (b[k] ?? null)) return false;
-  }
-  return true;
-}
-
-// 2つの行の集まりを比べて、変更の列にする。
-// 削除を先に（参照する側から）、追加と更新はあとに（参照される側から）並べる。
-// tables: 比べるテーブル。互換の st から保存するときは COMPAT_TABLES にする
-// （st にないテーブル、たとえば tasks を比べると、after にないので行を全部「消えた」と見なしてしまう）
-export function diffRows(before: Rows, after: Rows, tables: string[] = TABLES): Change[] {
-  const deletes: Change[] = [];
-  const upserts: Change[] = [];
-  for (const table of TABLES.filter(t => tables.includes(t))) {
-    const old = new Map((before[table] || []).map(r => [r.id, r]));
-    const now = new Map((after[table] || []).map(r => [r.id, r]));
-    for (const [id, row] of now) {
-      const prev = old.get(id);
-      if (!prev) upserts.push({ table, action: 'insert', id, row: contentOf(row) });
-      else if (!sameContent(prev, row)) upserts.push({ table, action: 'update', id, row: contentOf(row) });
-    }
-    for (const id of old.keys()) if (!now.has(id)) deletes.push({ table, action: 'delete', id });
-  }
-  return [...deletes.reverse(), ...upserts];
-}
-
 // 画面が直接保存する変更の列（saveRows の入り口）を確かめる。正しくなければエラーにする（送信待ちに積まない）
-// - テーブルは DIRECT_TABLES だけ（互換の st が持つテーブルは save() から保存する。混ぜると st と食い違う）
+// - テーブルは TABLES にあるものだけ
 // - id があり、追加と更新には行の中身（row）がある。サーバーが決める列は入れない
 // 画面から何が来ても確かめられるように、受け取る型は広くしておく
 export function checkDirectChanges(changes: unknown): Change[] {
   if (!Array.isArray(changes) || changes.length === 0) throw new Error('保存する変更がありません');
   const seen = new Set<string>();
   for (const c of changes as Change[]) {
-    if (!DIRECT_TABLES.includes(c.table)) throw new Error(`${c.table} は、この入り口からは保存できません`);
+    if (!TABLES.includes(c.table)) throw new Error(`${c.table} は、この入り口からは保存できません`);
     if (!['insert', 'update', 'delete'].includes(c.action)) throw new Error(`action が正しくありません: ${c.action}`);
     if (!c.id) throw new Error(`${c.table} の行の id がありません`);
     if (seen.has(keyOf(c.table, c.id))) throw new Error(`${c.table} の行 ${c.id} を1つの操作で2回変えています`);
