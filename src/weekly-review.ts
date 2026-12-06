@@ -1,6 +1,10 @@
 // 週1回のふりかえり（D49 の 3）。画面を使わない計算だけ置く（Node でテストできるように）。
 // 月〜日の1週間について、支出・気づいたこと・ジム・次の週を、決まった文にする。数字はすべてここで数える（AI には数えさせない）
-import { DAYS } from './dates.ts';
+import { DAYS, calcH } from './dates.ts';
+import * as Money from './money.ts';
+import { ledgerEntries } from './ledger.ts';
+import { categoryNames } from './categories.ts';
+import type { DbRows } from './rows.ts';
 
 /** 日曜の何時から、その週のふりかえりを出すか（D49: 日曜の夜21時） */
 export const REVIEW_HOUR = 21;
@@ -171,4 +175,50 @@ export function weeklyReview(input: ReviewInput, weekStart: string): WeeklyRevie
   if (next.length) sections.push({ key: 'next', title: `次の週（${md(nextFrom)}〜${md(nextTo)}）`, lines: next });
 
   return { weekStart, weekEnd, range: `${mdw(weekStart)}〜${mdw(weekEnd)}`, sections };
+}
+
+// ---------- DB の行から、ふりかえりに渡すデータを作る（アプリのポップアップと MCP の get_weekly_review が同じものを使う） ----------
+
+/** ジムの3つのテーブルの行（読むだけ） */
+export type GymRows = {
+  workouts: { id: string; date: string }[];
+  sets: { workout_id: string; exercise_id: string; kg: number | string; reps: number }[];
+  exercises: { id: string; name: string }[];
+};
+
+/** ジムの行を、トレーニングごとのセットにまとめる（種目は名前にする） */
+export function gymFromRows({ workouts, sets, exercises }: GymRows): ReviewGymWorkout[] {
+  const names = new Map(exercises.map(e => [e.id, e.name]));
+  const byWorkout = new Map<string, ReviewGymWorkout['sets']>();
+  for (const s of sets) {
+    const list = byWorkout.get(s.workout_id) || [];
+    list.push({ exercise: names.get(s.exercise_id) || '', kg: Number(s.kg) || 0, reps: Number(s.reps) || 0 });
+    byWorkout.set(s.workout_id, list);
+  }
+  return workouts.map(w => ({ date: w.date, sets: byWorkout.get(w.id) || [] }));
+}
+
+/**
+ * 今の行（currentRows() と同じ形）から、ふりかえりに渡すデータを作る。お金の見込みは src/money.ts（アプリの数え方）で、today から数える。
+ * ジムは別に読んで渡す（読めなければ null）
+ */
+export function reviewInputFromRows(rows: DbRows, today: string, gym: ReviewGymWorkout[] | null): ReviewInput {
+  const money = rows as Money.Rows;
+  const events = Money.accountEvents(money, today, addDays(today, 62));
+  const billsByDate = new Map<string, { name: string; amount: number }[]>();
+  for (const e of events) if (e.kind === 'card_bill') billsByDate.set(e.date, [...(billsByDate.get(e.date) || []), { name: e.label, amount: -e.amount }]);
+  const sp = Money.spendable(money, today);
+  const cats = { categories: rows.categories || [] };
+  return {
+    ledger: ledgerEntries(rows).map(l => ({ date: l.date, kind: l.kind, amount: Number(l.amount) || 0, name: l.name, category: l.category })),
+    categoryNames: { expense: categoryNames(cats, 'expense'), income: categoryNames(cats, 'income') },
+    shifts: (rows.shifts || []).map(s => ({ date: s.date, hours: calcH(s.start_time, s.end_time, s.rest_minutes) })),
+    plans: (rows.plans || []).map(p => ({ title: p.title, start_date: p.start_date, end_date: p.end_date, budget: Number(p.budget) || 0, done: !!p.done })),
+    gym,
+    money: {
+      paydays: events.filter(e => e.kind === 'salary').map(e => e.date),
+      cardBills: [...billsByDate].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, items]) => ({ date, items })),
+      spendable: { amount: sp.amount, minDate: sp.minDate, days: sp.days },
+    },
+  };
 }

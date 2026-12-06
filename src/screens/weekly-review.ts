@@ -4,15 +4,14 @@
 // - 通知は送らない。決まった場所にも置かない（D49）
 // - ジムの記録は、アプリの読み込み（currentRows）に入っていないので、出すときだけ DB から読む（D43 の例外。読めなければジムの節を出さない）
 import { state } from '../state.ts';
-import { currentRows, rowsOf, userKey } from '../sync.ts';
-import { getToday, calcH } from '../dates.ts';
+import { currentRows, userKey } from '../sync.ts';
+import { getToday } from '../dates.ts';
 import { getSupa } from '../supa.ts';
-import * as MoneyCalc from '../money.ts';
 import * as MoneyUI from '../ui.ts';
 import { el } from '../ui.ts';
 import { ledgerEntries } from '../ledger.ts';
-import { categoryNames } from '../categories.ts';
-import { weeklyReview, reviewWeekStart, addDays, type ReviewGymWorkout, type ReviewInput } from '../weekly-review.ts';
+import type { DbRows } from '../rows.ts';
+import { weeklyReview, reviewWeekStart, reviewInputFromRows, gymFromRows, addDays, type GymRows, type ReviewGymWorkout } from '../weekly-review.ts';
 
 // 端末に覚えること: 閉じた週（月曜の日付）。これと同じか後の週は、もう出さない
 const SEEN = 'weeklyReviewSeen';
@@ -38,57 +37,53 @@ async function loadGym(weekEnd: string): Promise<ReviewGymWorkout[] | null> {
         if (!data || data.length < PAGE) return out;
       }
     };
-    type W = { id: string; date: string }; type S = { workout_id: string; exercise_id: string; kg: number; reps: number }; type E = { id: string; name: string };
-    const workouts = await pages<W>((a, b) => supa.from('gym_workouts').select('id, date').lte('date', weekEnd).order('id').range(a, b));
+    type G = GymRows;
+    const workouts = await pages<G['workouts'][number]>((a, b) => supa.from('gym_workouts').select('id, date').lte('date', weekEnd).order('id').range(a, b));
     if (!workouts.length) return [];
-    const sets: S[] = [];
+    const sets: G['sets'] = [];
     const ids = workouts.map(w => w.id);
     for (let i = 0; i < ids.length; i += 100) {
       const chunk = ids.slice(i, i + 100);
-      sets.push(...await pages<S>((a, b) => supa.from('gym_sets').select('workout_id, exercise_id, kg, reps').in('workout_id', chunk).order('id').range(a, b)));
+      sets.push(...await pages<G['sets'][number]>((a, b) => supa.from('gym_sets').select('workout_id, exercise_id, kg, reps').in('workout_id', chunk).order('id').range(a, b)));
     }
-    const names = new Map((await pages<E>((a, b) => supa.from('gym_exercises').select('id, name').order('id').range(a, b))).map(e => [e.id, e.name]));
-    const byWorkout = new Map<string, ReviewGymWorkout['sets']>();
-    for (const s of sets) {
-      const list = byWorkout.get(s.workout_id) || [];
-      list.push({ exercise: names.get(s.exercise_id) || '', kg: Number(s.kg) || 0, reps: Number(s.reps) || 0 });
-      byWorkout.set(s.workout_id, list);
-    }
-    return workouts.map(w => ({ date: w.date, sets: byWorkout.get(w.id) || [] }));
+    const exercises = await pages<G['exercises'][number]>((a, b) => supa.from('gym_exercises').select('id, name').order('id').range(a, b));
+    return gymFromRows({ workouts, sets, exercises });
   } catch { return null; }
 }
 
-/** ふりかえりに渡すデータを、今の行から集める（ジムだけは DB から） */
-async function reviewInput(weekEnd: string): Promise<ReviewInput> {
-  const rows = currentRows(), today = getToday();
-  const cats = { categories: rowsOf('categories') };
-  const events = MoneyCalc.accountEvents(rows, today, addDays(today, 62));
-  const billsByDate = new Map<string, { name: string; amount: number }[]>();
-  for (const e of events) if (e.kind === 'card_bill') billsByDate.set(e.date, [...(billsByDate.get(e.date) || []), { name: e.label, amount: -e.amount }]);
-  const sp = MoneyCalc.spendable(rows, today);
-  return {
-    ledger: ledgerEntries(rows).map(l => ({ date: l.date, kind: l.kind, amount: l.amount, name: l.name, category: l.category })),
-    categoryNames: { expense: categoryNames(cats, 'expense'), income: categoryNames(cats, 'income') },
-    shifts: rowsOf('shifts').map(s => ({ date: s.date, hours: calcH(s.start_time, s.end_time, s.rest_minutes) })),
-    plans: rowsOf('plans').map(p => ({ title: p.title, start_date: p.start_date, end_date: p.end_date, budget: p.budget || 0, done: !!p.done })),
-    gym: await loadGym(weekEnd),
-    money: {
-      paydays: events.filter(e => e.kind === 'salary').map(e => e.date),
-      cardBills: [...billsByDate].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, items]) => ({ date, items })),
-      spendable: { amount: sp.amount, minDate: sp.minDate, days: sp.days },
-    },
-  };
+/** Claude が書いたその週のふりかえり（段階2）。なければ・読めなければ null */
+async function loadClaudeText(week: string): Promise<string | null> {
+  try {
+    const { data, error } = await getSupa().from('weekly_reviews').select('body').eq('week_start', week).maybeSingle();
+    if (error || !data) return null;
+    const body = String((data as { body?: unknown }).body ?? '').trim();
+    return body || null;
+  } catch { return null; }
 }
 
-function render(review: ReturnType<typeof weeklyReview>): void {
+/**
+ * ふりかえりを描く。Claude が書いた文があれば、それを先に出し、アプリが数えた数字は「もとの数字」として畳んで下に置く（段階2）。
+ * Claude の文は、文字としてだけ出す（HTML として読まない）。空の行で段落を分ける
+ */
+function render(review: ReturnType<typeof weeklyReview>, claudeText: string | null): void {
   // 日曜の夜（ふりかえる週のうち）に開けば「今週」、次の週に入ってから開けば「先週」
   MoneyUI.elementById('weekly-review-title').textContent = getToday() <= review.weekEnd ? '今週のふりかえり' : '先週のふりかえり';
   MoneyUI.elementById('weekly-review-range').textContent = review.range;
-  MoneyUI.elementById('weekly-review-body').replaceChildren(...review.sections.map(s =>
+  const sections = review.sections.map(s =>
     el('section', { className: `weekly-review-sec weekly-review-${s.key}` }, [
       el('h3', { className: 'weekly-review-sec-title', textContent: s.title }),
       el('ul', {}, s.lines.map(line => el('li', { textContent: line }))),
-    ])));
+    ]));
+  const body = MoneyUI.elementById('weekly-review-body');
+  if (!claudeText) { body.replaceChildren(...sections); return; }
+  const paragraphs = claudeText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  body.replaceChildren(
+    el('div', { className: 'weekly-review-claude' }, [
+      ...paragraphs.map(p => el('p', { textContent: p })),
+      el('p', { className: 'weekly-review-by', textContent: 'Claude が数字をもとに書きました' }),
+    ]),
+    el('details', { className: 'weekly-review-numbers' }, [el('summary', { textContent: 'もとの数字' }), ...sections]),
+  );
 }
 
 /**
@@ -110,9 +105,10 @@ export async function maybeShowWeeklyReview(): Promise<void> {
   if (document.querySelector('.mbg.open')) return;
   loading = true;
   try {
-    const review = weeklyReview(await reviewInput(weekEnd), week);
+    const [gym, claudeText] = await Promise.all([loadGym(weekEnd), loadClaudeText(week)]);
+    const review = weeklyReview(reviewInputFromRows(currentRows() as DbRows, getToday(), gym), week);
     if (document.querySelector('.mbg.open, dialog[open]')) return; // 読んでいるあいだに、ほかの画面が開いた
-    render(review);
+    render(review, claudeText);
     const dialog = MoneyUI.dialogById('weekly-review');
     shownWeek = week;
     // ×で閉じたときはすぐ覚える（close の合図は少し遅れて届くことがある）。Esc などで閉じたときは close で覚える

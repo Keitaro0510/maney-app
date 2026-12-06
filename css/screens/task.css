@@ -102,6 +102,13 @@ dialog.sheet.weekly-review-dialog[open]::backdrop{animation:weekly-review-fade .
 .weekly-review-sec ul{margin:0;padding-left:1.2em}
 .weekly-review-sec li{margin:3px 0;font-size:var(--fs-md);line-height:1.55;color:var(--sumi)}
 .weekly-review-sec li::marker{color:var(--sumi-soft)}
+.weekly-review-claude{margin-top:12px}
+.weekly-review-claude p{margin:0 0 10px;font-size:var(--fs-md);line-height:1.7;color:var(--sumi);white-space:pre-line}
+.weekly-review-claude .weekly-review-by{margin-top:4px;font-size:12px;color:var(--sumi-soft)}
+.weekly-review-numbers{margin-top:8px;border-top:1.5px dashed var(--line, var(--sumi-soft));padding-top:8px}
+.weekly-review-numbers summary{min-height:var(--tap);display:flex;align-items:center;cursor:pointer;font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi-soft)}
+.weekly-review-numbers summary::before{content:"▸";margin-right:6px}
+.weekly-review-numbers[open] summary::before{content:"▾"}
 .task-startup-date{font-family:var(--hand);font-weight:600;font-size:var(--fs-md);color:var(--sumi-soft);margin-top:2px}
 .task-startup-group{margin-top:14px}
 .task-startup-all{display:flex;width:100%;margin-top:18px}

@@ -107,6 +107,13 @@ test('週1回のふりかえり: 「今日のタスク」を閉じると出る�
   await settle(page);
   await expect(page.locator('#weekly-review-range')).toHaveText('11/2（月）〜11/8（日）');
   await expect(page.locator('#weekly-review-title')).toHaveText('先週のふりかえり'); // 11/12（木）に開いたので
+  // Claude が書いた文があれば先に出し、アプリが数えた数字は「もとの数字」に畳む（段階2）
+  await expect(page.locator('.weekly-review-claude p').first()).toHaveText('先週の支出は ¥7,500 で、日曜の振込が大きめでした。');
+  await expect(page.locator('.weekly-review-claude p')).toHaveCount(3); // 2段落と「Claude が数字をもとに書きました」
+  await expect(page.locator('details.weekly-review-numbers')).not.toHaveAttribute('open', '');
+  await page.locator('details.weekly-review-numbers summary').click();
+  await expect(page.locator('.weekly-review-gym li').last()).toHaveText('デッドリフト 62.5kg×6 は、今までの記録でいちばん重い（前は 60kg）');
+  await page.locator('details.weekly-review-numbers summary').click();
   // 使えるお金は、前のテストが変えたデータで毎回変わるので、比べない（DOM は決まった文字に置き換え、写真では隠す）
   const html = (await dom(page, '#weekly-review')).replace(/使えるお金は ¥[\d,]+/, '使えるお金は ¥（比べない）');
   expect.soft(html).toMatchSnapshot('weekly-review.html');

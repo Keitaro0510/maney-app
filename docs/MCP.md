@@ -36,6 +36,13 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `list_ledger` | 家計簿の記録（期間は366日まで。支出・収入・キーワード） |
 | `list_fixed_costs` | 毎月のお金（いつから・いつまで）。`id` つき（変えるツールで使う）。省くと、もう終わったもの（`until_month` が先月以前）は出さない。`include_ended: true` で出す |
 | `list_gym_workouts` | ジムの記録（種目ごとのセット・時間）と、行った日数・週ごとの回数 |
+| `get_weekly_review` | 週1回のふりかえり（月〜日）の数字（D49）。アプリのポップアップと同じ計算（`src/weekly-review.ts`）。`week_start`（月曜）を省くと、今のふりかえりの週（日本時間の日曜21時までは前の週）。8週より前は読めない。Claude の文がもうあれば `claude_text`、書き方の決まり（`writing_guide`）も返す |
+
+**週1回のふりかえりの文を入れるツール**（D49 の段階2。2026-12-07。Claude だけ。DB の `weekly_reviews` も Claude だけが書ける）:
+
+| ツール | できること |
+|---|---|
+| `save_weekly_review` | その週（`week_start`＝月曜）の文を入れる（同じ週は上書き。3000字まで）。アプリのポップアップは、この文を先に出し、数字は「もとの数字」に畳む。説明文に書き方の決まり（数字は `get_weekly_review` のものだけ・300〜600字・Markdown なし など）を書いた |
 
 **毎月のお金（固定費）を変えるツール**（D48。2026-12-06。Claude だけ）。行の中身の決まりと「ある月から変える」は、アプリと同じ `src/monthly.ts`（`ruleProblem`・`switchFromMonthChanges`。アプリの「来月から金額を変える」も同じ関数を通る）を `supabase/functions/mcp/fixed-cost-logic.ts` が使う。保存はアプリと同じ `apply_op`:
 

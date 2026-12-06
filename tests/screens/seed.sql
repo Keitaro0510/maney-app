@@ -100,14 +100,20 @@ update public.card_bill_actuals set created_at = '2026-11-01 09:00+09', updated_
 update public.salary_actuals set created_at = '2026-11-01 09:00+09', updated_at = '2026-11-01 09:00+09' where user_id = :'uid';
 update public.tasks set created_at = '2026-11-01 09:00+09', updated_at = '2026-11-01 09:00+09' where user_id = :'uid';
 
--- ジムの記録（D49 の週1回のふりかえりで読む。アプリのほかの画面には出ない。D43）。11/7 のベンチプレスが、前の記録より重い
+-- ジムの記録（D49 の週1回のふりかえりで読む。アプリのほかの画面には出ない。D43）。11/7 のデッドリフトが、前の記録より重い（DB のテストと同じ種目名にしない。名前で探すテストがあるため）
 insert into public.gym_exercises (id, user_id, name, position) values
-  ('c0000000-0000-4000-8000-000000000a01', :'uid', 'ベンチプレス', 0);
+  ('c0000000-0000-4000-8000-000000000a01', :'uid', 'デッドリフト', 0);
 insert into public.gym_workouts (id, user_id, performed_at, date, position) values
   ('c0000000-0000-4000-8000-000000000a11', :'uid', '2026-10-30 18:00+09', '2026-10-30', 0),
   ('c0000000-0000-4000-8000-000000000a12', :'uid', '2026-11-07 18:00+09', '2026-11-07', 1);
 insert into public.gym_sets (id, user_id, workout_id, exercise_id, kg, reps, position) values
   ('c0000000-0000-4000-8000-000000000a21', :'uid', 'c0000000-0000-4000-8000-000000000a11', 'c0000000-0000-4000-8000-000000000a01', 60, 8, 0),
   ('c0000000-0000-4000-8000-000000000a22', :'uid', 'c0000000-0000-4000-8000-000000000a12', 'c0000000-0000-4000-8000-000000000a01', 62.5, 6, 0);
+
+-- Claude が書いたふりかえりの文（D49 の段階2。本当は MCP の save_weekly_review で Claude だけが入れる）。ポップアップで先に出る
+insert into public.weekly_reviews (user_id, week_start, body) values
+  (:'uid', '2026-11-02', E'先週の支出は ¥7,500 で、日曜の振込が大きめでした。
+
+デッドリフトは 62.5kg で自己ベストです。次の週は木曜に飲み会があります。');
 
 commit;

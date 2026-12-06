@@ -1,7 +1,7 @@
 // 週1回のふりかえり（src/weekly-review.ts。D49 の 3）。実行: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { weeklyReview, reviewWeekStart } from '../src/weekly-review.ts'; // Node が型を消して読む（D17）
+import { weeklyReview, reviewWeekStart, reviewInputFromRows, gymFromRows } from '../src/weekly-review.ts'; // Node が型を消して読む（D17）
 
 const exp = (date, amount, name, category = name) => ({ date, kind: 'expense', amount, name, category });
 const plan = (title, start_date, end_date = start_date, budget = 0, done = false) => ({ title, start_date, end_date, budget, done });
@@ -81,4 +81,35 @@ test('前の週がないときは比べない。今週ジムに行かなけれ�
   assert.equal(r.sections[0].lines[0], '支出は ¥14,000');
   assert.ok(!r.sections.find(s => s.key === 'notice').lines.some(l => l.startsWith('この5週間')), '前の週の記録がなければ、5週間の比べは出さない');
   assert.deepEqual(r.sections.find(s => s.key === 'gym').lines, ['今週は行きませんでした']);
+});
+
+test('DB の行から: ジムはトレーニングごとに種目の名前でまとめる。kg は数にする', () => {
+  assert.deepEqual(gymFromRows({
+    workouts: [{ id: 'w1', date: '2026-12-05' }, { id: 'w2', date: '2026-12-06' }],
+    sets: [{ workout_id: 'w1', exercise_id: 'e1', kg: '95.00', reps: 1 }, { workout_id: 'w1', exercise_id: 'x', kg: 10, reps: 5 }],
+    exercises: [{ id: 'e1', name: 'ベンチプレス' }],
+  }), [
+    { date: '2026-12-05', sets: [{ exercise: 'ベンチプレス', kg: 95, reps: 1 }, { exercise: '', kg: 10, reps: 5 }] },
+    { date: '2026-12-06', sets: [] },
+  ]);
+});
+
+test('DB の行から: 家計簿にカテゴリの名前を添え、シフトは実働時間、お金の見込みはアプリの計算（src/money.ts）', () => {
+  const rows = {
+    settings: [{ id: 's', acct_base: 100000, base_date: '2026-12-01', budget: 0, other_income: 0, shift_close_day: 31, shift_pay_day: 10, fuyou_limit: '1300000' }],
+    categories: [{ id: 'c1', kind: 'expense', name: '食費', position: 0, deleted_at: null }],
+    ledger_entries: [{ id: 'l1', date: '2026-12-01', kind: 'expense', amount: 1200, name: 'ランチ', memo: '', category_id: 'c1', payment_method: 'cash', card_id: null, position: 0 }],
+    shifts: [{ id: 'h1', date: '2026-12-02', job_id: 'j', start_time: '10:00', end_time: '19:00', wage: 1200, rest_minutes: 60, position: 0 }],
+    plans: [{ id: 'p1', title: '三茶', start_date: '2026-12-12', end_date: '2026-12-12', start_time: null, end_time: null, budget: 10000, done: false, memo: '', color: '', card_id: null, legacy_id: null, position: 0 }],
+    cards: [], jobs: [], fixed_costs: [], withdrawals: [], salary_actuals: [], card_bill_actuals: [],
+  };
+  const input = reviewInputFromRows(rows, '2026-12-07', null);
+  assert.deepEqual(input.ledger, [{ date: '2026-12-01', kind: 'expense', amount: 1200, name: 'ランチ', category: '食費' }]);
+  assert.deepEqual(input.categoryNames.expense, ['食費']);
+  assert.deepEqual(input.shifts, [{ date: '2026-12-02', hours: 8 }]);
+  assert.deepEqual(input.plans, [{ title: '三茶', start_date: '2026-12-12', end_date: '2026-12-12', budget: 10000, done: false }]);
+  assert.equal(input.gym, null);
+  assert.deepEqual(input.money.cardBills, []);
+  assert.equal(input.money.spendable.days, 90);
+  assert.equal(input.money.spendable.amount, 90000, '口座 ¥100,000 から、現金でない予定の予算 ¥10,000 を引いた見込み');
 });

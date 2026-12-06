@@ -337,6 +337,29 @@ try {
   const { data: decided, error: decideErr } = await supa.rpc('decide_proposal', { p_id: pid, p_approve: false });
   assert.equal(decideErr, null); assert.equal(decided.status, 'rejected');
   console.log('提案: Muse の形のつなぎ先から提案でき、データは変わらず、アプリで却下できることを確かめました');
+
+  // ---- 週1回のふりかえり（D49 の段階2）: だれでも数字を読める。文を入れられるのは Claude だけ ----
+  // 入れた文の行は、テストユーザーのローカルの DB に残る（アプリも Claude も消せない表。次に動かすと上書きされる）
+  const got = await call('get_weekly_review');
+  assert.ok(!got.error, got.text);
+  const week = JSON.parse(got.text.slice(got.text.indexOf('{'))).week_start;
+  console.log(`■ get_weekly_review\n  ${got.text.split('\n')[0]}（週 ${week}）\n`);
+  assert.match(got.text, /"sections"/);
+  const saved = await call('save_weekly_review', { week_start: week, body: '検証の文です。\n\n2段落目です。' });
+  assert.ok(!saved.error, saved.text);
+  step('save_weekly_review', saved);
+  assert.match((await call('get_weekly_review', { week_start: week })).text, /"claude_text": "検証の文です。/);
+  const notMonday = await call('save_weekly_review', { week_start: '2026-12-08', body: '火曜' });
+  assert.ok(notMonday.error, '月曜でない週を受け付けた');
+  assert.ok(claudeTools.includes('save_weekly_review') && claudeTools.includes('get_weekly_review'), 'Claude にふりかえりのツールが出ていない');
+  assert.ok(roTools.includes('get_weekly_review') && !roTools.includes('save_weekly_review'), 'Muse の形のつなぎ先に、ふりかえりを入れるツールが出ている');
+  assert.match(await roCall('get_weekly_review', { week_start: week }), /ふりかえりの数字です/);
+  const { error: roWrite } = await createClient(API, KEY, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${roToken}` } } })
+    .from('weekly_reviews').upsert({ week_start: week, body: 'Muse が直接' }, { onConflict: 'user_id,week_start' });
+  assert.ok(roWrite, 'Muse の形のトークンで、ふりかえりの文を直接書けてしまった');
+  const { error: appWrite } = await supa.from('weekly_reviews').upsert({ week_start: week, body: 'アプリが直接' }, { onConflict: 'user_id,week_start' });
+  assert.ok(appWrite, 'アプリのログインで、ふりかえりの文を書けてしまった');
+  console.log('ふりかえり: Claude は数字を読んで文を入れられ、Muse の形のつなぎ先とアプリは読むだけなことを確かめました');
   console.log('すべて確かめました');
 } finally {
   // 片付け（途中で止まったときも）
