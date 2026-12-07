@@ -177,6 +177,8 @@ Auth は、認可の途中で、**`<Site URL><authorization_url_path>?authorizat
 
 - [x] 2026-12-06: 毎月のお金（固定費）を変えるツール（D48・PR #258）入りにした（**バージョン11**）。DB の表は変えていないので、マイグレーションはなし。`npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（ユーザーの許可あり）。認証なしで `401` と認証サーバーの案内、コネクタの `list_fixed_costs` が `id` を返し、終わったものの件数の文が出ることを確かめた（データは読んだだけ）。claude.ai 側のツールの一覧（説明・新しいツール）は、すぐには変わらないことがある（D37）
 
+- [x] 2026-12-07: 週1回のふりかえりのツール（`get_weekly_review`・`save_weekly_review`。D49 の段階2・PR #264）入りにした。先に本番の DB に `20261207090000_weekly_reviews.sql` を Supabase MCP の `apply_migration` で当て、記録の `version` をファイル名の数字に直した（RLS・ポリシー3つ・トリガー2つ〈`guard_client_write`・`touch_weekly_review`〉を確かめた）。そのあと `npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（ユーザーの許可あり）。認証なしで `401` と認証サーバーの案内を確かめた。claude.ai のコネクタのツールの一覧は、つなぎ直すまで古いまま（D37・D48 と同じ）
+
 読み取りで確かめたこと:
 - 認可サーバーの案内が、Claude が探すルート直下（`/.well-known/oauth-authorization-server/auth/v1`）で `200` で返る。動的登録の入口が動く（空の登録は「redirect_uris が必要」と検証の応答）
 - `mcp`: 認証なしは `401` と `WWW-Authenticate`、`/oauth-protected-resource` が認可サーバーを案内、壊れたトークンは `401`
