@@ -74,7 +74,10 @@ export const taskPayload = (row: Row): Row => ({
 const STATUS: Record<string, string> = { pending: '承認待ち', approved: '承認済み', rejected: '却下' };
 const KIND: Record<string, string> = { plan: '予定', task: 'タスク', card_bill_actual: '引き落とし額の確定', salary_actual: '給料の実額の確定' };
 
-/** 出した提案を、読みやすい形に */
+const SOURCE: Record<string, string> = { claude: 'Claude', muse: 'Muse' };
+
+/** 出した提案を、読みやすい形に。from は出どころ（Claude・Muse など） */
 export function formatProposal(p: Row): Row {
-  return { id: p.id, kind: KIND[String(p.kind)] ?? p.kind, status: STATUS[String(p.status)] ?? p.status, payload: p.payload, note: p.note, created_at: p.created_at, decided_at: p.decided_at ?? null };
+  const from = (typeof p.client_name === 'string' && p.client_name) || SOURCE[String(p.source)] || 'つなぎ先';
+  return { id: p.id, from, kind: KIND[String(p.kind)] ?? p.kind, status: STATUS[String(p.status)] ?? p.status, payload: p.payload, note: p.note, created_at: p.created_at, decided_at: p.decided_at ?? null };
 }

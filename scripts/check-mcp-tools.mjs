@@ -320,10 +320,10 @@ try {
     console.log(`■ ${name}（読むだけのつなぎ先）\n  ${out.split('\n').slice(0, 6).join('\n  ')}\n`);
   }
   console.log('読むだけのつなぎ先: 家計簿・お金・ジム・1日の予定のツールが動くことを確かめました');
-  // 提案（D46）: 読むだけのつなぎ先にだけ出る。出した提案は承認待ちになり、データはまだ変わらない
+  // 提案（D46）: 読むだけのつなぎ先にも Claude にも出る（Claude には 2026-12-10 に足した）。出した提案は承認待ちになり、データはまだ変わらない
   for (const p of ['propose_plan', 'propose_task', 'propose_card_bill', 'propose_salary', 'list_proposals']) {
     assert.ok(roTools.includes(p), `${p} が読むだけのつなぎ先に出ていない`);
-    assert.ok(!claudeTools.includes(p), `${p} が Claude に出ている（Claude は直接書く）`);
+    assert.ok(claudeTools.includes(p), `${p} が Claude に出ていない`);
   }
   const before = (await supa.from('plans').select('id')).data.length;
   const proposed = await roCall('propose_plan', { title: '提案の確認', start_date: '2027-03-15', start_time: '19:00', note: '確認' });
@@ -337,6 +337,16 @@ try {
   const { data: decided, error: decideErr } = await supa.rpc('decide_proposal', { p_id: pid, p_approve: false });
   assert.equal(decideErr, null); assert.equal(decided.status, 'rejected');
   console.log('提案: Muse の形のつなぎ先から提案でき、データは変わらず、アプリで却下できることを確かめました');
+  // Claude からの提案: 承認待ちになり、出どころは Claude。アプリで却下して片付ける
+  const claudeProposed = await call('propose_task', { title: 'Claude の提案の確認', note: '確認' });
+  assert.ok(!claudeProposed.error, claudeProposed.text);
+  const cpid = idOf(claudeProposed.text);
+  assert.ok(cpid, 'Claude の提案の id が返らない');
+  const { data: cp } = await supa.from('proposals').select('source, status').eq('id', cpid).single();
+  assert.equal(`${cp.source}:${cp.status}`, 'claude:pending');
+  const { data: cdecided } = await supa.rpc('decide_proposal', { p_id: cpid, p_approve: false });
+  assert.equal(cdecided.status, 'rejected');
+  console.log('提案: Claude からも提案でき、出どころは claude、アプリで却下できることを確かめました');
 
   // ---- 週1回のふりかえり（D49 の段階2）: だれでも数字を読める。文を入れられるのは Claude だけ ----
   // 入れた文の行は、テストユーザーのローカルの DB に残る（アプリも Claude も消せない表。次に動かすと上書きされる）

@@ -65,6 +65,17 @@ test('rowVia: 最後に変えたのが Claude・Muse なら、そちらを出す
   assert.equal(rowVia('tasks', undefined), '');
 });
 
+test('rowVia: Claude の提案を承認したもの（claude_proposal）は、Muse・Claude の直接と区別する（D46。2026-12-10）', () => {
+  assert.equal(viaLabel('claude_proposal'), 'Claude の提案');
+  assert.equal(rowVia('card_bill_actuals', { created_via: null, updated_via: 'claude_proposal' }), 'Claude の提案で確定');
+  assert.equal(rowVia('salary_actuals', { created_via: 'claude_proposal', updated_via: 'claude_proposal' }), 'Claude の提案で確定');
+  assert.equal(rowVia('card_bill_actuals', { created_via: 'claude_proposal', updated_via: null }), 'Claude の提案で確定', 'アプリで変え直しても、作成元の印は残る');
+  assert.equal(rowVia('card_bill_actuals', { created_via: 'muse', updated_via: 'claude_proposal' }), 'Claude の提案で確定', '最後に確定したほうを出す');
+  assert.equal(rowVia('tasks', { created_via: null, updated_via: 'claude_proposal' }), 'Claude の提案で変更');
+  assert.equal(rowVia('tasks', { created_via: 'claude_proposal', updated_via: 'claude_proposal' }), 'Claude の提案');
+  assert.equal(rowVia('plans', { created_via: 'claude_proposal', updated_via: 'claude' }), 'Claude が変更');
+});
+
 test('同じ値の実額の提案は、そう書く', () => {
   const rows = { ...ROWS, card_bill_actuals: [{ card_id: 'c1', bill_month: '2026-11-01', actual_amount: 38723 }] };
   const v = describeProposal({ kind: 'card_bill_actual', payload: { card_id: 'c1', bill_month: '2026-11-01', actual_amount: 38723 } }, rows);

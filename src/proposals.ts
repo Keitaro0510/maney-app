@@ -1,4 +1,4 @@
-// Muse などからの提案（Issue #238・D46）と、作成元（だれが作ったか）の、画面を使わない部分。tests/proposals.test.mjs。
+// Muse・Claude などからの提案（Issue #238・D46）と、作成元（だれが作ったか）の、画面を使わない部分。tests/proposals.test.mjs。
 // 提案の中身は、Muse が書いたメモ（note）ではなく、承認で保存される項目（payload）から言葉にする（メモと中身が違っても、だまされないように）
 import type { Rows } from './data.ts';
 
@@ -21,22 +21,28 @@ const nameOf = (rows: Rows, table: string, id: unknown): string | null => {
   return r ? str(r.name) || str(r.title) || null : null;
 };
 
-/** 作成元のラベル（アプリで作ったものは空） */
+/** 作成元のラベル（アプリで作ったものは空）。claude は Claude が直接、claude_proposal は Claude の提案を承認したもの */
 export function viaLabel(via: unknown): string {
-  return via === 'claude' ? 'Claude が追加' : via === 'muse' ? 'Muse の提案' : '';
+  return via === 'claude' ? 'Claude が追加' : via === 'muse' ? 'Muse の提案' : via === 'claude_proposal' ? 'Claude の提案' : '';
 }
 
 const CONFIRM_TABLES = ['card_bill_actuals', 'salary_actuals'];
+/** 提案を承認して入った印（作成元・最後に変えた人）と、その出どころの名前 */
+const PROPOSAL_FROM: Record<string, string> = { muse: 'Muse', claude_proposal: 'Claude' };
 
-/** 行の印。最後に変えたのが Claude・Muse なら、そちら（引き落とし額・給料は「確定」）。アプリで変え直したら、作成元の印に戻る（D46） */
+/** 行の印。最後に変えたのが Claude・提案の承認なら、そちら（引き落とし額・給料は「確定」）。アプリで変え直したら、作成元の印に戻る（D46）。
+ *  Claude の提案は「Claude の提案で確定」、Muse の提案は「Muse の提案で確定」と、出どころで分ける */
 export function rowVia(table: string, row: Row | undefined): string {
   if (!row) return '';
   const updated = row.updated_via, created = row.created_via;
+  const confirm = CONFIRM_TABLES.includes(table);
   if (updated && updated !== created) {
-    if (updated === 'muse') return CONFIRM_TABLES.includes(table) ? 'Muse の提案で確定' : 'Muse の提案で変更';
+    const from = PROPOSAL_FROM[String(updated)];
+    if (from) return confirm ? `${from} の提案で確定` : `${from} の提案で変更`;
     if (updated === 'claude') return 'Claude が変更';
   }
-  if (created === 'muse' && CONFIRM_TABLES.includes(table)) return 'Muse の提案で確定';
+  const from = PROPOSAL_FROM[String(created)];
+  if (from && confirm) return `${from} の提案で確定`;
   return viaLabel(created);
 }
 

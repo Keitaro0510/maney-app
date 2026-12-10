@@ -1649,6 +1649,23 @@ D33 の4つの表情は、ここまでで出そろった。
 - 印は、カレンダー（引き落とし日の詳細）と、設定のカードの「引き落とし実績の入力」に出る
 
 
+決め直し: Claude にも提案のツールを出す（2026-12-10）:
+
+背景: Claude Duet（Claude のエージェント）が、定期的にカードの請求額を照合し、アプリの見込みや入れてある実額とずれていたら、確定額を提案するようにしたい。Duet は本人が見ていないときに動くので、Claude のコネクタで「承認が必要」にしているツールを呼ぶと、そこで止まってしまう。Claude は引き落とし額・給料の実額を書くツールを持っていない（D46・D48）ので、直接書かせるより、提案を残してアプリで承認するほうがよい。
+
+決定（ユーザー。2026-12-10）:
+1. **提案のツール（`propose_plan`・`propose_task`・`propose_card_bill`・`propose_salary`・`list_proposals`）を、Claude のコネクタにも出す**。Muse などには今まで通り出す
+2. **承認は、これまでどおりアプリからだけ**（`decide_proposal`。Claude も Muse も承認できない）
+3. **印は、Muse と区別する**。Claude の提案を承認したものは「Claude の提案で確定」（引き落とし額・給料）・「Claude の提案」「Claude の提案で変更」（予定・タスク）。Claude が直接書いたもの（「Claude が追加」「Claude が変更」）とも分ける
+
+作り（Claude の案。2026-12-10）:
+- DB（`20261210090000_claude_proposals.sql`）: 作成元・最後に変えた人（`created_via`・`updated_via`）に、値 `claude_proposal`（Claude の提案を承認したもの）を足した。`claude` は今まで通り「Claude が直接書いた」。`decide_proposal` は、承認した提案の出どころ（`proposals.source`）を渡し、トリガー `set_created_via` が `claude` → `claude_proposal` に読み替える（`decide_proposal` は変えていない）
+- DB: 提案の表を、関数のほかから書き換えられるのを**アプリのログインだけ**にした（今までは Muse などだけを止めていた）。Claude のトークンで REST の API から `proposals` の `status` を直接「承認済み」にできると、承認していないのに承認済みに見えるため
+- MCP: 提案のツールを、だれにでも出す。Claude 向けには、`propose_plan`・`propose_task` の説明に「その場で頼まれたら `add_plan`・`add_task` を使う。提案は、ユーザーが見ていないとき（定期の確認など）に残すもの」と書いた。`list_proposals` は出どころ（`from`）も返し、重ねて出さないよう、先に承認待ちを確かめるよう説明に書いた
+- アプリ: 印の文言（`src/proposals.ts` の `rowVia`・`viaLabel`）。承認のシート・ホームの付箋は、もともと出どころの名前（`client_name`。Claude なら「Claude」）を出すので、「Claude からの提案」と出る
+- コネクタの設定（ユーザー）: claude.ai のコネクタで、提案のツールを「常に許可」にすると、Duet が止まらずに提案できる。予定・タスク・シフト・毎月のお金を直接書くツールは「承認が必要」のままにできる
+- 確かめたこと: pgTAP（`21_claude_proposals`。Claude は提案できる・承認と状態の書き換えはできない・承認で入ったものは `claude_proposal`・Claude の直接は `claude` のまま・Muse は `muse` のまま・決まった値のほかは入らない）と、既存の `18`・`19`・`20` が通ること（Postgres 16 に Supabase の認証を最小限まねた DB で）。Node のテスト（`tests/proposals.test.mjs`・`tests/mcp-proposals.test.mjs`）。`scripts/check-mcp-tools.mjs` は、Claude にも提案のツールが出て、Claude から提案できることを確かめる形に直した（ローカルの Edge Functions が要るので、この環境では動かしていない）
+
 ## D47: データの互換層（`src/compat.ts`。D9）を、テーブルごとに少しずつ消す（2026-12-05）
 
 D9 で「移行のためだけ」として置いた互換の `st`（DB の行 ↔ 今の JSON と同じ形）が、まだ画面の多くの元になっている。お金の計算（`src/money.ts`。D11）・タスク・毎月のお金（D1・D14）は、もう `st` を通さず DB の行を読んでいるので、データの形が2つある状態になっている。

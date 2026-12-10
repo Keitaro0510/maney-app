@@ -584,8 +584,9 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
 
   registerMoneyTools(server, db)
   registerWeeklyReviewTools(server, db, writeTool)
-  // 書けないつなぎ先（Muse など）には、代わりに「提案」のツールを出す（アプリで承認したものだけ保存される。D46）
-  if (!canWrite) registerProposalTools(server, db)
+  // 「提案」のツール（アプリで承認したものだけ保存される。D46）。書けないつなぎ先（Muse など）には書き込みの代わりに、
+  // Claude には、本人が見ていないとき（Claude Duet の定期の照合など）に使うものとして出す（2026-12-10 に決め直し）
+  registerProposalTools(server, db, canWrite)
 
   // ---------- 動作確認 ----------
   server.registerTool('whoami', {
@@ -779,9 +780,12 @@ function registerWeeklyReviewTools(server: McpServer, db: Db, writeTool: typeof 
   })
 }
 
-/** 提案のツール（Muse など、書けないつなぎ先だけ。D46）。提案は、ユーザーがアプリで承認したときだけ保存される */
-function registerProposalTools(server: McpServer, db: Db): void {
+/** 提案のツール（D46）。提案は、ユーザーがアプリで承認したときだけ保存される。だれにでも出す（Muse などは書き込みの代わり、
+ *  Claude は本人が見ていないときの確定額の提案など。2026-12-10 に決め直し）。canWrite: 直接書けるつなぎ先（Claude）か */
+function registerProposalTools(server: McpServer, db: Db, canWrite: boolean): void {
   const APPROVE = '保存はされず、アプリの「承認待ち」に入る。ユーザーがアプリで承認したときだけ保存される。承認されたかは list_proposals で確かめられる。'
+  // Claude には直接書くツールもあるので、使い分けを書く（予定・タスク）
+  const PREFER_DIRECT = canWrite ? 'ユーザーがその場で追加を頼んだときは、提案ではなく add_plan・add_task を使う。提案は、ユーザーが見ていないとき（定期の確認など）に、確かめてもらいたいものを残すときに使う。' : ''
   const note = z.string().max(1000).default('').describe('なぜ提案するか（ユーザーがアプリで読む。例: 「マネーフォワードの請求額が ¥1,234 でした」）')
   async function propose(kind: string, payload: Row, memo: string, summary: string) {
     const { data, error } = await db.rpc('propose', { p_kind: kind, p_payload: payload, p_note: memo })
@@ -790,7 +794,7 @@ function registerProposalTools(server: McpServer, db: Db): void {
   }
 
   server.registerTool('propose_plan', {
-    description: `予定の追加を提案する。${APPROVE} ${PLAN_ASK} 同じタイトル・同じ日の予定がすでにあるときは、提案せずに知らせる。`,
+    description: `予定の追加を提案する。${APPROVE} ${PREFER_DIRECT}${PLAN_ASK} 同じタイトル・同じ日の予定がすでにあるときは、提案せずに知らせる。`,
     inputSchema: z.object({
       title: z.string().min(1).max(200), start_date: date, end_date: date.optional(),
       start_time: time.optional(), end_time: time.optional(),
@@ -807,7 +811,7 @@ function registerProposalTools(server: McpServer, db: Db): void {
   })
 
   server.registerTool('propose_task', {
-    description: `タスク（やること）の追加を提案する。${APPROVE} 予定の準備なら plan_id に予定の id（list_plans で確かめる）。`,
+    description: `タスク（やること）の追加を提案する。${APPROVE} ${PREFER_DIRECT}予定の準備なら plan_id に予定の id（list_plans で確かめる）。`,
     inputSchema: z.object({
       title: z.string().min(1).max(200), due_date: date.optional(), memo: z.string().max(2000).optional(), tags: tags.optional(),
       plan_id: z.string().uuid().optional(), note,
@@ -850,11 +854,11 @@ function registerProposalTools(server: McpServer, db: Db): void {
   })
 
   server.registerTool('list_proposals', {
-    description: '出した提案と、その状態（承認待ち・承認済み・却下）。新しい順。',
+    description: '出した提案と、その状態（承認待ち・承認済み・却下）。新しい順。Claude と Muse など、どこから出した提案も含む（from が出どころ）。同じ提案を重ねて出さないよう、提案する前に承認待ちを確かめる。',
     inputSchema: z.object({ status: z.enum(['pending', 'approved', 'rejected']).optional(), limit: z.number().int().min(1).max(100).default(30) }),
     annotations: { readOnlyHint: true },
   }, async ({ status, limit }) => {
-    let q = db.from('proposals').select('id, kind, status, payload, note, created_at, decided_at')
+    let q = db.from('proposals').select('id, source, client_name, kind, status, payload, note, created_at, decided_at')
     if (status) q = q.eq('status', status)
     const { data, error } = await q.order('created_at', { ascending: false }).limit(limit)
     if (error) return problem(`提案を読めませんでした: ${error.message}`)
