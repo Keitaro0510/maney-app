@@ -179,6 +179,8 @@ Auth は、認可の途中で、**`<Site URL><authorization_url_path>?authorizat
 
 - [x] 2026-12-07: 週1回のふりかえりのツール（`get_weekly_review`・`save_weekly_review`。D49 の段階2・PR #264）入りにした。先に本番の DB に `20261207090000_weekly_reviews.sql` を Supabase MCP の `apply_migration` で当て、記録の `version` をファイル名の数字に直した（RLS・ポリシー3つ・トリガー2つ〈`guard_client_write`・`touch_weekly_review`〉を確かめた）。そのあと `npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（ユーザーの許可あり）。認証なしで `401` と認証サーバーの案内を確かめた。claude.ai のコネクタのツールの一覧は、つなぎ直すまで古いまま（D37・D48 と同じ）
 
+- [x] 2026-12-10: 提案のツールを Claude にも出した（D46 の決め直し・PR #267。**バージョン13**）。先に本番の DB に `20261210090000_claude_proposals.sql` を Supabase MCP の `apply_migration` で当て、記録の `version` をファイル名の数字に直した（印の制限10個に `claude_proposal`・トリガー `set_created_via`・`guard_proposal_write` を確かめた）。そのあと、ユーザーが Windows の PowerShell で `npx.cmd supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（PowerShell は `npx.ps1` の実行を止めるので、`npx.cmd` を使う。リポジトリは手元に clone した）。Supabase MCP の `get_edge_function` で、バージョン13・`verify_jwt = false`・新しいコードが入っていることを確かめた
+
 読み取りで確かめたこと:
 - 認可サーバーの案内が、Claude が探すルート直下（`/.well-known/oauth-authorization-server/auth/v1`）で `200` で返る。動的登録の入口が動く（空の登録は「redirect_uris が必要」と検証の応答）
 - `mcp`: 認証なしは `401` と `WWW-Authenticate`、`/oauth-protected-resource` が認可サーバーを案内、壊れたトークンは `401`
