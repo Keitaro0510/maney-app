@@ -239,7 +239,8 @@ function buildDay(ds: string): DayItem[]{
       const sm=addM(y,m,-1);
       const act=getActualSalary(job.id,sm.y,sm.m);
       const si=act?act.actual_amount:totalShiftIncForJob(job.id,sm.y,sm.m);
-      if(si>0)push(-1,itemHtml({kind:'給料の入金',name:esc(job.name),amt:'+'+yen(si),amtIn:true}));
+      const actVia=act?viaOf(currentRows(),'salary_actuals',act.id):''; // 実額を Claude・Muse の提案で確定したなど（D46）
+      if(si>0)push(-1,itemHtml({kind:`給料の入金${act?'・実額':''}${actVia?'・'+actVia:''}`,name:esc(job.name),amt:'+'+yen(si),amtIn:true}));
     }
     if(day===jShimeD&&day!==jPayD)push(-1,itemHtml({kind:'バイトの締め日',name:esc(job.name)}));
   });

@@ -84,6 +84,7 @@ export function renderSalaryTable(): void{
       const estimated=totalShiftIncNoTransportForJob(job.id,shiftY,shiftM);
       if(estimated===0&&!actual&&payDate>today)continue;
       const dispActual=actual?actual.actual_amount:null;
+      const via=actual?viaOf(currentRows(),'salary_actuals',actual.id):''; // Claude・Muse の提案で確定したなど（D46）
       const idle=estimated===0&&!actual;
       if(idle)idleCount++;
       // 1行: 何月払いか（手書き）・勤務の月と見込み・実績を書く下線の欄
@@ -94,7 +95,7 @@ export function renderSalaryTable(): void{
           <input class="salary-input" type="number" inputmode="numeric" placeholder="実績額" aria-label="${payM}月払いの実績額（${ui.escapeHtml(job.name)}）"
             value="${dispActual||''}"
             data-shift-action="salary" data-job="${ui.escapeHtml(job.id)}" data-pay-year="${y}" data-pay-month="${payM}" data-shift-year="${shiftY}" data-shift-month="${shiftM}"/>
-          ${dispActual?'<span class="salary-done">✓ 入力済</span>':''}
+          ${dispActual?'<span class="salary-done">✓ 入力済</span>':''}${via?`<span class="salary-via">${via}</span>`:''}
         </div>
       </div>`;
       if(idle)idleRows+=row;else rows+=row;
