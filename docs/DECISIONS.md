@@ -1664,6 +1664,7 @@ D33 の4つの表情は、ここまでで出そろった。
 - MCP: 提案のツールを、だれにでも出す。Claude 向けには、`propose_plan`・`propose_task` の説明に「その場で頼まれたら `add_plan`・`add_task` を使う。提案は、ユーザーが見ていないとき（定期の確認など）に残すもの」と書いた。`list_proposals` は出どころ（`from`）も返し、重ねて出さないよう、先に承認待ちを確かめるよう説明に書いた
 - アプリ: 印の文言（`src/proposals.ts` の `rowVia`・`viaLabel`）。承認のシート・ホームの付箋は、もともと出どころの名前（`client_name`。Claude なら「Claude」）を出すので、「Claude からの提案」と出る
 - コネクタの設定（ユーザー）: claude.ai のコネクタで、提案のツールを「常に許可」にすると、Duet が止まらずに提案できる。予定・タスク・シフト・毎月のお金を直接書くツールは「承認が必要」のままにできる
+- 給料の実額の印（2026-12-10 の確認で見つけた漏れ）: 給料の実額には、どの画面にも印が出ていなかった（Muse は給料を提案したことがなく、気づかなかった）。引き落とし額と同じく、シフトの「給与実績」の欄と、カレンダーの「給料の入金」に「Claude の提案で確定」などを出すようにした
 - 確かめたこと: pgTAP（`21_claude_proposals`。Claude は提案できる・承認と状態の書き換えはできない・承認で入ったものは `claude_proposal`・Claude の直接は `claude` のまま・Muse は `muse` のまま・決まった値のほかは入らない）と、既存の `18`・`19`・`20` が通ること（Postgres 16 に Supabase の認証を最小限まねた DB で）。Node のテスト（`tests/proposals.test.mjs`・`tests/mcp-proposals.test.mjs`）。`scripts/check-mcp-tools.mjs` は、Claude にも提案のツールが出て、Claude から提案できることを確かめる形に直した（ローカルの Edge Functions が要るので、この環境では動かしていない）
 
 ## D47: データの互換層（`src/compat.ts`。D9）を、テーブルごとに少しずつ消す（2026-12-05）
