@@ -49,4 +49,7 @@ test('formatProposal: 種類と状態を言葉で', () => {
   assert.equal(p.kind, '引き落とし額の確定');
   assert.equal(p.status, '承認待ち');
   assert.equal(p.decided_at, null);
+  assert.equal(p.from, 'つなぎ先');
+  assert.equal(formatProposal({ id: 'p2', source: 'claude', client_name: 'Claude', kind: 'plan', status: 'approved' }).from, 'Claude');
+  assert.equal(formatProposal({ id: 'p3', source: 'muse', client_name: null, kind: 'plan', status: 'rejected' }).from, 'Muse');
 });
