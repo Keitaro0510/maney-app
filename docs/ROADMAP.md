@@ -172,6 +172,18 @@ DB整備の方針は [PLAN.md](../archive/db-review/PLAN.md) で決め、2026-10
 - [x] 古いコード（`index.html` の枠・`innerHTML` の部品・`src/ui.ts` の id で取る関数）を消し、テストと説明を直す（2026-12-11。`index.html` は `<div id="root">` だけ。DOM の写しは作り直した。写真は変わらない）
 - [x] 画面比較・型の検査・単体テストが通り、ユーザーがブラウザで確かめる（2026-12-11。画面比較36件・単体テスト407件・結合テスト13件・型の検査。PR #271）
 
+## 見た目を iPhone の標準アプリの作法にする（D51。2026-12-11）
+
+D45 の「文房具ノート」を置き換える。棒人間は残す。進める順と使うライブラリは [D51](DECISIONS.md)。
+
+- [ ] 3案の見本（[docs/design/ios-mock.html](design/ios-mock.html)）から、ユーザーが iPhone で見て1つ選ぶ　ブランチ: `feat/d51-ios-design`
+- [ ] 土台: Tailwind と Base UI を入れ、色・文字・余白のトークンと共通の部品（ナビのバー・一覧・ボタン・タブバー・シート）を作る
+- [ ] 全画面を選んだ案の見た目にする（ホーム・カレンダー・家計簿・シフト・タスク・設定）
+- [ ] 専門の部品: Sonner（トースト）・NumberFlow（使えるお金などの数字）・Base UI の Drawer（下から出るシート）
+- [ ] 完成品の部品を1画面に1つまで（週1回のふりかえり・お祝い・Claude の提案など）
+- [ ] Emil Kowalski の skills で点検する（mobile-native・break-ui・review-animations）。iPhone の実機で確かめる
+- [ ] `docs/DESIGN.md` を新しい見た目の決まりに書き直す
+
 ## 分析（D28。2026-11-07）
 
 家計簿タブの「グラフ」を「分析」に置き換え、円グラフ以外も入れる。React で作る（D27）。1つのグラフ = 1つの PR。

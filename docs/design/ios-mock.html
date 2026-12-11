@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>maney iPhone 案</title>
+<meta name="claude:search" content="家計簿アプリのホーム画面を、iPhone の標準アプリらしい見た目で3通りに作った見本。上の切り替えで、標準（設定アプリ風の一覧）・ガラス（iOS 26 の Liquid Glass 風）・カード（ヘルスケア風のまとめカード）を見比べ、記録のシート、画面の移動、タブを実際に試せる。棒人間のマスコットがいる。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="color-scheme" content="light dark">
+<style>
+/* VOICE   毎日使うお金の道具。静かで、数字がはっきり読める
+   IDEA    iPhone に最初から入っているアプリ（設定・Wallet・ヘルスケア）と同じ作法で作ったホーム
+   PICTURE いちばん上の「使えるお金」の大きな数字と、棒人間
+   COLOUR  iOS の地（#F2F2F7・白、夜は黒）と、maney の青を1色の差し色に。緑は入金、赤は期限切れといちばん低い日だけ
+   TYPE    iPhone の文字（SF Pro・ヒラギノ）。カードの案の大きな数字は SF Pro Rounded
+   LAYOUT  幅390の iPhone の1画面。上に大きな見出し、下にタブバー。PC では iPhone の枠の中に出す */
+:root{color-scheme:light dark;
+--bg:light-dark(#F2F2F7,#000000);--card:light-dark(#FFFFFF,#1C1C1E);--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--hl:light-dark(#D1D1D6,#3A3A3C);
+--label:light-dark(#000000,#FFFFFF);--label-2:light-dark(#6C6C70,#98989F);--label-3:light-dark(#AEAEB2,#5A5A5F);--sep:light-dark(#C6C6C8,#38383A);
+--tint:light-dark(#1F5BD8,#5B8CFF);--tint-soft:light-dark(rgba(31,91,216,.12),rgba(91,140,255,.2));
+--green:light-dark(#18823A,#32D74B);--red:light-dark(#D70015,#FF453A);--orange:light-dark(#C25400,#FF9F0A);--purple:light-dark(#8944AB,#BF5AF2);--teal:light-dark(#0071A4,#64D2FF);
+--bar:light-dark(rgba(249,249,249,.82),rgba(28,28,30,.8));--seg:light-dark(#FFFFFF,#636366);--desk:light-dark(#DADDE3,#141416);
+--glass:light-dark(rgba(255,255,255,.6),rgba(50,50,54,.55));--glass-edge:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.16));--glass-sheet:light-dark(rgba(250,250,252,.97),rgba(34,34,36,.96));
+--fig:light-dark(#1C1C1E,#F2F2F7);
+--sys:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+--round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Segoe UI",system-ui,sans-serif;
+--ease:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);
+--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{background:var(--bg);color:var(--label);font:17px/1.35 var(--sys);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+h1,h2,p{margin:0;font-weight:inherit;font-size:inherit}
+input,select{font:inherit;font-size:17px;color:inherit;margin:0}
+.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.strong{font-weight:600}.tint{color:var(--tint)}.red{color:var(--red)}.plus{color:var(--green)}
+
+/* 枠（PC では iPhone の形。スマホでは画面いっぱい） */
+.device{position:relative;width:100%;height:100%;overflow:hidden;background:#000;isolation:isolate}
+.status,.home-ind{display:none}
+@media (min-width:560px) and (min-height:760px){
+body{display:grid;place-items:center;background:var(--desk)}
+.device{--sat:47px;--sab:34px;width:390px;height:min(844px,calc(100% - 48px));border-radius:54px;box-shadow:0 0 0 10px #0b0b0c,0 0 0 11.5px #2c2c2e,0 40px 80px rgba(0,0,0,.3)}
+.status{display:flex;position:absolute;z-index:60;top:0;left:0;right:0;height:47px;padding:17px 32px 0 48px;justify-content:space-between;font:600 16px/1 var(--sys);color:var(--label);pointer-events:none}
+.status svg{fill:currentColor}
+.home-ind{display:block;position:absolute;z-index:60;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--label);pointer-events:none}
+.device:has(.classic.sheet-open) .status{color:#fff}
+}
+
+/* 画面の重なり: ページ → タブバー → 暗い幕 → シート */
+.app{position:absolute;inset:0;overflow:hidden;background:#000}
+.pages{position:absolute;inset:0;overflow:hidden;background:var(--bg);transform-origin:50% 0;transition:transform .5s var(--ease),border-radius .5s var(--ease)}
+.page{position:absolute;inset:0;background:var(--bg);transition:transform .5s var(--ease)}
+.page.home::after{content:"";position:absolute;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.page.push{transform:translateX(100%);visibility:hidden;box-shadow:-10px 0 30px rgba(0,0,0,.08);transition:transform .5s var(--ease),visibility 0s .5s}
+.pushed .page.push{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
+.pushed .page.home{transform:translateX(-30%)}
+.pushed .page.home::after{opacity:.1}
+.scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--sat) + 44px) 16px calc(var(--sab) + 84px)}
+
+/* ナビゲーションバー（大きな見出しが隠れると、真ん中に小さな見出しが出る） */
+.nav{position:absolute;z-index:20;top:0;left:0;right:0;height:calc(var(--sat) + 52px);padding:var(--sat) 8px 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;transition:background-color .2s,box-shadow .2s}
+.nav.on{background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 .5px 0 var(--sep)}
+.nav-l{justify-self:start}.nav-r{justify-self:end}
+.nav-title{font-weight:600;font-size:17px;opacity:0;transition:opacity .2s;white-space:nowrap}
+.nav.on .nav-title{opacity:1}
+.bar-btn{width:44px;height:44px;display:grid;place-items:center;color:var(--tint)}
+.bar-btn:active,.back:active,.tbtn:active{opacity:.35}
+.back{display:flex;align-items:center;height:44px;padding-right:8px;color:var(--tint)}
+.back .i{width:26px;height:26px;stroke-width:2.2}
+.lt{font-size:34px;font-weight:700;line-height:41px;margin:6px 4px 12px}
+
+/* 一覧（設定アプリの形） */
+.sec-h{font-size:13px;color:var(--label-2);margin:24px 16px 7px}
+.group{background:var(--card);border-radius:var(--r);overflow:hidden}
+.group.pad{padding:14px 16px 16px}
+.row{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;width:100%;position:relative;background:var(--card);color:var(--label)}
+.row+.row::before{content:"";position:absolute;top:0;left:var(--inset,16px);right:0;height:.5px;background:var(--sep)}
+button.row:active{background:var(--hl)}
+.row.two{min-height:60px;padding-block:8px}
+.grow{flex:1}
+.grow small{display:block;font-size:13px;color:var(--label-2);margin-top:1px}
+.val{color:var(--label-2)}
+.chev{width:16px;height:16px;stroke:var(--label-3);stroke-width:2.6;margin-right:-4px}
+.ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.ico .i{width:19px;height:19px;stroke-width:2.1}
+.badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--red);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center}
+.foot{font-size:13px;color:var(--label-2);margin:7px 16px 0;line-height:1.4}
+.sample{font-size:13px;color:var(--label-2);text-align:center;margin:28px 0 0}
+.empty{color:var(--label-2);margin:8px 4px;font-size:15px}
+.circ{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--label-3);flex:none;display:grid;place-items:center}
+.circ[aria-checked=true]{background:var(--tint);box-shadow:none}
+.circ[aria-checked=true]::after{content:"";width:7px;height:11px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg)}
+
+/* ボタン */
+.btn{height:50px;border-radius:12px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px;transition:transform .12s var(--out),opacity .12s}
+.btn:active{transform:scale(.97);opacity:.75}
+.btn .i{width:20px;height:20px;stroke-width:2.4}
+.btn.filled{background:var(--tint);color:#fff}
+.btn.tinted{background:var(--tint-soft);color:var(--tint)}
+.btn.sm{height:40px;font-size:15px;border-radius:10px}
+.acts{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px;margin-top:16px}
+
+/* 棒人間（いつものアプリと同じ立ち姿） */
+.mascot{display:flex;align-items:center;gap:8px}
+.mascot-btn{flex:none;border-radius:16px;padding:2px 4px}
+.fig{display:block;width:46px;height:50px;overflow:visible;color:var(--fig);transition:transform .08s ease-out}
+.fig .l{fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.fig .sh{fill:currentColor;opacity:.14}
+.fig .body{transform-origin:32px 66px;animation:breathe 3.6s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scaleY(1.02)}}
+.mascot-btn:active .fig{transform:translateY(1.5px) scale(.96)}
+.hop .fig{animation:hop .55s var(--out)}
+@keyframes hop{30%{transform:translateY(-12px)}62%{transform:translateY(0) scale(1.04,.95)}100%{transform:none}}
+.bubble{position:relative;flex:1;background:var(--fill);border-radius:16px;padding:8px 12px;font-size:15px;line-height:1.4}
+.bubble::before{content:"";position:absolute;left:-6px;top:50%;margin-top:-6px;width:6px;height:12px;background:inherit;clip-path:polygon(100% 0,0 50%,100% 100%)}
+
+/* 1. 標準 */
+.hero{margin-top:14px;padding-top:12px;border-top:.5px solid var(--sep)}
+.cap{font-size:15px;font-weight:600;color:var(--label-2)}
+.money1{font-size:46px;font-weight:700;line-height:1.1;letter-spacing:-.01em;margin:2px 0 4px}
+.yen{font-size:.55em;font-weight:600;margin-right:3px}
+.low{font-size:15px;color:var(--label-2)}
+.low b{color:var(--red);font-weight:600}
+
+/* タブバー（いつもの形） */
+.tabbar{position:absolute;z-index:25;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 4px var(--sab);background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 -.5px 0 var(--sep)}
+.tab{height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--label-2)}
+.tab .i{width:26px;height:26px;stroke-width:1.7}
+.tab span{font-size:10px;font-weight:500}
+.tab.on{color:var(--tint)}
+.tab:active{opacity:.5}
+
+/* 2. ガラス（iOS 26 の Liquid Glass） */
+.v-glass .scroll{padding-bottom:calc(var(--sab) + 104px)}
+.v-glass .nav.on{background:linear-gradient(var(--bg) 40%,transparent);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.gcirc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--label);background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--glass-edge),inset 0 1px 0 var(--glass-edge),0 4px 14px rgba(0,0,0,.1);transition:transform .16s var(--out),opacity .16s}
+.gcirc:active{transform:scale(1.08)}
+.gcirc.tintc{background:var(--tint);color:#fff}
+.gcirc[disabled]{opacity:.35;transform:none}
+.gcirc .i{stroke-width:2}
+.g-hero{margin-top:2px;padding:16px 18px 18px;border-radius:30px;color:#fff;background:linear-gradient(155deg,light-dark(#2F6BEA,#2858C8),light-dark(#1B45B4,#173A93));box-shadow:0 12px 30px light-dark(rgba(27,69,180,.3),rgba(0,0,0,.5))}
+.g-hero .fig{color:#fff}
+.g-hero .bubble{background:rgba(255,255,255,.18);color:#fff}
+.g-hero .cap{color:rgba(255,255,255,.82);margin-top:14px}
+.money2{font:700 50px/1.05 var(--round);margin:2px 0 6px}
+.g-hero .low{color:rgba(255,255,255,.88)}
+.g-hero .low b{color:#fff;font-weight:700;background:rgba(255,255,255,.2);padding:1px 6px;border-radius:6px}
+.g-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip-g{height:40px;padding:0 14px 0 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:#fff;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .16s var(--out)}
+.chip-g .i{width:20px;height:20px}
+.chip-g:active{transform:scale(1.05)}
+.g-card{background:var(--card);border-radius:26px;padding:4px 18px;margin-top:14px}
+.g-h{font-size:20px;font-weight:700;padding:12px 0 2px;display:flex;align-items:baseline;gap:8px}
+.g-h small{font-size:15px;font-weight:400;color:var(--label-2)}
+.g-row{display:flex;align-items:center;gap:10px;min-height:50px;width:100%;position:relative;color:var(--label)}
+.g-row.two{min-height:62px;padding-block:8px}
+.g-row+.g-row::before{content:"";position:absolute;top:0;left:0;right:0;height:.5px;background:var(--sep)}
+button.g-row:active{opacity:.5}
+.g-foot{font-size:13px;color:var(--label-2);padding:0 0 14px;line-height:1.4}
+.dot{width:10px;height:10px;border-radius:50%;background:#AF52DE;flex:none}
+.gbar{position:absolute;z-index:25;left:14px;right:86px;bottom:calc(var(--sab) + 6px);height:64px;padding:4px;border-radius:32px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--glass-edge),inset 0 1px 0 var(--glass-edge),0 10px 30px rgba(0,0,0,.14)}
+.gbar .tab{height:56px;border-radius:28px;color:var(--label)}
+.gbar .tab .i{width:24px;height:24px}
+.gbar .tab span{font-weight:600}
+.gbar .tab.on{color:var(--tint);background:var(--fill)}
+.gfab{position:absolute;z-index:25;right:14px;bottom:calc(var(--sab) + 6px);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--tint);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 .5px rgba(255,255,255,.3),0 10px 26px light-dark(rgba(31,91,216,.4),rgba(0,0,0,.5));transition:transform .16s var(--out)}
+.gfab .i{width:28px;height:28px;stroke-width:2.2}
+.gfab:active{transform:scale(1.08)}
+
+/* 3. カード（ヘルスケアのまとめ） */
+.c-date{font-size:13px;font-weight:600;color:var(--label-2);margin:8px 4px 0}
+.v-cards .lt{margin-top:0}
+.c-greet .bubble{background:var(--card)}
+.c-card{display:block;width:100%;background:var(--card);border-radius:14px;padding:12px 16px 14px;margin-top:10px;color:var(--label);transition:background-color .15s}
+button.c-card:active{background:var(--hl);transition:none}
+.c-head{display:flex;align-items:center;gap:6px;color:var(--c);font-size:15px;font-weight:600}
+.c-head .i{width:20px;height:20px;stroke-width:2}
+.c-head .sp{flex:1}
+.c-head .meta{color:var(--label-2);font-size:13px;font-weight:400}
+.c-big{display:block;font:700 34px/1.1 var(--round);margin-top:8px}
+.c-hero .c-big{font-size:46px}
+.c-unit{font:600 15px var(--sys);color:var(--label-2);margin-left:4px}
+.c-note{display:block;font-size:13px;color:var(--label-2);margin-top:4px;line-height:1.4}
+.c-note b{color:var(--red);font-weight:600}
+.c-note.red{color:var(--red);font-weight:600}
+.c-mid{display:block;font-size:20px;font-weight:700;margin-top:8px}
+.sp-box{position:relative;display:block;margin-top:10px;padding-bottom:20px}
+.spark{display:block;width:100%;height:64px}
+.sp-area{fill:var(--tint-soft)}.sp-line{fill:none;stroke:var(--tint);stroke-width:2;stroke-linejoin:round}
+.sp-mark{stroke:var(--red);stroke-width:1;stroke-dasharray:2 3}.sp-dot{fill:var(--red);stroke:var(--card);stroke-width:2}
+.sp-x{position:absolute;bottom:0;font-size:13px;color:var(--label-2);line-height:1}
+.sp-lo{color:var(--red);font-weight:600;transform:translateX(-50%)}
+.c-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 4px}
+.c-act{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.disc{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--tint);transition:transform .14s var(--out)}
+.c-act.pri .disc{background:var(--tint);color:#fff}
+.c-act:active .disc{transform:scale(.93)}
+.c-sh{font-size:22px;font-weight:700;margin:24px 4px 0}
+.c-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.c-grid .c-card{margin-top:0}
+.c-li{display:flex;align-items:baseline;gap:8px;padding:9px 0 0;margin-top:9px;border-top:.5px solid var(--sep);font-size:15px}
+.c-li .grow small{font-size:13px}
+
+/* シート（標準・カード: 後ろの画面が奥へ下がる。ガラス: 浮かんだシート） */
+.scrim{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.sheet-open .scrim{opacity:1;pointer-events:auto}
+.sheet{position:absolute;z-index:50;left:0;right:0;bottom:0;top:calc(var(--sat) + 12px);display:flex;flex-direction:column;background:var(--bg);border-radius:14px 14px 0 0;transform:translateY(105%);visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s}
+.sheet-open .sheet{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
+.classic.sheet-open .pages{transform:translateY(calc(var(--sat) + 2px)) scale(.92);border-radius:14px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--label-3);margin:6px auto 0;flex:none;touch-action:none}
+.sh-form{display:flex;flex-direction:column;flex:1;min-height:0}
+.sh-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:2px 8px;min-height:50px;touch-action:none}
+.sh-bar h2{font-size:17px;font-weight:600;white-space:nowrap}
+.sh-bar>:first-child{justify-self:start}.sh-bar>:last-child{justify-self:end}
+.tbtn{height:44px;padding:0 8px;color:var(--tint)}
+.tbtn.b{font-weight:600}
+.tbtn[disabled]{color:var(--label-3);cursor:default;opacity:1}
+.sh-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(var(--sab) + 24px)}
+.sh-body .group{margin-top:20px}
+.amt{display:block;background:var(--card);border-radius:var(--r);padding:12px 16px 10px}
+.amt:focus-within{box-shadow:inset 0 0 0 2px var(--tint)}
+.amt .cap{font-size:13px}
+.amt-in{display:flex;align-items:baseline;gap:4px;font:700 40px/1.2 var(--round)}
+.amt-in .yen{font-size:24px;color:var(--label-2)}
+.amt-in input{flex:1;width:100%;border:0;background:none;outline:none;font:inherit;font-variant-numeric:tabular-nums;padding:0}
+input::placeholder{color:var(--label-3)}
+.row select{appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--label-2);font-size:17px;text-align:right;outline:none;padding:10px 0}
+.row input[type=date],.row input[type=time]{border:0;border-radius:7px;background:var(--fill);padding:6px 10px;min-height:34px;color:var(--label)}
+.plain{border:0;background:none;outline:none;padding:12px 0;width:100%}
+.plain.r{text-align:right;width:auto;flex:0 1 9ch}
+.row:has(.plain:focus-visible),.row:has(select:focus-visible){box-shadow:inset 0 0 0 2px var(--tint)}
+.pre{color:var(--label-2)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:190px;height:32px;padding:2px;border-radius:9px;background:var(--fill)}
+.seg button{border-radius:7px;font-size:13px;font-weight:500;text-align:center}
+.seg [aria-checked=true]{background:var(--seg);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.v-glass .scrim{background:rgba(0,0,0,.18)}
+.v-glass .sheet{top:auto;left:8px;right:8px;bottom:calc(var(--sab) + 8px);max-height:calc(100% - var(--sat) - 30px);border-radius:38px;background:var(--glass-sheet);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--glass-edge),0 24px 60px rgba(0,0,0,.28);transform:translateY(calc(100% + var(--sab) + 20px))}
+.v-glass.sheet-open .sheet{transform:none}
+.v-glass .sheet .group,.v-glass .sheet .row,.v-glass .amt{background:var(--fill)}
+.v-glass .sh-bar{padding:6px 12px 0}
+.v-glass .sh-body{padding-bottom:20px}
+
+@media (hover:hover) and (pointer:fine){button.row:hover,button.c-card:hover{background:var(--hl)}}
+@media (prefers-reduced-transparency:reduce){
+.nav.on,.tabbar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+.gbar,.gcirc,.v-glass .sheet{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+.chip-g{background:rgba(0,0,0,.25);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (prefers-reduced-motion:reduce){
+.pages,.page,.page.push,.pushed .page.push{transition:none}
+.sheet,.sheet-open .sheet{transition:opacity .2s ease,visibility 0s .2s}
+.sheet-open .sheet{transition:opacity .2s ease,visibility 0s}
+.sheet,.v-glass .sheet{transform:none;opacity:0}
+.sheet-open .sheet{opacity:1}
+.classic.sheet-open .pages{transform:none;border-radius:0}
+.fig .body,.hop .fig{animation:none}
+}
+
+/* 案の切り替え（Emil Kowalski の prototype の決まりのまま。スマホでは、上の余白の下に出す） */
+.proto-picker{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(10,10,10,.82);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 8px 24px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.12);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px;line-height:1;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+.proto-picker-highlight{position:absolute;top:4px;left:0;height:28px;border-radius:999px;background:rgba(255,255,255,.12)}
+.proto-picker[data-ready] .proto-picker-highlight{transition:transform 250ms cubic-bezier(.23,1,.32,1),width 250ms cubic-bezier(.23,1,.32,1)}
+@media (prefers-reduced-motion:reduce){.proto-picker[data-ready] .proto-picker-highlight{transition:none}}
+.proto-picker-item{position:relative;display:flex;align-items:center;height:28px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.55);font:inherit;cursor:pointer;transition:color 150ms ease-out,transform 160ms cubic-bezier(.23,1,.32,1)}
+@media (hover:hover) and (pointer:fine){.proto-picker-item:hover{color:rgba(255,255,255,.85)}}
+.proto-picker-item:active{transform:scale(.97)}
+.proto-picker-item:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}
+.proto-picker-item[data-active]{color:#fff}
+.proto-picker[data-position="top"]{bottom:auto;top:max(24px,calc(env(safe-area-inset-top,0px) + 8px))}
+</style>
+</head>
+<body>
+<div class="device">
+<div class="status" aria-hidden="true"><span>9:41</span><svg width="44" height="12" viewBox="0 0 44 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><rect x="22.5" y=".5" width="19" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="24.5" y="2.5" width="13" height="7" rx="1.5"/><rect x="42.5" y="4" width="1.5" height="4" rx=".7" opacity=".45"/></svg></div>
+<div id="stage" style="position:absolute;inset:0"></div>
+<div class="home-ind" aria-hidden="true"></div>
+</div>
+<nav class="proto-picker" aria-label="Prototype variants" data-position="top">
+<span class="proto-picker-highlight" aria-hidden="true"></span>
+<button class="proto-picker-item" data-active aria-current="true">標準</button>
+<button class="proto-picker-item">ガラス</button>
+<button class="proto-picker-item">カード</button>
+</nav>
+<script>
+{
+// ---- 見本のデータ（2026-11-12 木曜日の朝） ----
+const S={money:142511,bank:185700,tab:'home',def:'今日は19時から「飲み会」だよ'};
+S.line=S.def;
+const UP=[{d:'11/25（水）',k:'入金',n:'仕送り',v:30000},{d:'11/25（水）',k:'給料',n:'カフェの給料',v:6900}];
+const FLOW=[...UP,{d:'11/27（金）',k:'カード',n:'カードの引き落とし',v:-46629},{d:'12/10（木）',k:'引き落とし',n:'スマホ代',v:-3980},{d:'12/25（金）',k:'入金',n:'仕送り',v:30000},{d:'12/25（金）',k:'給料',n:'カフェの給料',v:6900},{d:'12/28（月）',k:'カード',n:'カードの引き落とし',v:-62400},{d:'1/10（日）',k:'引き落とし',n:'スマホ代',v:-3980,low:1}];
+const SER=[[0,185700],[13,222600],[15,175971],[28,171991],[43,208891],[46,146491],[59,142511],[74,179411],[76,149411],[89,149411]];
+const TASKS=[{g:'期限切れ',items:[{t:'シフト希望を出す',d:'11/10（火）・期限切れ',late:1}]},{g:'今日',items:[{t:'レポートを提出',d:'11/12（木）'}]}];
+const TABS=[['home','ホーム'],['cal','カレンダー'],['ledger','家計簿'],['shift','シフト'],['task','タスク']];
+const LINES=['今日もコツコツいこう','ちゃんと記録してて、えらい','飲み会、使いすぎ注意だよ'];
+const MODES={spend:{t:'支出を記録',ok:'追加'},plan:{t:'予定を追加',ok:'追加'},atm:{t:'ATM で引き出す',ok:'引き出す'}};
+
+// ---- 部品 ----
+const I={home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',ledger:'<path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>',shift:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',task:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 5l7 7-7 7"/>',back:'<path d="M15 4.5 7.5 12l7.5 7.5"/>',x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',alert:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',yen:'<path d="M7 4.5l5 6.5 5-6.5M12 11v8.5M8 13h8M8 16.5h8"/>',calplus:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>',wallet:'<rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M3.5 10.5h17M15.5 15h2"/>',bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',flow:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',updown:'<path d="M8 9.5 12 6l4 3.5M8 14.5l4 3.5 4-3.5"/>'};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const CHEV=ic('chev','i chev');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>v.toLocaleString('ja-JP');
+const yen=v=>`<span class="yen">¥</span>${fmt(v)}`;
+const signed=v=>(v<0?'−':'+')+'¥'+fmt(Math.abs(v));
+const FIG='<svg class="fig" viewBox="0 0 64 70" aria-hidden="true"><ellipse class="sh" cx="32" cy="66.8" rx="11" ry="2.2"/><g class="body"><path class="l" d="M32.84 43.25L32.32 28.26L32.16 26.26M32.32 28.26L26.97 35.49L20.23 41.46M32.32 28.26L38.16 35.1L45.29 40.58M32.84 43.25L31.49 54.67L29.54 66M32.84 43.25L34.79 54.58L36.14 66"/><circle class="l" cx="31.67" cy="19.78" r="6.5"/></g></svg>';
+const mascot=(c='')=>`<div class="mascot ${c}"><button class="mascot-btn" data-act="hop" aria-label="棒人間に話しかける">${FIG}</button><p class="bubble" data-line role="status">${esc(S.line)}</p></div>`;
+const navBar=(t,l,r)=>`<header class="nav"><div class="nav-l">${l}</div><p class="nav-title" data-nav-title>${t}</p><div class="nav-r">${r}</div></header>`;
+const ALT='<div class="alt-c" hidden><h1 class="lt" data-alt-title></h1><p class="empty">この見本では、ホームの画面だけを作りました。</p></div>';
+const SAMPLE='<p class="sample">数字と予定は見本です</p>';
+const SHEET='<div class="scrim" data-act="close"></div><section class="sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sh-t"></section>';
+const tabs=(cls)=>`<nav class="${cls}" aria-label="画面">${TABS.map(([k,l])=>`<button class="tab" data-act="tab" data-tab="${k}">${ic(k)}<span>${l}</span></button>`).join('')}</nav>`;
+const flowRow=u=>`<div class="row two"><span class="grow"><span>${u.n}</span><small>${u.d}・${u.k}</small></span><span class="num${u.v>0?' plus':''}">${signed(u.v)}</span></div>`;
+const gFlowRow=u=>`<div class="g-row two"><span class="grow"><span>${u.n}</span><small>${u.d}・${u.k}</small></span><span class="num${u.v>0?' plus':''}">${signed(u.v)}</span></div>`;
+const seg=(id,label,opts)=>`<div class="seg" id="${id}" role="radiogroup" aria-label="${label}">${opts.map((o,i)=>`<button type="button" role="radio" aria-checked="${i===0}" data-act="seg">${o}</button>`).join('')}</div>`;
+
+// ---- 1. 標準: 設定アプリと同じ、まとまりごとの一覧 ----
+function vStd(){return `<div class="app v-std classic" style="--r:12px"><div class="pages"><div class="page home">
+${navBar('ホーム','',`<button class="bar-btn" data-act="push" data-to="settings" aria-label="設定">${ic('gear')}</button>`)}
+<div class="scroll"><div class="home-c">
+<h1 class="lt">ホーム</h1>
+<section class="group pad">${mascot()}<div class="hero"><p class="cap">使えるお金</p><p class="money1 num" data-money>${yen(S.money)}</p><p class="low">いちばん低くなるのは <b>1/10（59日後）</b>・90日先まで</p></div></section>
+<div class="acts"><button class="btn filled" data-act="spend">${ic('plus')}支出を記録</button><button class="btn tinted" data-act="plan">予定を追加</button><button class="btn tinted" data-act="atm">ATM</button></div>
+<h2 class="sec-h">口座</h2>
+<div class="group"><div class="row"><span class="grow">口座の残高（推定）</span><span class="val num" data-bank>¥${fmt(S.bank)}</span></div></div>
+<p class="foot">現金の支出は、ATM で引き出したときに口座から引いています。</p>
+<h2 class="sec-h">タスク</h2>
+<div class="group" style="--inset:58px"><button class="row" data-act="push" data-to="tasks"><span class="ico" style="background:#FF9500">${ic('task')}</span><span class="grow">今日</span><span class="val">1件</span>${CHEV}</button><button class="row" data-act="push" data-to="tasks"><span class="ico" style="background:#FF3B30">${ic('alert')}</span><span class="grow">期限切れ</span><span class="badge">1</span>${CHEV}</button></div>
+<h2 class="sec-h">今日のお知らせ</h2>
+<div class="group"><div class="row two"><span class="ico" style="background:#AF52DE">${ic('cal')}</span><span class="grow"><span>飲み会</span><small>19:00から</small></span><span class="val num">予算 ¥4,000</span></div></div>
+<h2 class="sec-h">これからのお金の動き（2週間）</h2>
+<div class="group">${UP.map(flowRow).join('')}<button class="row" data-act="push" data-to="flow"><span class="grow tint">くわしく見る</span>${CHEV}</button></div>
+${SAMPLE}</div>${ALT}</div></div>
+<div class="page push" aria-hidden="true"></div>${tabs('tabbar')}</div>${SHEET}</div>`}
+
+// ---- 2. ガラス: iOS 26 の Liquid Glass。操作の部品がガラスになって浮かぶ ----
+function vGlass(){return `<div class="app v-glass" style="--r:22px"><div class="pages"><div class="page home">
+${navBar('ホーム','',`<button class="gcirc" data-act="push" data-to="settings" aria-label="設定">${ic('gear')}</button>`)}
+<div class="scroll"><div class="home-c">
+<h1 class="lt">ホーム</h1>
+<section class="g-hero">${mascot()}<p class="cap">使えるお金</p><p class="money2 num" data-money>${yen(S.money)}</p><p class="low">いちばん低くなるのは <b>1/10（59日後）</b></p>
+<div class="g-chips"><button class="chip-g" data-act="plan">${ic('calplus')}予定を追加</button><button class="chip-g" data-act="atm">${ic('yen')}ATM</button></div></section>
+<section class="g-card"><div class="g-row"><span class="grow">口座の残高（推定）</span><span class="num strong" data-bank>¥${fmt(S.bank)}</span></div><p class="g-foot">現金の支出は、ATM で引き出したときに口座から引いています。</p></section>
+<section class="g-card"><h2 class="g-h">タスク</h2><button class="g-row" data-act="push" data-to="tasks"><span class="grow">今日</span><span class="val">1件</span>${CHEV}</button><button class="g-row" data-act="push" data-to="tasks"><span class="grow">期限切れ</span><span class="red strong">1件</span>${CHEV}</button></section>
+<section class="g-card"><h2 class="g-h">今日のお知らせ</h2><div class="g-row two"><span class="dot"></span><span class="grow"><span>飲み会</span><small>19:00から</small></span><span class="val num">予算 ¥4,000</span></div></section>
+<section class="g-card"><h2 class="g-h">これからのお金の動き<small>2週間</small></h2>${UP.map(gFlowRow).join('')}<button class="g-row" data-act="push" data-to="flow"><span class="grow tint strong">くわしく見る</span>${CHEV}</button></section>
+${SAMPLE}</div>${ALT}</div></div>
+<div class="page push" aria-hidden="true"></div>${tabs('gbar')}<button class="gfab" data-act="spend" aria-label="支出を記録">${ic('plus')}</button></div>${SHEET}</div>`}
+
+// ---- 3. カード: ヘルスケアのまとめのように、数字が主役のカード ----
+function vCards(){return `<div class="app v-cards classic" style="--r:14px"><div class="pages"><div class="page home">
+${navBar('ホーム','',`<button class="bar-btn" data-act="push" data-to="settings" aria-label="設定">${ic('gear')}</button>`)}
+<div class="scroll"><div class="home-c">
+<p class="c-date">11月12日（木）</p><h1 class="lt">ホーム</h1>
+${mascot('c-greet')}
+<button class="c-card c-hero" data-act="push" data-to="flow" style="--c:var(--tint)"><span class="c-head">${ic('wallet')}<span class="sp">使えるお金</span><span class="meta">90日先まで</span>${CHEV}</span><span class="c-big num" data-money>${yen(S.money)}</span><span class="sp-box"><svg class="spark" aria-hidden="true"></svg><span class="sp-x" style="left:0">今日</span><span class="sp-x sp-lo" style="left:66.3%">1/10</span><span class="sp-x" style="right:0">2/9</span></span><span class="c-note">いちばん低くなるのは <b>1/10（59日後）</b></span></button>
+<div class="c-acts"><button class="c-act pri" data-act="spend"><span class="disc">${ic('plus')}</span>支出を記録</button><button class="c-act" data-act="plan"><span class="disc">${ic('calplus')}</span>予定を追加</button><button class="c-act" data-act="atm"><span class="disc">${ic('yen')}</span>ATM</button></div>
+<h2 class="c-sh">まとめ</h2>
+<div class="c-grid"><button class="c-card" data-act="push" data-to="tasks" style="--c:var(--orange)"><span class="c-head">${ic('task')}<span class="sp">タスク</span>${CHEV}</span><span class="c-big">1<span class="c-unit">件 今日</span></span><span class="c-note red">期限切れ 1件</span></button>
+<div class="c-card" style="--c:var(--purple)"><span class="c-head">${ic('bell')}<span class="sp">今日の予定</span></span><span class="c-mid">飲み会</span><span class="c-note">19:00から・予算 ¥4,000</span></div></div>
+<div class="c-card" style="--c:var(--teal)"><span class="c-head">${ic('ledger')}<span class="sp">口座の残高（推定）</span></span><span class="c-big num" data-bank>¥${fmt(S.bank)}</span><span class="c-note">現金の支出は、ATM で引き出したときに口座から引いています。</span></div>
+<button class="c-card" data-act="push" data-to="flow" style="--c:var(--green)"><span class="c-head">${ic('flow')}<span class="sp">これからのお金の動き</span><span class="meta">2週間</span>${CHEV}</span>${UP.map(u=>`<span class="c-li"><span class="grow"><span>${u.n}</span><small>${u.d}・${u.k}</small></span><span class="num plus">${signed(u.v)}</span></span>`).join('')}</button>
+${SAMPLE}</div>${ALT}</div></div>
+<div class="page push" aria-hidden="true"></div>${tabs('tabbar')}</div>${SHEET}</div>`}
+
+const variants=[vStd,vGlass,vCards];
+const stage=document.getElementById('stage');
+const app=()=>stage.querySelector('.app');
+const glass=()=>app().classList.contains('v-glass');
+
+// ---- 押した先の画面（タスク・お金の動き・設定） ----
+function pushInner(to){
+  const g=glass();
+  const t={tasks:'タスク',flow:'お金の動き',settings:'設定'}[to];
+  const back=g?`<button class="gcirc" data-act="pop" aria-label="ホームに戻る">${ic('back')}</button>`:`<button class="back" data-act="pop">${ic('back')}<span>ホーム</span></button>`;
+  let body='';
+  if(to==='tasks')body=TASKS.map(s=>`<h2 class="sec-h">${s.g}</h2><div class="group" style="--inset:52px">${s.items.map(x=>`<div class="row two"><button class="circ" role="checkbox" aria-checked="false" data-act="check" aria-label="${x.t}を済みにする"></button><span class="grow"><span>${x.t}</span><small class="${x.late?'red':''}">${x.d}</small></span></div>`).join('')}</div>`).join('');
+  else if(to==='flow')body=`<h2 class="sec-h">90日先まで（口座から出入りするもの）</h2><div class="group">${FLOW.map(u=>`<div class="row two"><span class="grow"><span>${u.n}</span><small class="${u.low?'red':''}">${u.d}・${u.k}${u.low?'・ここがいちばん低い':''}</small></span><span class="num${u.v>0?' plus':''}">${signed(u.v)}</span></div>`).join('')}</div>`;
+  else body=`<div class="group">${[['毎月の予算','¥130,000'],['給料日','毎月25日'],['通知','オン'],['見た目','端末に合わせる']].map(([a,b])=>`<div class="row"><span class="grow">${a}</span><span class="val">${b}</span></div>`).join('')}</div><p class="foot">設定の画面は、選んだ案で作り直します。</p>`;
+  return `${navBar(t,back,'')}<div class="scroll"><h1 class="lt">${t}</h1>${body}${SAMPLE}</div>`;
+}
+function push(to){const a=app(),p=a.querySelector('.page.push');p.innerHTML=pushInner(to);p.setAttribute('aria-hidden','false');requestAnimationFrame(()=>a.classList.add('pushed'))}
+function pop(){const a=app();a.classList.remove('pushed');a.querySelector('.page.push').setAttribute('aria-hidden','true')}
+
+// ---- タブ ----
+function setTab(k,quiet){
+  S.tab=k;const a=app();if(!a)return;
+  a.querySelectorAll('[data-act=tab]').forEach(b=>{const on=b.dataset.tab===k;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(a.classList.contains('pushed'))pop();
+  const home=a.querySelector('.page.home'),label=TABS.find(t=>t[0]===k)[1];
+  home.querySelector('.home-c').hidden=k!=='home';
+  const alt=home.querySelector('.alt-c');alt.hidden=k==='home';alt.querySelector('[data-alt-title]').textContent=label;
+  home.querySelector('[data-nav-title]').textContent=label;
+  if(!quiet){home.querySelector('.scroll').scrollTop=0;home.querySelector('.nav').classList.remove('on')}
+}
+
+// ---- 入力のシート ----
+const amtField=()=>'<label class="amt"><span class="cap">金額</span><span class="amt-in"><span class="yen">¥</span><input id="sh-amt" inputmode="numeric" placeholder="0" autocomplete="off" enterkeyhint="done"></span></label>';
+const BODY={
+  spend:()=>amtField()+`<div class="group"><label class="row"><span class="grow">カテゴリ</span><select id="sh-cat">${['食費','日用品','交通','交際費','趣味','その他'].map(c=>`<option>${c}</option>`).join('')}</select>${ic('updown','i chev')}</label><label class="row"><span class="grow">日付</span><input id="sh-date" type="date" value="2026-11-12"></label><div class="row"><span class="grow">支払い</span>${seg('sh-pay','支払い方法',['現金','カード','口座'])}</div><label class="row"><input id="sh-memo" class="plain" placeholder="メモ" autocomplete="off"></label></div>`,
+  plan:()=>`<div class="group"><label class="row"><input id="sh-title" class="plain" placeholder="タイトル（旅行、ライブなど）" autocomplete="off" enterkeyhint="done"></label></div><div class="group"><label class="row"><span class="grow">日付</span><input id="sh-date" type="date" value="2026-11-14"></label><label class="row"><span class="grow">時刻</span><input id="sh-time" type="time" value="18:00"></label><label class="row"><span class="grow">予算</span><span class="pre">¥</span><input id="sh-bud" class="plain r" inputmode="numeric" placeholder="0" autocomplete="off"></label></div><p class="foot">予算は、使えるお金の見通しに入ります。</p>`,
+  atm:()=>amtField()+`<div class="presets">${[5000,10000,20000].map(v=>`<button type="button" class="btn tinted sm" data-act="preset" data-v="${v}">¥${fmt(v)}</button>`).join('')}</div><p class="foot">口座の残高（推定）から引きます。いまは <span class="num" data-bank>¥${fmt(S.bank)}</span> です。</p>`
+};
+function sheetInner(mode){
+  const m=MODES[mode];
+  const head=glass()
+    ?`<header class="sh-bar" data-drag><button type="button" class="gcirc" data-act="close" aria-label="閉じる">${ic('x')}</button><h2 id="sh-t">${m.t}</h2><button type="submit" class="gcirc tintc" id="sh-ok" aria-label="${m.ok}" disabled>${ic('check')}</button></header>`
+    :`<header class="sh-bar" data-drag><button type="button" class="tbtn" data-act="close">キャンセル</button><h2 id="sh-t">${m.t}</h2><button type="submit" class="tbtn b" id="sh-ok" disabled>${m.ok}</button></header>`;
+  return `<div class="grab" data-drag aria-hidden="true"></div><form class="sh-form" id="sh-form" data-mode="${mode}" novalidate>${head}<div class="sh-body">${BODY[mode]()}</div></form>`;
+}
+function openSheet(mode){
+  const a=app(),sh=a.querySelector('.sheet');
+  sh.innerHTML=sheetInner(mode);sh.setAttribute('aria-hidden','false');
+  sh.querySelector('#sh-form').addEventListener('submit',e=>{e.preventDefault();submit()});
+  requestAnimationFrame(()=>a.classList.add('sheet-open'));
+}
+function closeSheet(){const a=app();if(!a||!a.classList.contains('sheet-open'))return;if(document.activeElement)document.activeElement.blur();a.classList.remove('sheet-open');a.querySelector('.sheet').setAttribute('aria-hidden','true')}
+const amount=()=>{const el=stage.querySelector('#sh-amt');return el?parseInt(el.value.replace(/[^0-9]/g,''),10)||0:0};
+function validate(){
+  const f=stage.querySelector('#sh-form');if(!f)return;
+  const el=f.querySelector('#sh-amt');if(el){const n=amount();el.value=n?fmt(n):''}
+  f.querySelector('#sh-ok').disabled=f.dataset.mode==='plan'?!f.querySelector('#sh-title').value.trim():amount()<=0;
+}
+function submit(){
+  const f=stage.querySelector('#sh-form');if(!f||f.querySelector('#sh-ok').disabled)return;
+  const mode=f.dataset.mode,n=amount();let line;
+  if(mode==='spend'){S.money-=n;line=`記録ナイス！ −¥${fmt(n)}`}
+  else if(mode==='atm'){S.bank-=n;line=`¥${fmt(n)} 引き出したね`}
+  else line=`「${f.querySelector('#sh-title').value.trim()}」を入れたよ`;
+  closeSheet();refresh();setTimeout(()=>say(line),380);
+}
+function refresh(){stage.querySelectorAll('[data-money]').forEach(e=>{e.innerHTML=yen(S.money)});stage.querySelectorAll('[data-bank]').forEach(e=>{e.textContent='¥'+fmt(S.bank)})}
+
+// ---- 棒人間 ----
+function hop(){stage.querySelectorAll('.mascot-btn').forEach(b=>{b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')})}
+let lineTimer,lineIx=0;
+function say(t){S.line=t;stage.querySelectorAll('[data-line]').forEach(e=>{e.textContent=t});hop();clearTimeout(lineTimer);lineTimer=setTimeout(()=>{S.line=S.def;stage.querySelectorAll('[data-line]').forEach(e=>{e.textContent=S.def})},4500)}
+
+// ---- 使えるお金の見通し（カードの案の小さなグラフ。予定された出入りだけの階段） ----
+function drawSpark(svg){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const lo=130000,hi=230000,px=d=>3+d/89*(W-6),py=v=>3+(1-(v-lo)/(hi-lo))*(H-6);
+  let d=`M${px(0).toFixed(1)} ${py(SER[0][1]).toFixed(1)}`;
+  for(const [t,v] of SER.slice(1))d+=`H${px(t).toFixed(1)}V${py(v).toFixed(1)}`;
+  const lx=px(59).toFixed(1),ly=py(142511).toFixed(1);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<path class="sp-area" d="${d}V${H}H${px(0).toFixed(1)}Z"/><path class="sp-line" d="${d}"/><line class="sp-mark" x1="${lx}" x2="${lx}" y1="0" y2="${H}"/><circle class="sp-dot" cx="${lx}" cy="${ly}" r="4"/>`;
+}
+const sparkRO=new ResizeObserver(es=>es.forEach(e=>drawSpark(e.target)));
+function afterMount(){sparkRO.disconnect();const s=stage.querySelector('.spark');if(s){drawSpark(s);sparkRO.observe(s)}setTab(S.tab,true)}
+
+// ---- 操作 ----
+stage.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!stage.contains(b))return;
+  const a=b.dataset.act;
+  if(a==='spend'||a==='plan'||a==='atm')openSheet(a);
+  else if(a==='close')closeSheet();
+  else if(a==='push')push(b.dataset.to);
+  else if(a==='pop')pop();
+  else if(a==='tab'){if(b.dataset.tab===S.tab&&app().classList.contains('pushed'))pop();else setTab(b.dataset.tab)}
+  else if(a==='hop'){lineIx=(lineIx+1)%LINES.length;say(LINES[lineIx])}
+  else if(a==='seg')b.parentElement.querySelectorAll('[role=radio]').forEach(x=>x.setAttribute('aria-checked',String(x===b)));
+  else if(a==='preset'){const el=stage.querySelector('#sh-amt');el.value=b.dataset.v;validate()}
+  else if(a==='check')b.setAttribute('aria-checked',String(b.getAttribute('aria-checked')!=='true'));
+});
+stage.addEventListener('input',validate);
+stage.addEventListener('scroll',e=>{const s=e.target;if(!(s instanceof Element)||!s.classList.contains('scroll'))return;const nav=s.parentElement.querySelector('.nav');if(nav)nav.classList.toggle('on',s.scrollTop>34)},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const a=app();if(!a)return;if(a.classList.contains('sheet-open'))closeSheet();else if(a.classList.contains('pushed'))pop()});
+
+// シートは、つまみか見出しの帯を指で引き下げると閉じる（指に1:1でついてくる。速く払っても閉じる）
+let drag=null;
+const rubber=o=>(o*300*.55)/(300+.55*o);
+stage.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('[data-drag]');if(!h||e.target.closest('button'))return;
+  const sh=h.closest('.sheet');drag={sh,id:e.pointerId,y0:e.clientY,y:0,hist:[[e.timeStamp,e.clientY]]};
+  h.setPointerCapture(e.pointerId);sh.style.transition='none';
+});
+stage.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dy=e.clientY-drag.y0;drag.y=dy<0?-rubber(-dy):dy;
+  drag.hist.push([e.timeStamp,e.clientY]);if(drag.hist.length>5)drag.hist.shift();
+  drag.sh.style.transform=`translateY(${drag.y}px)`;
+});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const {sh,y,hist}=drag;drag=null;
+  const [t1,y1]=hist[0],[t2,y2]=hist[hist.length-1],v=(y2-y1)/Math.max(1,t2-t1);
+  sh.style.transition='';
+  if(y>110||v>.5)closeSheet();
+  sh.style.transform='';
+}
+stage.addEventListener('pointerup',endDrag);
+stage.addEventListener('pointercancel',endDrag);
+
+// ---- 案の切り替え（prototype の PICKER.md のまま。切り替えたあとに afterMount を呼ぶ） ----
+const picker=document.querySelector('.proto-picker');
+const highlight=picker.querySelector('.proto-picker-highlight');
+const items=[...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
+let current=0;
+function moveHighlight(){const el=items[current];highlight.style.width=el.offsetWidth+'px';highlight.style.transform=`translateX(${el.offsetLeft}px)`}
+function mount(i){stage.innerHTML='';requestAnimationFrame(()=>{stage.innerHTML=variants[i]();afterMount()})}
+function setActive(i){
+  if(i<0||i>=variants.length)return;
+  current=i;
+  items.forEach((el,j)=>{el.toggleAttribute('data-active',j===i);if(j===i)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current')});
+  moveHighlight();
+  try{const url=new URL(location);url.searchParams.set('v',i+1);history.replaceState(null,'',url)}catch(err){}
+  mount(i);
+}
+items.forEach((el,i)=>el.addEventListener('click',()=>setActive(i)));
+window.addEventListener('resize',moveHighlight);
+document.addEventListener('keydown',e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const num=parseInt(e.key,10);
+  if(num>=1&&num<=variants.length)setActive(num-1);
+  else if(e.key==='ArrowRight')setActive((current+1)%variants.length);
+  else if(e.key==='ArrowLeft')setActive((current-1+variants.length)%variants.length);
+});
+let requested=NaN;try{requested=parseInt(new URLSearchParams(location.search).get('v'),10)}catch(err){}
+setActive(requested>=1&&requested<=variants.length?requested-1:0);
+requestAnimationFrame(()=>requestAnimationFrame(()=>picker.setAttribute('data-ready','')));
+}
+</script>
+</body>
+</html>
