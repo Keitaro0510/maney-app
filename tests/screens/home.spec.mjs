@@ -73,6 +73,8 @@ test('ホームの操作ボタン・くわしく・ログアウト', async ({ pa
   await expect(more).toHaveCount(0);
   await expect(page.locator('#home-more-btn')).toBeFocused(); // 閉じたら、開いたボタンに戻る
   await page.locator('#settings-btn').click();
+  // ログアウトは設定のいちばん下。浮かぶタブバーの下に隠れないよう、真ん中まで送ってから押す
+  await page.locator('#logout-btn').evaluate(e => e.scrollIntoView({ block: 'center' }));
   await page.locator('#logout-btn').click();
   await expect(page.locator('#login-screen')).toBeVisible();
   // ログアウトは signOut のあとに画面を読み込み直す。ログイン画面が見えた直後は、まだ読み込み直しの途中のことがあり、
