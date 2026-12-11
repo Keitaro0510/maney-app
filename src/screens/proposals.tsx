@@ -19,6 +19,11 @@ const sheetStore = createStore<SheetOpen>({ open: false });
 const closeSheet = (): void => sheetStore.set(s => (s.open ? { open: false } : s));
 let busy = false;
 
+/** 承認待ちの提案のシートを開く（設定の「Claude の提案」・棒人間のふきだしから。D51） */
+export function openProposalSheet(opener?: HTMLElement | null): void { sheetStore.set({ open: true, opener: opener ?? null }); }
+/** 承認待ちの数（設定の行の右に出す） */
+export function usePendingCount(): number { return useStore(pendingStore).length; }
+
 /** 承認待ちを読み直して、ホームの付箋とシートを描き直す。読めなくても（オフラインなど）止めない */
 export async function refreshProposals(): Promise<void> {
   if (!state.currentUser) return;
