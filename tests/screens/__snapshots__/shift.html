@@ -1,600 +1,309 @@
-<div id="sec-shift" class="sec active">
-<div class="page-title">シフト</div>
-<section class="card shift-secondary" aria-labelledby="shift-h-income">
-<h2 class="tape-label bleed shift-h" id="shift-h-income">今年の収入（確定申告用）</h2>
-<div id="income-content">
-<div class="income-row">
-<span class="income-l">今までに受け取った額</span>
-<span class="income-dots" aria-hidden="true">
-</span>
-<span class="income-v">¥6,700</span>
+<section id="sec-shift" class="sec active">
+<header class="nav">
+<div class="nav-l">
 </div>
-<div class="income-row">
-<span class="income-l">これから受け取る予定（シフト通り）</span>
-<span class="income-dots" aria-hidden="true">
-</span>
-<span class="income-v">¥18,471</span>
+<p class="nav-title" aria-hidden="true">シフト</p>
+<div class="nav-r">
 </div>
-<div class="income-row is-total">
-<span class="income-l">今年の合計（シフト通りなら）</span>
-<span class="income-dots" aria-hidden="true">
-</span>
-<span class="income-v">¥25,171</span>
+</header>
+<div class="scroll ">
+<div class="lt-row">
+<h1 class="lt" id="shift-title">シフト</h1>
 </div>
-<p class="income-note">振り込まれた年で数えます。交通費は含みません。バイト以外の給与は、設定に入れた額を足しています。</p>
+<div class="mcar" tabindex="0" role="group" aria-roledescription="カルーセル" aria-label="月ごとの給料の見込み。左右に払うと、月が変わります" id="shift-cards">
+<div class="mcar-track" style="transform: translateX(-368px);">
+<section class="s-panel" role="group" aria-roledescription="スライド" aria-label="2026年10月の給料" aria-hidden="true" data-ym="2026-10">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>10月の給料（見込み）</h2>
+<p class="st-big num">
+<span class="yen">¥</span>6,900</p>
+<p class="st-sub">11/25（水）にカフェから振り込み</p>
+<div class="st3">
+<span>
+<small>出勤</small>
+<b class="num">1日</b>
+</span>
+<span>
+<small>働く時間</small>
+<b class="num">5時間</b>
+</span>
+<span>
+<small>交通費</small>
+<b class="num">¥400</b>
+</span>
+</div>
+<div class="mcar-pad">
 </div>
 </section>
-<section class="card shift-secondary" aria-labelledby="shift-h-salary">
-<h2 class="tape-label bleed shift-h" id="shift-h-salary">バイト給料の実績</h2>
-<p class="shift-lead">振り込まれた金額を書くと、見込みの代わりにその額で数えます。</p>
-<div id="salary-table">
-<div class="salary-job">
-<div class="salary-job-name">
-<span class="dot" aria-hidden="true" style="background: rgb(58, 143, 224);">
-</span>カフェ</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">10月払い</span>
-<span class="salary-paydate">10/25 振込</span>
-</div>
-<div class="salary-est">9月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="10月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="10" data-shift-year="2026" data-shift-month="8" type="number" value="6700">
-<span class="salary-done">✓ 入力済</span>
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">11月払い</span>
-<span class="salary-paydate">11/25 振込</span>
-</div>
-<div class="salary-est">10月分の勤務<br>見込み <span class="salary-est-v">¥6,500</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="11月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="11" data-shift-year="2026" data-shift-month="9" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">12月払い</span>
-<span class="salary-paydate">12/25 振込</span>
-</div>
-<div class="salary-est">11月分の勤務<br>見込み <span class="salary-est-v">¥11,971</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="12月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="12" data-shift-year="2026" data-shift-month="10" type="number" value="">
-</div>
-</div>
-<details class="salary-idle">
-<summary class="btn sm sumi">勤務のない月も見る（9か月）<svg class="salary-idle-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M6 3l5 5-5 5">
+<section class="s-panel" role="group" aria-roledescription="スライド" aria-label="2026年11月の給料" aria-hidden="false" data-ym="2026-11">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
 </path>
-</svg>
-</summary>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">1月払い</span>
-<span class="salary-paydate">1/25 振込</span>
-</div>
-<div class="salary-est">2025年12月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="1月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="1" data-shift-year="2025" data-shift-month="11" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">2月払い</span>
-<span class="salary-paydate">2/25 振込</span>
-</div>
-<div class="salary-est">1月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="2月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="2" data-shift-year="2026" data-shift-month="0" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">3月払い</span>
-<span class="salary-paydate">3/25 振込</span>
-</div>
-<div class="salary-est">2月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="3月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="3" data-shift-year="2026" data-shift-month="1" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">4月払い</span>
-<span class="salary-paydate">4/25 振込</span>
-</div>
-<div class="salary-est">3月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="4月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="4" data-shift-year="2026" data-shift-month="2" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">5月払い</span>
-<span class="salary-paydate">5/25 振込</span>
-</div>
-<div class="salary-est">4月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="5月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="5" data-shift-year="2026" data-shift-month="3" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">6月払い</span>
-<span class="salary-paydate">6/25 振込</span>
-</div>
-<div class="salary-est">5月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="6月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="6" data-shift-year="2026" data-shift-month="4" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">7月払い</span>
-<span class="salary-paydate">7/25 振込</span>
-</div>
-<div class="salary-est">6月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="7月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="7" data-shift-year="2026" data-shift-month="5" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">8月払い</span>
-<span class="salary-paydate">8/25 振込</span>
-</div>
-<div class="salary-est">7月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="8月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="8" data-shift-year="2026" data-shift-month="6" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">9月払い</span>
-<span class="salary-paydate">9/25 振込</span>
-</div>
-<div class="salary-est">8月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="9月払いの実績額（カフェ）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b1" data-pay-year="2026" data-pay-month="9" data-shift-year="2026" data-shift-month="7" type="number" value="">
-</div>
-</div>
-</details>
-</div>
-<div class="salary-job">
-<div class="salary-job-name">
-<span class="dot" aria-hidden="true" style="background: rgb(112, 96, 208);">
-</span>塾</div>
-<div class="empty">今年はまだ勤務がありません</div>
-<details class="salary-idle">
-<summary class="btn sm sumi">勤務のない月も見る（10か月）<svg class="salary-idle-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M6 3l5 5-5 5">
-</path>
-</svg>
-</summary>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">1月払い</span>
-<span class="salary-paydate">1/25 振込</span>
-</div>
-<div class="salary-est">2025年12月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="1月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="1" data-shift-year="2025" data-shift-month="11" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">2月払い</span>
-<span class="salary-paydate">2/25 振込</span>
-</div>
-<div class="salary-est">1月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="2月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="2" data-shift-year="2026" data-shift-month="0" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">3月払い</span>
-<span class="salary-paydate">3/25 振込</span>
-</div>
-<div class="salary-est">2月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="3月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="3" data-shift-year="2026" data-shift-month="1" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">4月払い</span>
-<span class="salary-paydate">4/25 振込</span>
-</div>
-<div class="salary-est">3月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="4月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="4" data-shift-year="2026" data-shift-month="2" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">5月払い</span>
-<span class="salary-paydate">5/25 振込</span>
-</div>
-<div class="salary-est">4月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="5月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="5" data-shift-year="2026" data-shift-month="3" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">6月払い</span>
-<span class="salary-paydate">6/25 振込</span>
-</div>
-<div class="salary-est">5月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="6月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="6" data-shift-year="2026" data-shift-month="4" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">7月払い</span>
-<span class="salary-paydate">7/25 振込</span>
-</div>
-<div class="salary-est">6月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="7月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="7" data-shift-year="2026" data-shift-month="5" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">8月払い</span>
-<span class="salary-paydate">8/25 振込</span>
-</div>
-<div class="salary-est">7月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="8月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="8" data-shift-year="2026" data-shift-month="6" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">9月払い</span>
-<span class="salary-paydate">9/25 振込</span>
-</div>
-<div class="salary-est">8月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="9月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="9" data-shift-year="2026" data-shift-month="7" type="number" value="">
-</div>
-</div>
-<div class="salary-row">
-<div class="salary-when">
-<span class="salary-month">10月払い</span>
-<span class="salary-paydate">10/25 振込</span>
-</div>
-<div class="salary-est">9月分の勤務<br>見込み <span class="salary-est-v">¥0</span>
-</div>
-<div class="salary-field">
-<input class="salary-input" inputmode="numeric" placeholder="実績額" aria-label="10月払いの実績額（塾）" data-shift-action="salary" data-job="c0000000-0000-4000-8000-0000000000b2" data-pay-year="2026" data-pay-month="10" data-shift-year="2026" data-shift-month="8" type="number" value="">
-</div>
-</div>
-</details>
-</div>
-</div>
-</section>
-<section class="card shift-secondary" aria-labelledby="shift-h-month">
-<h2 class="tape-label bleed shift-h" id="shift-h-month">今月と月別の収入</h2>
-<div class="year-grid">
-<div class="year-item">
-<div class="year-item-l">今月の収入</div>
-<div class="year-item-v is-income" id="year-this-month">¥11,971</div>
-</div>
-<div class="year-item">
-<div class="year-item-l">今月の交通費</div>
-<div class="year-item-v" id="year-transport">¥800</div>
-</div>
-</div>
-<div class="st">月別の収入</div>
-<p class="month-bar-legend">
-<span class="month-bar-key is-actual" aria-hidden="true">
-</span>振り込まれた額（✓）<span class="month-bar-key" aria-hidden="true">
-</span>シフトからの見込み</p>
-<div id="month-bars">
-<div class="month-bar-row">
-<span class="month-bar-label">1月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 0%;">
-</div>
-</div>
-<span class="month-bar-val">-</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">2月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 0%;">
-</div>
-</div>
-<span class="month-bar-val">-</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">3月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 0%;">
-</div>
-</div>
-<span class="month-bar-val">-</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">4月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 0%;">
-</div>
-</div>
-<span class="month-bar-val">-</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">5月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 0%;">
-</div>
-</div>
-<span class="month-bar-val">-</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">6月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 0%;">
-</div>
-</div>
-<span class="month-bar-val">-</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">7月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 0%;">
-</div>
-</div>
-<span class="month-bar-val">-</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">8月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 0%;">
-</div>
-</div>
-<span class="month-bar-val">-</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">9月</span>
-<div class="month-bar-bg">
-<div class="month-bar is-actual" style="width: 6%;">
-</div>
-</div>
-<span class="month-bar-val">¥6,700<span class="month-bar-check" aria-hidden="true">✓</span>
-<span class="sr-only">（振り込まれた額）</span>
+</svg>11月の給料（見込み）</h2>
+<p class="st-big num">
+<span class="yen">¥</span>12,771</p>
+<p class="st-sub">12/25（金）にカフェから振り込み</p>
+<div class="st3">
+<span>
+<small>出勤</small>
+<b class="num">2日</b>
+</span>
+<span>
+<small>働く時間</small>
+<b class="num">9時間</b>
+</span>
+<span>
+<small>交通費</small>
+<b class="num">¥800</b>
 </span>
 </div>
-<div class="month-bar-row">
-<span class="month-bar-label">10月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 5%;">
-</div>
-</div>
-<span class="month-bar-val">¥6,500</span>
-</div>
-<div class="month-bar-row is-current">
-<span class="month-bar-label">11月</span>
-<div class="month-bar-bg">
-<div class="month-bar" style="width: 10%;">
-</div>
-</div>
-<span class="month-bar-val">¥11,971</span>
-</div>
-<div class="month-bar-row">
-<span class="month-bar-label">12月</span>
-<div class="month-bar-bg">
-<div class="month-bar is-actual" style="width: 100%;">
-</div>
-</div>
-<span class="month-bar-val">¥120,000<span class="month-bar-check" aria-hidden="true">✓</span>
-<span class="sr-only">（振り込まれた額）</span>
-</span>
-</div>
+<div class="mcar-pad">
 </div>
 </section>
-<div class="metrics shift-metrics">
-<div class="met">
-<div class="met-l" id="shift-met-month-label">11月出勤</div>
-<div class="met-v" id="s-days">2日</div>
-</div>
-<div class="met">
-<div class="met-l">総勤務時間</div>
-<div class="met-v" id="s-hours">9.0h</div>
-</div>
-<div class="met">
-<div class="met-l">予想収入</div>
-<div class="met-v is-income" id="s-income">¥12,771</div>
-</div>
-</div>
-<section class="card shift-list-card" aria-label="月ごとのシフト">
-<div class="month-nav">
-<button class="btn sm" data-shift-action="list-prev" aria-label="前の月">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M15 5l-7 7 7 7">
+<section class="s-panel" role="group" aria-roledescription="スライド" aria-label="2026年12月の給料" aria-hidden="true" data-ym="2026-12">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
 </path>
-</svg>
+</svg>12月の給料（見込み）</h2>
+<p class="st-big num">
+<span class="yen">¥</span>7,903</p>
+<p class="st-sub">1/25（月）に塾から振り込み</p>
+<div class="st3">
+<span>
+<small>出勤</small>
+<b class="num">1日</b>
+</span>
+<span>
+<small>働く時間</small>
+<b class="num">4.5時間</b>
+</span>
+<span>
+<small>交通費</small>
+<b class="num">¥1,000</b>
+</span>
+</div>
+<div class="mcar-pad">
+</div>
+</section>
+<section class="s-panel" role="group" aria-roledescription="スライド" aria-label="2027年1月の給料" aria-hidden="true" data-ym="2027-1">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>2027年1月の給料（見込み）</h2>
+<p class="st-big num">
+<span class="yen">¥</span>0</p>
+<p class="st-sub">この月のシフトは、まだありません</p>
+<div class="st3">
+<span>
+<small>出勤</small>
+<b class="num">0日</b>
+</span>
+<span>
+<small>働く時間</small>
+<b class="num">0時間</b>
+</span>
+<span>
+<small>交通費</small>
+<b class="num">¥0</b>
+</span>
+</div>
+<div class="mcar-pad">
+</div>
+</section>
+</div>
+</div>
+<div class="pdots" role="group" aria-label="月を選ぶ">
+<button type="button" tabindex="-1" class="" aria-label="2026年10月の給料を見る">
+<i>
+</i>
 </button>
-<div class="shift-month-head">
-<div class="month-nav-label is-current" id="shift-list-month-label">2026年11月のシフト</div>
-<div class="month-nav-sub" id="shift-list-month-sub">2件　¥12,771　振込 カフェ 12月25日</div>
+<button type="button" tabindex="-1" class="on" aria-label="2026年11月の給料を見る" aria-current="true">
+<i>
+</i>
+</button>
+<button type="button" tabindex="-1" class="" aria-label="2026年12月の給料を見る">
+<i>
+</i>
+</button>
+<button type="button" tabindex="-1" class="" aria-label="2027年1月の給料を見る">
+<i>
+</i>
+</button>
 </div>
-<button class="btn sm" data-shift-action="list-next" aria-label="次の月">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<div class="s-acts two">
+<button type="button" class="s-btn s-rec" id="shift-add-btn">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+<span>シフトを追加</span>
+</button>
+<button type="button" class="s-btn s-pill" id="salary-open">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 12.5l4.5 4.5L19 7.5">
+</path>
+</svg>
+<span>給料の実績</span>
+</button>
+</div>
+<section class="s-panel shl" id="shift-list" aria-label="2026年11月のシフト">
+<div class="p-h">
+<h2 id="shift-list-month-label">11月のシフト</h2>
+<span>2件</span>
+</div>
+<button type="button" class="rowline shift-row" data-id="c0000000-0000-4000-8000-000000000202" style="--inset: 64px;">
+<span class="sr-d sa">
+<b>7</b>
+<small>土</small>
+</span>
+<span class="kb" style="--c: #3A8FE0;">
+</span>
+<span class="grow">
+<span>カフェ　17:00〜23:00</span>
+<small>5時間・休憩60分・深夜 0.8時間・交通費 ¥400</small>
+</span>
+<span class="num">¥6,771</span>
+</button>
+<button type="button" class="rowline shift-row" data-id="c0000000-0000-4000-8000-000000000203" style="--inset: 64px;">
+<span class="sr-d sa">
+<b>14</b>
+<small>土</small>
+</span>
+<span class="kb" style="--c: #3A8FE0;">
+</span>
+<span class="grow">
+<span>カフェ　09:00〜13:00</span>
+<small>4時間・交通費 ¥400</small>
+</span>
+<span class="num">¥5,200</span>
+</button>
+</section>
+<section class="s-panel " id="income-content">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 3.5h11l3 3V20.5H5z">
+</path>
+<path d="M8.5 10h7M8.5 13.5h7M8.5 17h4">
+</path>
+</svg>2026年の収入（確定申告用）</h2>
+<p class="st-big num" id="income-total">
+<span class="yen">¥</span>25,171</p>
+<p class="st-sub">シフトどおりなら。振り込まれた年で数え、交通費は含めません</p>
+<div class="st3 two">
+<span>
+<small>受け取った</small>
+<b class="num" id="income-received">¥6,700</b>
+</span>
+<span>
+<small>これから受け取る</small>
+<b class="num" id="income-upcoming">¥18,471</b>
+</span>
+</div>
+<div class="yb-plot" role="img" aria-label="振り込まれる月ごとの給料。10月 ¥6,700、11月 ¥6,500（見込み）、12月 ¥11,971（見込み）">
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span class="yb" style="height: 56%;">
+</span>
+<span class="yb plan" style="height: 54.3%;">
+</span>
+<span class="yb plan" style="height: 100%;">
+</span>
+</div>
+<div class="yb-x" aria-hidden="true">
+<span class="">1</span>
+<span class="">2</span>
+<span class="">3</span>
+<span class="">4</span>
+<span class="">5</span>
+<span class="">6</span>
+<span class="">7</span>
+<span class="">8</span>
+<span class="">9</span>
+<span class="">10</span>
+<span class="on">11</span>
+<span class="">12</span>
+</div>
+<p class="legend yb-legend">
+<span>
+<i class="s" style="--c: var(--label);">
+</i>受け取った</span>
+<span>
+<i class="o">
+</i>これから（見込み）</span>
+</p>
+</section>
+<section class="s-panel" id="job-list" aria-label="バイト先">
+<div class="p-h">
+<h2>バイト先</h2>
+<span>1件</span>
+</div>
+<button type="button" class="rowline job-row" data-id="c0000000-0000-4000-8000-0000000000b1" style="--inset: 42px;">
+<span class="dot" style="--c: #3A8FE0;">
+</span>
+<span class="grow">
+<span>カフェ</span>
+<small>時給 ¥1,300・締め日 月末・給料日 翌月25日・交通費 ¥400/回</small>
+</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
 <path d="M9 5l7 7-7 7">
 </path>
 </svg>
 </button>
+<button type="button" class="rowline job-add" id="job-add-btn" style="--inset: 42px;">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+<span class="grow">バイト先を追加</span>
+</button>
+</section>
 </div>
-<div id="shift-list">
-<div class="ri shift-row">
-<span class="shift-row-date">11/7<small>(土)</small>
-</span>
-<div class="shift-row-body">
-<div class="shift-row-main">
-<span class="dot" aria-hidden="true" style="background: rgb(58, 143, 224);">
-</span>
-<span class="shift-row-job">カフェ</span>
-<span class="shift-row-time">17:00〜23:00</span>
-</div>
-<div class="shift-row-note">
-<span>休憩60分</span>
-<span>深夜0.8h</span>
-<span>交通費¥400</span>
-</div>
-</div>
-<span class="shift-row-amt">¥7,171</span>
-<button type="button" class="row-del" data-shift-action="delete-shift" data-id="c0000000-0000-4000-8000-000000000202" aria-label="11月7日のカフェのシフトを削除">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5">
+<div class="subpage" id="salary-page" inert="">
+<header class="nav on">
+<div class="nav-l">
+<button type="button" class="gcirc" id="salary-page-back" aria-label="戻る">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 4.5 7.5 12l7.5 7.5">
 </path>
 </svg>
 </button>
 </div>
-<div class="ri shift-row">
-<span class="shift-row-date">11/14<small>(土)</small>
-</span>
-<div class="shift-row-body">
-<div class="shift-row-main">
-<span class="dot" aria-hidden="true" style="background: rgb(58, 143, 224);">
-</span>
-<span class="shift-row-job">カフェ</span>
-<span class="shift-row-time">09:00〜13:00</span>
+<p class="nav-title" aria-hidden="true">給料の実績</p>
+<div class="nav-r">
 </div>
-<div class="shift-row-note">
-<span>交通費¥400</span>
-</div>
-</div>
-<span class="shift-row-amt">¥5,600</span>
-<button type="button" class="row-del" data-shift-action="delete-shift" data-id="c0000000-0000-4000-8000-000000000203" aria-label="11月14日のカフェのシフトを削除">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5">
-</path>
-</svg>
-</button>
+</header>
+<div class="scroll">
+<h1 class="lt">給料の実績</h1>
 </div>
 </div>
 </section>
-<button class="btn primary full shift-add" data-shift-action="open-add">
-<span class="shift-plus" aria-hidden="true">＋</span>シフトを追加</button>
-<section class="card shift-secondary" aria-labelledby="shift-h-jobs">
-<h2 class="tape-label bleed shift-h" id="shift-h-jobs">バイト先</h2>
-<div id="job-list">
-<div class="ri job-row">
-<div class="job-row-body">
-<div class="job-row-name">
-<span class="dot" aria-hidden="true" style="background: rgb(58, 143, 224);">
-</span>カフェ</div>
-<div class="job-row-note">
-<span>時給 ¥1,300</span>
-<span>深夜 22:00〜 +25%</span>
-<span>交通費 ¥400/回</span>
-<span>締め日 月末</span>
-<span>給料日 翌月25日</span>
-</div>
-</div>
-<div class="job-row-actions">
-<button class="btn sm edit" data-shift-action="edit-job" data-id="c0000000-0000-4000-8000-0000000000b1" aria-label="カフェを編集">編集</button>
-<button class="btn sm del" data-shift-action="delete-job" data-id="c0000000-0000-4000-8000-0000000000b1" aria-label="カフェを削除">削除</button>
-</div>
-</div>
-</div>
-<button type="button" class="ui-btn job-add-toggle" id="job-add-toggle" aria-expanded="false" aria-controls="job-add-form" data-shift-action="toggle-job-add">
-<span class="shift-plus" aria-hidden="true">＋</span>バイト先を追加</button>
-<div id="job-add-form" class="job-add-form" hidden="">
-<div class="st">バイト先を追加</div>
-<div class="fgr">
-<div class="fg">
-<label for="job-name">名前</label>
-<input id="job-name" placeholder="カフェなど" value="">
-</div>
-<div class="fg">
-<label for="job-wage">通常時給 (¥)</label>
-<input id="job-wage" inputmode="numeric" placeholder="1100" type="number" value="">
-</div>
-</div>
-<div class="fgr3">
-<div class="fg">
-<label for="job-night-start">深夜開始</label>
-<input id="job-night-start" type="time" value="22:00">
-</div>
-<div class="fg">
-<label for="job-night-rate">深夜割増(%)</label>
-<input id="job-night-rate" inputmode="numeric" type="number" value="25">
-</div>
-<div class="fg">
-<label for="job-transport">交通費(片道¥)</label>
-<input id="job-transport" inputmode="numeric" placeholder="230" type="number" value="">
-</div>
-</div>
-<div class="fgr">
-<div class="fg">
-<label for="job-close-day">締め日</label>
-<input id="job-close-day" inputmode="numeric" min="1" max="31" placeholder="31（末日）" type="number" value="">
-</div>
-<div class="fg">
-<label for="job-pay-day">給料日（翌月）</label>
-<input id="job-pay-day" inputmode="numeric" min="1" max="31" placeholder="10" type="number" value="">
-</div>
-</div>
-<div class="fg">
-<label>カレンダーの色</label>
-<div class="color-swatches job-swatches" id="job-color-swatches" role="group" aria-label="カレンダーの色">
-<button type="button" class="color-swatch" data-shift-action="add-color" data-color="pink" aria-label="ピンク" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(224, 96, 128);">
-</span>
-</button>
-<button type="button" class="color-swatch" data-shift-action="add-color" data-color="blue" aria-label="青" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(58, 143, 224);">
-</span>
-</button>
-<button type="button" class="color-swatch sel" data-shift-action="add-color" data-color="green" aria-label="緑" aria-pressed="true">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(92, 160, 32);">
-</span>
-</button>
-<button type="button" class="color-swatch" data-shift-action="add-color" data-color="orange" aria-label="オレンジ" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(224, 144, 48);">
-</span>
-</button>
-<button type="button" class="color-swatch" data-shift-action="add-color" data-color="purple" aria-label="紫" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(112, 96, 208);">
-</span>
-</button>
-<button type="button" class="color-swatch" data-shift-action="add-color" data-color="teal" aria-label="青緑" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(32, 144, 112);">
-</span>
-</button>
-</div>
-</div>
-<div class="shift-actions">
-<button type="button" class="btn" data-shift-action="close-job-add">やめる</button>
-<button class="btn primary" data-shift-action="add-job">追加</button>
-</div>
-</div>
-</section>
-</div>

@@ -1,72 +1,142 @@
-// 画面比較（D20 の 0・D51）: シフト・バイト先
+// 画面比較（D20 の 0・D51）: シフト・バイト先・給料の実績
 // 共通の手順（ログイン・待つ・写し）は helpers.mjs。このファイルの最初に、テスト用のユーザーのデータを入れ直す（ほかのファイルの操作に左右されない）
+// 入力はどれも下に浮かぶシート（Base UI の Drawer）。helpers.mjs の closeAll では閉じないので、Esc で閉じる
 import { test, expect } from '@playwright/test';
-import { open, settle, closeAll, dom, shot, reseed, ID_HEAD } from './helpers.mjs';
-import { EMAIL, PASSWORD, NOW } from './constants.mjs';
+import { open, settle, closeAll, dom, shot, reseed } from './helpers.mjs';
 
 test.beforeAll(reseed);
+
+/** 給料のカードを指で横に払う（マウスで引く）。dx が負なら左へ（次の月）。hold は、止めてから離すまでの時間（ms） */
+async function swipe(page, dx, hold = 0) {
+  const box = await page.locator('#shift-cards').boundingBox();
+  const y = box.y + box.height / 2, x0 = box.x + box.width / 2 - dx / 2;
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x0 + dx * i / 10, y);
+  if (hold) await page.waitForTimeout(hold);
+  await page.mouse.up();
+}
 
 test('シフトとバイト先の操作をボタンから行う', async ({ page }) => {
   await open(page);
   await closeAll(page);
   await page.locator('#nav-shift').click();
-  const month = await page.locator('#shift-list-month-label').textContent();
-  await page.locator('#sec-shift [data-shift-action="list-prev"]').click();
-  await expect(page.locator('#shift-list-month-label')).not.toHaveText(month);
-  await page.locator('#sec-shift [data-shift-action="list-next"]').click();
-  await expect(page.locator('#shift-list-month-label')).toHaveText(month);
+  // いちばん上の給料のカードは、横に払って月を変える（矢印は置かない）。動きを減らす設定でも、払えば切り替わる。キーボードは左右の矢印
+  const month = page.locator('#shift-list-month-label');
+  await expect(month).toHaveText('11月のシフト');
+  await swipe(page, -200);
+  await expect(month).toHaveText('12月のシフト');
+  await swipe(page, 200);
+  await expect(month).toHaveText('11月のシフト');
+  await page.locator('#shift-cards').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(month).toHaveText('10月のシフト');
+  await page.keyboard.press('ArrowRight');
+  await expect(month).toHaveText('11月のシフト');
+  // 少し引いただけ（止めてから離す）なら、月は変わらない
+  await swipe(page, -30, 250);
+  await expect(month).toHaveText('11月のシフト');
 
-  await page.locator('#job-add-toggle').click();
-  await expect(page.locator('#job-add-form')).toBeVisible();
+  // バイト先を足す（シート）
+  await page.locator('#job-add-btn').click();
+  const jobSheet = page.locator('#job-sheet');
+  await expect(jobSheet).toBeVisible();
+  await expect(page.locator('#job-ok')).toBeDisabled();
   await page.locator('#job-name').fill('操作テストのバイト先');
   await page.locator('#job-wage').fill('1200');
-  await page.locator('#job-color-swatches [data-shift-action="add-color"]').nth(1).click();
-  await page.locator('#job-add-form [data-shift-action="add-job"]').click();
-  const job = page.locator('#job-list .ri').filter({ hasText: '操作テストのバイト先' });
+  await page.locator('#job-colors [role="radio"]').nth(1).click();
+  await expect(page.locator('#job-colors [role="radio"]').nth(1)).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#job-ok').click();
+  await expect(jobSheet).toBeHidden();
+  const job = page.locator('#job-list .job-row').filter({ hasText: '操作テストのバイト先' });
   await expect(job).toBeVisible();
   // 使っているバイト先と同じ名前は、DB が受け付けないので、保存する前に知らせる（D47 の手順4）
-  await page.locator('#job-add-toggle').click();
+  await page.locator('#job-add-btn').click();
   await page.locator('#job-name').fill('操作テストのバイト先');
   await page.locator('#job-wage').fill('1300');
-  await page.locator('#job-add-form [data-shift-action="add-job"]').click();
+  await page.locator('#job-ok').click();
   await expect(page.locator('#ui-toast')).toContainText('「操作テストのバイト先」はもうあります');
+  await expect(jobSheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(jobSheet).toBeHidden();
   await expect(job).toHaveCount(1);
-  await page.locator('#job-add-form [data-shift-action="close-job-add"]').click();
-  await job.locator('[data-shift-action="edit-job"]').click();
-  await page.locator('#je-name').fill('操作テストのバイト先編集');
-  await page.locator('#je-color-swatches [data-shift-action="edit-color"]').nth(2).click();
-  await page.locator('#job-edit-mbg [data-shift-action="save-job-edit"]').click();
-  const edited = page.locator('#job-list .ri').filter({ hasText: '操作テストのバイト先編集' });
+  // バイト先を直す（行を押す）
+  await job.click();
+  await expect(page.locator('#job-name')).toHaveValue('操作テストのバイト先');
+  await page.locator('#job-name').fill('操作テストのバイト先編集');
+  await page.locator('#job-colors [role="radio"]').nth(2).click();
+  await page.locator('#job-ok').click();
+  await expect(jobSheet).toBeHidden();
+  const edited = page.locator('#job-list .job-row').filter({ hasText: '操作テストのバイト先編集' });
   await expect(edited).toBeVisible();
 
-  await page.locator('#sec-shift [data-shift-action="open-add"]').click();
-  await expect(page.locator('#shift-mbg')).toHaveClass(/open/);
-  await page.locator('#m-job').selectOption({ label: '操作テストのバイト先編集' });
-  await page.locator('#m-rest-chips [data-shift-action="rest"]').nth(2).click();
-  await expect(page.locator('#m-rest')).toHaveValue('60');
-  await page.locator('#shift-mbg [data-shift-action="cal-next"]').click();
-  await expect(page.locator('#m-month-lbl')).toContainText('12月');
-  await page.locator('#shift-mbg [data-shift-action="cal-prev"]').click();
-  await page.locator('#shift-cal-grid .chk-day:not(.off)').first().click();
-  await expect(page.locator('#sel-days-count')).toHaveText('1日');
-  await page.locator('#shift-mbg [data-shift-action="save-shift"]').click();
-  await expect(page.locator('#shift-mbg')).not.toHaveClass(/open/);
-  const shift = page.locator('#shift-list .ri').filter({ hasText: '操作テストのバイト先編集' });
+  // シフトを足す（日付をいくつでも選んで、まとめて入れる）
+  await page.locator('#shift-add-btn').click();
+  const sheet = page.locator('#shift-sheet');
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('#sf-ok')).toBeDisabled();
+  await page.locator('#sf-job').selectOption({ label: '操作テストのバイト先編集' });
+  await page.locator('#sf-rest [role="radio"]', { hasText: '60分' }).click();
+  await expect(page.locator('#sf-rest [role="radio"]', { hasText: '60分' })).toHaveAttribute('aria-checked', 'true');
+  // 休憩の「ほか」は、分を入れる欄を出す
+  await page.locator('#sf-rest [role="radio"]', { hasText: 'ほか' }).click();
+  await page.locator('#sf-rest-min').fill('45');
+  await expect(page.locator('#sf-rest [role="radio"]', { hasText: 'ほか' })).toHaveAttribute('aria-checked', 'true');
+  // もう入っている日には点（11/7・11/14）
+  await expect(sheet.locator('[data-k="2026-11-07"]')).toHaveAttribute('aria-label', '11月7日（シフトあり）');
+  await sheet.getByRole('button', { name: '次の月' }).click();
+  await expect(sheet.locator('.dp-h b')).toHaveText('12月');
+  await sheet.getByRole('button', { name: '前の月' }).click();
+  await sheet.locator('[data-k="2026-11-17"]').click();
+  await sheet.locator('[data-k="2026-11-18"]').click();
+  await expect(page.locator('#sf-days')).toHaveText('選んだ日 2日（11/17・11/18）');
+  await sheet.locator('[data-k="2026-11-18"]').click();
+  await expect(page.locator('#sf-days')).toHaveText('選んだ日 1日（11/17）');
+  // 終わりが始まりより前なら、知らせて入れない
+  await page.locator('#sf-b').fill('08:00');
+  await expect(page.locator('#sf-time-err')).toBeVisible();
+  await expect(page.locator('#sf-ok')).toBeDisabled();
+  await page.locator('#sf-b').fill('17:00');
+  await expect(page.locator('#sf-time-err')).toBeHidden();
+  await page.locator('#sf-ok').click();
+  await expect(sheet).toBeHidden();
+  const shift = page.locator('#shift-list .shift-row').filter({ hasText: '操作テストのバイト先編集' });
   await expect(shift).toBeVisible();
-  const salary = page.locator('#salary-table > div').filter({ hasText: '操作テストのバイト先編集' }).locator('.salary-input:visible').first();
+  await expect(shift).toContainText('休憩45分');
+
+  // 給料の実績（押した先のページ）。書き終えたときに保存し、空にすると消す
+  await page.locator('#salary-open').click();
+  await expect(page.locator('#salary-page')).toHaveClass(/open/);
+  const salary = page.getByLabel('12月払いの実績額（操作テストのバイト先編集）');
   await salary.fill('1234');
   await salary.dispatchEvent('change');
-  await expect(salary).toHaveValue('1234');
+  await expect(salary).toHaveValue('1,234');
+  await expect(page.locator('#salary-page .sal-row').filter({ has: salary })).toContainText('入力済み');
   await salary.fill('');
   await salary.dispatchEvent('change');
+  await expect(salary).toHaveValue('');
+  await page.locator('#salary-page-back').click();
+  await expect(page.locator('#salary-page')).not.toHaveClass(/open/);
+
+  // シフトを直す（行を押す）
+  await shift.click();
+  await expect(page.locator('#shift-edit-sheet')).toBeVisible();
+  await page.locator('#se-b').fill('16:00');
+  await page.locator('#se-ok').click();
+  await expect(page.locator('#shift-edit-sheet')).toBeHidden();
+  await expect(shift).toContainText('09:00〜16:00');
   // 消したあと「元に戻す」で戻せる（D45 の追記）。戻したあと、もう一度消す
-  await shift.locator('[data-shift-action="delete-shift"]').click();
+  await shift.click();
+  await page.locator('#se-del').click();
   await expect(shift).toHaveCount(0);
-  await page.locator('#ui-toast .toast-action', { hasText: '元に戻す' }).click();
+  await page.locator('#ui-toast button', { hasText: '元に戻す' }).click();
   await expect(shift).toHaveCount(1);
-  await shift.locator('[data-shift-action="delete-shift"]').click();
+  await shift.click();
+  await page.locator('#se-del').click();
   await expect(shift).toHaveCount(0);
-  await edited.locator('[data-shift-action="delete-job"]').click();
+  // バイト先を消す（行は残し、削除済みにする）
+  await edited.click();
+  await page.locator('#job-del').click();
   await expect(edited).toHaveCount(0);
   expect(await page.evaluate(() => 'openShiftModal' in window && 'saveShift' in window)).toBe(false);
 });
@@ -76,16 +146,22 @@ test('シフトタブ: 今年の収入の数字が重ならない', async ({ pag
   await closeAll(page);
   await page.locator('#nav-shift').click();
   await settle(page);
-  await expect(page.locator('#income-content')).toContainText('今までに受け取った額');
-  await expect(page.locator('#income-content')).toContainText('今年の合計（シフト通りなら）');
+  // 今年の収入（D38）は、確定申告用の3つの数字だけ。年の数字は、この1か所だけに出す
+  const income = page.locator('#income-content');
+  await expect(income).toContainText('2026年の収入（確定申告用）');
+  await expect(income).toContainText('受け取った');
+  await expect(income).toContainText('これから受け取る');
   await expect(page.locator('#sec-shift')).not.toContainText('今年の確定収入');
   await expect(page.locator('#sec-shift')).not.toContainText('今年のシフト予想');
-  await expect(page.locator('#sec-shift')).toContainText('今月と月別の収入');
-  await expect(page.locator('#year-this-month')).toBeVisible();
-  await expect(page.locator('#year-transport')).toBeVisible();
+  const total = (await page.locator('#income-total').innerText()).trim();
+  const text = await page.locator('#sec-shift').innerText();
+  expect(text.split(total).length - 1).toBe(1);
+  // 今月の給料の見込み（交通費を含む）と交通費は、いちばん上のカードに出す
+  const card = page.locator('#shift-cards [aria-label="2026年11月の給料"]');
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('11月の給料（見込み）');
+  await expect(card).toContainText('交通費');
 });
-
-// ホームの棒人間の動き（D41・D42）。どの動きを出すかの決め事は tests/mascot-play.test.mjs、骨組みと動きの計算は tests/mascot-rig.test.mjs。ここでは、画面で動くことを確かめる
 
 test('シフト（写し）', async ({ page }) => {
   await open(page);
@@ -93,22 +169,32 @@ test('シフト（写し）', async ({ page }) => {
   await page.locator('#nav-shift').click();
   await settle(page);
   expect.soft(await dom(page, '#sec-shift')).toMatchSnapshot('shift.html');
-  await shot(page, 'shift.png');
+  // アプリは画面に固定で、中身は .scroll の中でスクロールする。ページ全体を撮ると、ほかの画面の閉じた入力画面まで写るので、見えている所だけ撮る
+  await shot(page, 'shift.png', { fullPage: false });
 });
 
-test('入力画面（写し）', async ({ page }) => {
+test('入力のシートと給料の実績（写し）', async ({ page }) => {
   await open(page);
   await closeAll(page);
-  // [名前, 画面の操作, 写す要素, 写真も撮るか]
-  const modals = [
-    ['shift-add', async () => { await page.locator('#nav-shift').click(); await page.locator('#sec-shift [data-shift-action="open-add"]').click(); }, '#shift-mbg', false],
-    ['job-edit', async () => { await page.locator('#nav-shift').click(); await page.locator('#job-list [data-shift-action="edit-job"]').first().click(); }, '#job-edit-mbg', false],
+  await page.locator('#nav-shift').click();
+  // [名前, 開く操作, 写す要素]
+  const sheets = [
+    ['modal-shift-add', () => page.locator('#shift-add-btn').click(), '#shift-sheet'],
+    ['modal-shift-edit', () => page.locator('#shift-list .shift-row').first().click(), '#shift-edit-sheet'],
+    ['modal-job-edit', () => page.locator('#job-list .job-row').first().click(), '#job-sheet'],
   ];
-  for (const [name, openIt, selector, withShot] of modals) {
+  for (const [name, openIt, selector] of sheets) {
     await openIt();
+    await expect(page.locator(selector)).toBeVisible();
+    // 開く動き（Drawer の data-starting-style）が終わってから写す
+    await expect(page.locator(selector)).not.toHaveAttribute('data-starting-style');
     await settle(page);
-    expect.soft(await dom(page, selector)).toMatchSnapshot(`modal-${name}.html`);
-    if (withShot) await shot(page, `modal-${name}.png`, { fullPage: false });
-    await closeAll(page);
+    expect.soft(await dom(page, selector)).toMatchSnapshot(`${name}.html`);
+    await page.keyboard.press('Escape');
+    await expect(page.locator(selector)).toBeHidden();
   }
+  await page.locator('#salary-open').click();
+  await expect(page.locator('#salary-page')).toHaveClass(/open/);
+  await settle(page);
+  expect.soft(await dom(page, '#salary-page')).toMatchSnapshot('shift-salary.html');
 });
