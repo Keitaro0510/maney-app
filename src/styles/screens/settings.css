@@ -1,4 +1,76 @@
-/* 設定と押した先（D51。見本 docs/design/ios-mock.html から）。この画面だけで使う部品 */
+/* 設定と押した先（D51。見本 docs/design/ios-mock.html の setPage・cardPage・atmPage・catPage から）。この画面だけで使う部品 */
 @layer components{
 /* 共通の一覧の部品は app.css。設定だけで使うものをここに書く */
+
+/* 地面の色の上の入力欄（日付の絵・選ぶ欄の一覧を、暗い色にそろえる） */
+#sec-set input,#sec-set select{color-scheme:dark}
+.row select.plain{font-size:17px}
+.row select.plain.r{flex:none;max-width:60%}
+/* ログイン中のメール（長くても1行で切る） */
+.set-email{max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* カテゴリの丸い絵（見本の catPage） */
+.ico.round{border-radius:50%}
+/* 編集の間だけ出す「消す」（押せる範囲は 44px） */
+.set-del{position:relative;height:30px;padding:0 12px;border-radius:15px;font-size:14px;font-weight:600;color:var(--red);background:rgba(255,176,168,.14);flex:none;animation:set-pop .2s var(--out);transition:transform .14s var(--out)}
+.set-del::after{content:"";position:absolute;inset:-7px -4px}
+.set-del:active{transform:scale(.94)}
+@keyframes set-pop{from{opacity:0;transform:scale(.9)}}
+.gpill[aria-pressed=true]{background:var(--pri-bg);color:var(--pri-fg)}
+.empty-in{color:var(--label-2);font-size:15px}
+.set-lead{font-size:15px;line-height:1.5;color:var(--label-2);margin:0 4px 16px}
+.set-note{font-size:15px;line-height:1.5;color:var(--label-2);margin:0;padding:12px 16px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 .5px var(--pnl-edge)}
+.set-err{font-size:14px;line-height:1.45;color:var(--red);margin:10px 16px 0;white-space:pre-line}
+.set-via{color:var(--c-bill)!important}
+
+/* クレジットカード（カードごとのガラスの四角と、実績を入れる一覧） */
+.set-card+.set-card{margin-top:30px}
+.set-card .s-panel{margin-bottom:0}
+.set-card .s-ph{font-size:15px;color:var(--label);min-width:0}
+.set-card .s-phr h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-card .s-phr .gpill{height:32px;padding:0 13px;font-size:14px;flex:none}
+.set-card .st-big{margin-top:2px}
+.set-card .st-sub small{display:block;font-size:13px;margin-top:2px}
+.st3.set-st2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bill-hist-row .ok{flex:none}
+.bill-hist-row .in-amt{flex:none}
+.bill-hist-diff{color:var(--low);white-space:nowrap}
+.bill-hist-row .ok .i{width:18px;height:18px}
+.btn.set-danger{width:100%;margin-top:24px;background:var(--fill);color:var(--red)}
+.btn.sm.set-danger{width:auto;margin:0;background:rgba(255,176,168,.14)}
+
+/* ATM の引き出しの記録 */
+.wd-hist-item .num{font-weight:500}
+
+/* カテゴリを足すシート */
+.set-kind{display:flex;justify-content:center;margin:4px 0 0}
+
+/* カレンダーの共有 */
+.share-row .grow{min-width:0}
+.share-btns{display:flex;gap:6px;flex:none}
+.share-btns .btn{padding:0 14px}
+.share-code-row{gap:10px}
+.share-code{flex:1;font:600 19px/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .btn.sm{flex:none;padding:0 14px;height:34px;font-size:14px;border-radius:17px}
+.row .plain.r.share-in{flex:1 1 auto;width:auto}
+.row:has(>span:first-child+.share-in)>span:first-child{flex:none;color:var(--label)}
+
+/* 読み込みの確かめ（ファイルと今の件数） */
+.import-name{word-break:break-all}
+.import-counts{width:100%;border-collapse:collapse;font-size:15px}
+.import-counts th,.import-counts td{padding:8px 16px;text-align:right;font-weight:400}
+.import-counts thead th{font-size:13px;color:var(--label-2);padding-block:8px 6px}
+.import-counts th[scope=row]{text-align:left}
+.import-counts tbody tr{border-top:.5px solid var(--sep)}
+.import-counts tr.less td{color:var(--red);font-weight:600}
+.import-warn{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.5;background:rgba(255,176,168,.14)}
+.import-warn .i{width:20px;height:20px;color:var(--red);margin-top:1px}
+.import-acts{flex:none;margin:0;padding:10px 16px calc(var(--sab) + 16px)}
+.sheet .sec-h{margin:20px 16px 7px}
+.sheet .sec-h+.group{margin-top:0}
+.s-btn.set-danger-fill{font-weight:700;background:var(--red);color:#3D120C}
+.s-btn[disabled]{opacity:.45;pointer-events:none}
+}
+@media (prefers-reduced-motion:reduce){
+.set-del{animation:none}
 }
