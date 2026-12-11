@@ -1,0 +1,47 @@
+/* タスク（追加の欄・期限とタグのボタン・一覧）（D51。見本 docs/design/ios-mock.html から）。この画面だけで使う部品 */
+@layer components{
+/* タスク */
+.t-add{display:flex;align-items:center;gap:8px;height:54px;padding:0 5px 0 20px;border-radius:27px;background:var(--pill);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 .5px var(--pill-edge),inset 0 1px 0 var(--pill-edge);margin-bottom:10px}
+.t-add:focus-within{box-shadow:inset 0 0 0 1.5px var(--label)}
+.t-add input{flex:1;height:100%;border:0;background:none;outline:none;color:var(--label);font-size:17px}
+.t-add input::placeholder{color:var(--label-2)}
+.t-add .gcirc{width:44px;height:44px}
+.chips{display:flex;align-items:center;gap:8px;overflow-x:auto;margin:0 -16px 8px;padding:2px 16px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip-l{flex:none;font-size:13px;font-weight:600;color:var(--label-2);margin-right:2px}
+.chip{flex:none;height:34px;padding:0 14px;border-radius:17px;font-size:15px;font-weight:600;background:var(--hl2);color:var(--label);transition:transform .14s var(--out),background-color .2s,color .2s}
+.chip[aria-checked=true]{background:var(--pri-bg);color:var(--pri-fg)}
+.chip:active{transform:scale(.95)}
+.chip-date{height:34px;border:0;border-radius:17px;padding:0 12px;background:var(--hl2);color:var(--label);font-size:16px}
+.tg-h{display:flex;align-items:center;justify-content:space-between;padding:12px 0 6px;font-size:15px;font-weight:600}
+.tg-h .num{font-weight:500;color:var(--label-2)}
+.tg-h.late{color:var(--red)}
+.tg-h .i{width:17px;height:17px;stroke-width:2.2;margin-right:5px;vertical-align:-3px}
+.tr{transition:opacity .35s ease}
+.tr .circ{position:relative;width:26px;height:26px;box-shadow:inset 0 0 0 1.8px var(--label-2);transition:background-color .2s,box-shadow .2s,transform .14s var(--out)}
+.tr .circ::before{content:"";position:absolute;inset:-12px}
+.tr .circ:active{transform:scale(.9)}
+.tr.done .grow>span{text-decoration:line-through;color:var(--label-2)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:9px;background:var(--hl2);color:var(--label-2);margin-left:6px;vertical-align:1px}
+.small.red,.grow small.red{color:var(--red)}
+.fold{display:flex;align-items:center;gap:6px;height:44px;padding:0 4px;font-size:15px;font-weight:600;color:var(--label-2)}
+.fold .i{width:18px;height:18px;stroke-width:2.4;transition:transform .3s var(--ease)}
+.fold[aria-expanded=true] .i{transform:rotate(90deg)}
+
+/* タスク: 書きはじめると、期限とタグのボタンが出る */
+.t-opts{display:none;margin-top:12px}
+.t-box.open .t-opts{display:block;animation:fadein .2s ease}
+.t-box.open .t-filt{display:none}
+.t-filt{margin-top:12px}
+.t-opts .chips{flex-wrap:wrap;overflow:visible;row-gap:8px}
+.chip .i{width:15px;height:15px;stroke-width:2.4;margin:0 3px 0 -4px;vertical-align:-2px}
+.chip-new{background:none;border:1.5px dashed var(--label-3);color:var(--label-2)}
+.chip-in{flex:none;width:9em;height:34px;border:1.5px solid var(--label);border-radius:17px;padding:0 13px;background:var(--hl2);color:var(--label);font-size:16px;outline:none}
+.chip-in::placeholder{color:var(--label-2)}
+.tr-b{display:flex;flex-direction:column;justify-content:center;align-self:stretch;min-width:0;padding:0;text-align:left;color:inherit}
+.tr-b small>.tag:first-child{margin-left:0}
+.g-l{font-size:13px;font-weight:600;color:var(--label-2);padding:12px 16px 0}
+.chips.wrap{flex-wrap:wrap;overflow:visible;margin:0;padding:10px 16px 14px}
+.tk-memo{resize:none;font:inherit;color:var(--label);min-height:4.6em;line-height:1.45}
+.tk-del{width:100%;margin-top:20px;background:var(--fill);color:var(--red)}
+}

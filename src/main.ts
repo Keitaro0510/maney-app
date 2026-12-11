@@ -1,5 +1,5 @@
 // アプリの入口。依存する機能を準備し、画面（React。src/app.tsx）を描いてから起動する（D50）。
-import './fonts.ts'; // 書体（D45）。Vite が CSS と書体のファイルにする
+import './styles/app.css'; // 見た目（D51）。Vite と Tailwind が CSS のファイルにする
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';

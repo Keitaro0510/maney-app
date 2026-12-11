@@ -7,9 +7,6 @@ import { fileURLToPath } from 'node:url';
 const CACHE_PLACEHOLDER = "const CACHE_NAME = 'money-app-dev';";
 const ASSETS_PATTERN = /const ASSETS = \[[\s\S]*?\];/g;
 
-/** 書体のファイル（先読みしない。D45） */
-export const isFontFile = path => /\.(woff2?|ttf|otf)$/i.test(path);
-
 async function filesUnder(root, dir = root) {
   const files = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -30,9 +27,7 @@ export async function finalizeServiceWorker(outDir) {
   if (assetBlocks.length !== 1) throw new Error('sw.js の ASSETS が1つではありません');
 
   // ソースマップ（.map）は開発者ツールが必要なときだけ読む。先読みはしない
-  // 書体（D45。src/fonts.ts）も先読みしない。小分けで数百あり、画面に出た字の分だけ読めばよい。
-  // 読んだときに sw.js が別のキャッシュ（FONT_CACHE）に貯める。書体を指す CSS は先読みするので、書体が変われば版も変わる
-  const files = (await filesUnder(root)).filter(path => path !== 'sw.js' && !path.endsWith('.map') && !isFontFile(path));
+  const files = (await filesUnder(root)).filter(path => path !== 'sw.js' && !path.endsWith('.map'));
   const available = new Set(files);
   if (!available.has('index.html')) throw new Error('公開する index.html がありません');
   const html = await readFile(join(root, 'index.html'), 'utf8');

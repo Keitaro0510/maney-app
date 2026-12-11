@@ -1,0 +1,25 @@
+/* カレンダー（D51。見本 docs/design/ios-mock.html から）。この画面だけで使う部品 */
+@layer components{
+/* カレンダー */
+.cal-wd,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-wd{font-size:12px;font-weight:600;color:var(--label-2);text-align:center;padding:12px 0 4px}
+.cal-g{touch-action:pan-y;margin:0 -10px}
+.cal-wd .su,.cal-d.su .cn,.cal-d.hol .cn{color:var(--red)}
+.cal-wd .sa,.cal-d.sa .cn{color:var(--c-bill)}
+.cal-d{height:54px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:3px;color:var(--label)}
+.cal-d .cn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:500;transition:background-color .2s,transform .14s var(--out)}
+.cal-d[aria-pressed=true] .cn{background:var(--hl2);box-shadow:inset 0 0 0 1.5px var(--label)}
+.cal-d.today .cn{background:var(--pri-bg);color:var(--pri-fg);font-weight:700;box-shadow:none}
+.cal-d.today[aria-pressed=false] .cn{background:none;color:var(--label);box-shadow:inset 0 0 0 2px var(--label)}
+.cal-d:active .cn{transform:scale(.9)}
+.cal-dots{display:flex;gap:3px;height:6px}
+.cal-dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.cal-g.go-n{animation:goN .38s var(--out)}
+.cal-g.go-p{animation:goP .38s var(--out)}
+@keyframes goN{from{opacity:0;transform:translateX(28px)}}
+@keyframes goP{from{opacity:0;transform:translateX(-28px)}}
+.ag-t{width:42px;flex:none;font-size:13px;color:var(--label-2);text-align:right;font-variant-numeric:tabular-nums}
+.ag-empty{font-size:15px;color:var(--label-2);padding:6px 0 12px}
+.rowline.done .grow>span{text-decoration:line-through;color:var(--label-2)}
+
+}

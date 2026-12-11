@@ -1,0 +1,166 @@
+/* ホーム（空と丘・使えるお金・これからのお金・月ごとの残高・4つの四角・丘をぶらぶらする棒人間・週1回のふりかえり）（D51。見本 docs/design/ios-mock.html から）。この画面だけで使う部品 */
+@layer components{
+.s-hero{text-align:center;padding:22px 0 16px;color:var(--hero);text-shadow:var(--hero-sh)}
+.s-loc{font-size:22px;font-weight:500}
+.s-big{font-size:78px;font-weight:200;line-height:1.05;letter-spacing:-.03em;margin-top:2px}
+.s-big .yen{font-size:.42em;font-weight:300;vertical-align:.6em;margin-right:4px}
+.s-cond{font-size:20px;font-weight:500;color:var(--hero-2)}
+button.s-cond{display:inline-flex;align-items:center;gap:5px;padding:2px 12px 2px 14px;border-radius:16px;background:rgba(255,255,255,.14);color:var(--hero);transition:transform .14s var(--out),background-color .3s}
+button.s-cond .i{width:17px;height:17px;stroke-width:2.2;opacity:.75}
+button.s-cond:active{transform:scale(.95)}
+.s-sub{font-size:17px;font-weight:500;margin-top:2px}
+.s-mascot{margin:2px 0 14px}
+[data-view=chart] .s-tg-hl{transform:translateX(100%)}
+.s-views{position:relative;height:142px;margin:0 -16px;overflow:hidden}
+.s-view{position:absolute;inset:0;transition:transform .45s var(--ease),opacity .25s ease,visibility 0s .45s}
+.s-v-list{display:flex;align-items:center}
+[data-view=list] .s-v-chart,[data-view=chart] .s-v-list{opacity:0;visibility:hidden}
+[data-view=list] .s-v-chart{transform:translateX(28%)}
+[data-view=chart] .s-v-list{transform:translateX(-28%)}
+[data-view=list] .s-v-list,[data-view=chart] .s-v-chart{transition:transform .45s var(--ease),opacity .3s ease .06s,visibility 0s}
+.s-strip{display:flex;gap:2px;width:100%;overflow-x:auto;padding:0 10px;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+.s-strip::-webkit-scrollbar{display:none}
+.s-col{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;border-radius:16px;scroll-snap-align:start}
+.s-col.low{background:var(--hl2)}
+.s-d{font-size:15px;font-weight:600}
+.s-v{font-size:17px;font-weight:500}
+.s-col.low .s-v{color:var(--low);font-weight:700}
+.ek-now{color:var(--label)}.ek-in{color:var(--c-in)}.ek-card{color:var(--c-card)}.ek-bill{color:var(--c-bill)}
+/* 残高の見通しの折れ線（90日・お金が動く日に印・いちばん低いところに点線） */
+.s-chart{position:absolute;inset:0;touch-action:pan-y;-webkit-user-select:none;user-select:none;outline:none;cursor:crosshair}
+.s-chart:focus-visible{box-shadow:inset 0 0 0 2px var(--label-3);border-radius:14px}
+.s-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.c-line{fill:none;stroke:var(--label);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.c-ref{stroke:var(--label-2);stroke-width:1.5;stroke-dasharray:6 4}
+.c-mk{fill:var(--label);stroke:var(--pnl-solid);stroke-width:2}
+.c-mk.c-low{fill:var(--low)}
+.c-pulse{fill:none;stroke:var(--label);stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:pulse 2.6s var(--out) infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.7}to{transform:scale(3.2);opacity:0}}
+.c-x{stroke:var(--label-2);stroke-width:1}
+.c-dot{fill:var(--label);stroke:var(--pnl-solid);stroke-width:2.5}
+.c-cross{opacity:0;transition:opacity .12s}
+.c-cap{position:absolute;left:18px;top:9px;font-size:12px;color:var(--label-3);transition:opacity .12s}
+.c-tip{position:absolute;top:4px;left:0;height:24px;padding:0 10px;border-radius:12px;display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;background:var(--pnl-solid);color:var(--label);opacity:0;transition:opacity .12s;pointer-events:none}
+.c-tip b{font-weight:700}
+.c-tip span{color:var(--label-2)}
+.scrub .c-cross,.scrub .c-tip{opacity:1}
+.scrub .c-cap{opacity:0}
+.c-lab{position:absolute;font-size:12px;line-height:1;color:var(--label-3);white-space:nowrap;transform:translateX(-50%)}
+.c-lab.c-lab-low{color:var(--label);font-weight:700}
+.c-ref-lab{position:absolute;font-size:12px;line-height:1;color:var(--label-2);white-space:nowrap}
+.c-ref-lab b{font-weight:700;color:var(--label)}
+.drawn-anim .c-line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s var(--out) .05s forwards}
+.drawn-anim .c-area,.drawn-anim .c-ref,.drawn-anim .c-ref-lab,.drawn-anim .c-lab-low{animation:fadein .5s ease .45s both}
+.drawn-anim .c-mk{animation:fadein .25s ease both;animation-delay:calc(.1s + var(--t,0) * .85s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadein{from{opacity:0}}
+/* 月ごとの残高 */
+.s-mrow{display:grid;grid-template-columns:2.6em 24px 3.4em 1fr 3.4em;align-items:center;gap:10px;min-height:50px;border-top:.5px solid var(--sep)}
+.s-m{font-weight:600}
+.s-lo{color:var(--label-2);text-align:right}
+.s-track{position:relative;height:5px;border-radius:3px;background:var(--track)}
+.s-fill{position:absolute;top:0;bottom:0;border-radius:3px;background-image:var(--range);background-repeat:no-repeat}
+.s-now{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--label);box-shadow:0 0 0 2px var(--pnl-solid)}
+/* 4つの四角 */
+.s-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.s-tiles .s-panel{margin:0}
+.s-tile{display:flex;flex-direction:column;min-height:176px;padding-bottom:14px}
+.s-tile .s-ph{padding-bottom:4px}
+button.s-tile{transition:background-color .15s}
+button.s-tile:active{background:var(--pnl-on);transition:none}
+.s-tv{font-size:34px;font-weight:400;line-height:1.1}
+.s-tv small{font-size:17px;margin-left:2px}
+.s-tv2{font-size:24px;font-weight:500;margin-top:4px}
+.s-tt{font-size:15px;margin-top:2px}
+.s-tf{margin-top:auto;font-size:13px;line-height:1.35;color:var(--label-2);padding-top:8px}
+.s-tf.red{color:var(--red);font-weight:600}
+.s-arc{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
+.s-arc-bg{fill:none;stroke:var(--label-3);stroke-width:2;stroke-dasharray:3 4}
+.s-arc-fg{fill:none;stroke:var(--label);stroke-width:2.5;stroke-linecap:round}
+.s-hz{stroke:var(--sep);stroke-width:1}
+.s-arc-dot{fill:var(--sun);stroke:var(--label);stroke-width:2}
+
+/* 夜の星（景色の暗い表示） */
+.stars::after{content:"";position:absolute;inset:0 0 45% 0;background-image:radial-gradient(1.2px 1.2px at 12% 14%,var(--star),transparent),radial-gradient(1px 1px at 28% 32%,var(--star),transparent),radial-gradient(1.4px 1.4px at 46% 9%,var(--star),transparent),radial-gradient(1px 1px at 63% 26%,var(--star),transparent),radial-gradient(1.2px 1.2px at 78% 38%,var(--star),transparent),radial-gradient(1px 1px at 90% 16%,var(--star),transparent),radial-gradient(1px 1px at 7% 44%,var(--star),transparent),radial-gradient(1.3px 1.3px at 36% 52%,var(--star),transparent),radial-gradient(1px 1px at 71% 60%,var(--star),transparent),radial-gradient(1px 1px at 55% 42%,var(--star),transparent)}
+/* ---- 景色: 棒人間が立つ丘。手前の丘の形が、これから90日の残高 ---- */
+.t-land-unused{--hero:light-dark(#21302B,#fff);--hero-2:light-dark(rgba(33,48,43,.7),rgba(255,255,255,.8));--hero-sh:none;--fig:var(--hero);--gc:var(--hero);
+--sky1:light-dark(#F7E8CF,#0A1222);--sky2:light-dark(#E2ECE6,#17263D);--hill1:light-dark(#CFE1D1,#1C2F42);--hill2:light-dark(#9CC5AA,#183B3A);--ground:light-dark(#2E6A50,#12362B);--ground2:light-dark(#1C4838,#0A2119);--flag:#F5A524;--star:light-dark(transparent,rgba(255,255,255,.8));
+--card:rgba(0,0,0,.17);--pnl-solid:light-dark(#285C46,#0F2E24);--pnl-on:rgba(0,0,0,.28);--pri-fg:#1C4838;--pri-sh:0 8px 24px rgba(0,30,20,.3);
+--glass:light-dark(rgba(255,255,255,.64),rgba(16,40,34,.55));--glass-edge:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.14));--tab:light-dark(rgba(28,72,56,.72),rgba(255,255,255,.78));--tab-on:light-dark(#1C4838,#fff);--tab-on-bg:light-dark(rgba(28,72,56,.12),rgba(255,255,255,.18));
+--sheet-bg:rgba(15,42,34,.86);--nav-bg:var(--ground);--page:linear-gradient(180deg,var(--sky1) 50%,var(--ground2) 50%);--push:linear-gradient(180deg,var(--ground),var(--ground2))}
+.l-sky{position:relative;margin:calc(-1 * (var(--sat) + 44px)) -16px 0;padding:calc(var(--sat) + 44px) 16px 0;background:linear-gradient(180deg,var(--sky1),var(--sky2));overflow:hidden}
+.l-sky::before{content:"";position:absolute;width:320px;height:320px;right:-80px;top:-60px;border-radius:50%;background:radial-gradient(closest-side,light-dark(rgba(255,205,130,.7),rgba(200,215,255,.2)),transparent);pointer-events:none}
+.l-sky>*{position:relative}
+.l-land{padding-bottom:46px}
+.l-hills{position:absolute;left:-16px;width:calc(100% + 32px);top:0;height:0;display:block;overflow:visible}
+.l-land .s-mascot{position:relative;z-index:1;margin-bottom:0}
+.t-land .s-mascot .bubble{background:light-dark(rgba(255,255,255,.74),rgba(255,255,255,.14));color:var(--hero)}
+.l-h1{fill:var(--hill1)}.l-h2{fill:var(--hill2)}.l-h3{fill:var(--ground)}
+.l-pole{stroke:var(--hero);stroke-width:1.6;stroke-linecap:round}
+.l-flagc{fill:var(--flag)}
+.l-flag{position:absolute;z-index:1;font-size:12px;font-weight:700;line-height:1;color:var(--hero);white-space:nowrap}
+.l-ground{position:relative;margin:0 -16px;padding:2px 16px 4px;background:linear-gradient(180deg,var(--ground),var(--ground2) 520px)}
+.t-land .alt-c{color:var(--hero)}
+.t-land .alt-c .empty{color:var(--hero-2)}
+
+/* 丘をぶらぶらする棒人間 */
+.t-land{--bike:#3E8FE0;--car:#F07A5A;--tire:light-dark(#3A4A44,#1B2A25)}
+.l-land{height:150px;padding:0}
+.wd{position:absolute;z-index:2;left:0;top:0;width:46px;height:50px;padding:0;border-radius:14px;transform-origin:23px 47.4px;will-change:transform}
+.wd::before{content:"";position:absolute;inset:-10px -14px}
+.wd .fig{width:46px;height:50px}
+.rig>g{display:none}
+.wd[data-mode=stand] .m-walk,.wd[data-mode=talk] .m-walk,.wd[data-mode=walk] .m-walk,.wd[data-mode=bike] .m-bike,.wd[data-mode=car] .m-car{display:inline}
+.rig .lg,.rig .ar{transform-box:view-box}
+.rig .lg{transform-origin:32.8px 43.3px}
+.rig .ar{transform-origin:32.3px 28.3px}
+.wd[data-mode=walk] .g1{animation:lg .9s ease-in-out infinite alternate}
+.wd[data-mode=walk] .g2{animation:lg .9s ease-in-out infinite alternate-reverse}
+.wd[data-mode=walk] .a1{animation:ar .9s ease-in-out infinite alternate-reverse}
+.wd[data-mode=walk] .a2{animation:ar .9s ease-in-out infinite alternate}
+.wd[data-mode=walk] .body{animation:bob .45s ease-in-out infinite alternate}
+@keyframes lg{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}
+@keyframes ar{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes bob{to{transform:translateY(-1.3px)}}
+.rig .bk{fill:none;stroke:var(--bike);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.rig .bk.thin{stroke-width:1.4}
+.rig .car{fill:var(--car);stroke:currentColor;stroke-width:2.6;stroke-linejoin:round}
+.rig .tire{fill:var(--tire);stroke:currentColor;stroke-width:2.4}
+.rig .spk{fill:none;stroke:light-dark(#fff,#9FB3AA);stroke-width:1.3;stroke-linecap:round}
+.wd-say{position:absolute;z-index:3;left:0;top:0;width:max-content;transform-origin:var(--tx,50%) 100%;transition:opacity .18s ease,scale .22s var(--out)}
+.wd-say:not(.on){opacity:0;scale:.9;pointer-events:none}
+.wd-say .bubble{display:block;background:light-dark(rgba(255,255,255,.82),rgba(255,255,255,.16));color:var(--hero)}
+.wd-say .bubble::before{left:calc(var(--tx,50%) - 6px);top:100%;margin:0;width:12px;height:7px;clip-path:polygon(0 0,100% 0,50% 100%)}
+.bub-btn{display:flex;align-items:center;height:30px;width:fit-content;padding:0 14px;margin:7px 0 1px;border-radius:15px;background:var(--hero);color:light-dark(#fff,#1C4838);font-size:14px;font-weight:700}
+/* 週1回のふりかえりと Claude の提案 */
+.wk-hd{display:flex;align-items:center;gap:10px;margin-top:4px}
+.wk-hd .fig{width:40px;height:44px;flex:none}
+.wk-hd .bubble{background:var(--fill);font-size:15px}
+.wk-txt{padding:14px 16px 12px;font-size:15px;line-height:1.6;color:var(--label)}
+.wk-txt p+p{margin-top:8px}
+.wk-txt p.wk-by{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--label-2);margin-top:12px}
+.wk-by .i{width:14px;height:14px}
+.wk-h{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;font-weight:700;margin:26px 4px 0;color:var(--label)}
+.wk-h span{font-size:13px;font-weight:600;color:var(--label-2)}
+.sh-body .group.prop{margin-top:12px}
+.float .sheet .prop .row{background:none}
+.prop-r{align-items:flex-start;padding-top:14px;padding-bottom:2px}
+.prop-r .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.prop-r .grow b{font-size:17px;font-weight:600}
+.prop-r .grow small{margin:0}
+.prop-note{font-size:13px;line-height:1.5;color:var(--label-2);padding:6px 16px 0 58px}
+.prop-note b{display:block;font-weight:600;color:var(--label);margin-bottom:1px}
+.prop-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.prop-acts .btn{height:44px;border-radius:22px;font-size:15px}
+.prop-ok{background:var(--pri-bg);color:var(--pri-fg)}
+.prop-no{background:var(--fill);color:var(--label)}
+.prop-acts .i,.prop-done .i{width:17px;height:17px;stroke-width:2.4}
+.prop-done{display:none;align-items:center;gap:6px;padding:12px 16px 14px 58px;font-size:15px;font-weight:600;color:var(--green)}
+.prop[data-st=ok] .prop-acts{display:none}
+.prop[data-st=ok] .prop-done{display:flex}
+.prop[data-st=no]{animation:propOut .26s var(--out) forwards}
+@keyframes propOut{to{opacity:0;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){.wd .lg,.wd .ar,.wd .body,.t-box.open .t-opts,.dp-g.go-n,.dp-g.go-p,.shl.go-n,.shl.go-p,.prop[data-st=no]{animation:none!important}.wd-say{transition:opacity .15s}.wd-say:not(.on){scale:1}}
+@media (prefers-reduced-transparency:reduce){.wd-say .bubble{background:light-dark(#fff,#1C3A31)}}
+
+}

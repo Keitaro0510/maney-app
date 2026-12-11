@@ -1,14 +1,15 @@
-// アプリ全体の画面（D50）。ログイン画面・上のボタン・6つのタブ・下のナビ・同期の知らせ・シートと入力画面をここに並べる。
-// タブはどれも常に置いておき、開いているものだけ .active で見せる（見た目は css/base.css の .sec）。
-// どのタブを開いているか・ログイン画面か・同期の知らせは、src/navigation.ts の入れ物（store）に持つ
+// アプリ全体の画面（D50・D51）。ログイン画面・タブごとのページ・設定・浮かぶタブバー・同期の知らせ・シートをここに並べる。
+// - タブのページはどれも常に置いておき、開いているものだけ .active で見せる（スクロールの位置が残る。見た目は src/styles/app.css の .sec）
+// - 設定は、開いていたタブの上に右から重ねて開く（.pushed。戻るとそのタブに戻る）。右上の設定のボタンは、アプリに1つだけ置く
+// - どのタブを開いているか・ログイン画面か・同期の知らせは、src/navigation.ts の入れ物（store）に持つ
 import type { ReactNode } from 'react';
 import { ENV } from './env.ts';
 import { state } from './state.ts';
 import { loginWithGoogle } from './auth.ts';
-import { TABS, type Tab, sw, navStore, sessionStore, bannerStore } from './navigation.ts';
+import { MAIN_TABS, type MainTab, sw, navStore, sessionStore, bannerStore } from './navigation.ts';
 import { useStore } from './react/store.ts';
 import { useAppState } from './react/use-app-state.ts';
-import { ToastView } from './react/parts.tsx';
+import { ToastView, Fig, Icon, type IconName } from './react/parts.tsx';
 import { LocalLogin } from './local-login.tsx';
 import { OAuthConsent } from './oauth-consent-ui.tsx';
 import { HomeSection, HomeMore } from './screens/home.tsx';
@@ -43,20 +44,20 @@ function GoogleIcon() {
   );
 }
 
-/** ログイン画面。起動したばかりのあいだも出しておく（ログインしているかを確かめている途中） */
+/** ログイン画面。起動したばかりのあいだも出しておく（ログインしているかを確かめている途中）。地は、ホームと同じ空と丘 */
 function LoginScreen() {
   const phase = useStore(sessionStore).phase;
   return (
-    <div id="login-screen" style={{ display: phase === 'app' ? 'none' : phase === 'login' ? 'flex' : undefined }}>
+    <div id="login-screen" className="login" style={{ display: phase === 'app' ? 'none' : phase === 'login' ? 'flex' : undefined }}>
       <div className="login-box">
-        <div className="login-icon">💰</div>
-        <div className="login-title">お金管理</div>
-        <div className="login-sub">バイト学生向け家計管理アプリ<br />ログインしてデータをクラウドに保存</div>
-        <button className="btn-google" id="google-login-btn" onClick={() => { void loginWithGoogle(); }}>
+        <Fig className="fig login-fig" />
+        <h1 className="login-title">お金管理</h1>
+        <p className="login-sub">予定とお金とタスクを、ひとつに。<br />ログインすると、データをクラウドに保存します</p>
+        <button className="s-btn s-rec login-google" id="google-login-btn" onClick={() => { void loginWithGoogle(); }}>
           <GoogleIcon />
-          Googleでログイン
+          <span>Google でログイン</span>
         </button>
-        <div className="login-note">ログインすることでデータがクラウドに保存され<br />機種変更後も引き継げます</div>
+        <p className="login-note">機種を変えても、同じアカウントでログインすれば引き継げます</p>
         {/* ローカルの Supabase につなぐビルドのときだけ（本番のビルドでは取り除かれる。D19） */}
         {__MANEY_TARGET__ === 'local' && <LocalLogin env={ENV} />}
       </div>
@@ -64,16 +65,12 @@ function LoginScreen() {
   );
 }
 
-const GEAR = 'M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z';
-
-/** 右上: 設定を開くボタン（ログイン後に表示。D10）。ログイン中のアカウントとログアウトは、設定のいちばん下 */
-function TopActions({ tab, ready }: { tab: Tab; ready: boolean }) {
+/** 右上: 設定を開くボタン（ログイン後。アプリに1つ。設定を開いている間は隠す。D10・D51）。ログイン中のアカウントとログアウトは、設定のいちばん下 */
+function SettingsButton({ hidden }: { hidden: boolean }) {
   return (
-    <div className="top-actions" id="top-actions" hidden={!ready}>
-      <button type="button" className={'icon-btn' + (tab === 'set' ? ' active' : '')} id="settings-btn" aria-label="設定" aria-current={tab === 'set' ? 'page' : undefined} onClick={() => sw('set')}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d={GEAR} /></svg>
-      </button>
-    </div>
+    <button type="button" className="gcirc app-gear" id="settings-btn" aria-label="設定" hidden={hidden} onClick={() => sw('set')}>
+      <Icon name="gear" />
+    </button>
   );
 }
 
@@ -92,20 +89,21 @@ function SyncBanner() {
   );
 }
 
-const NAV: { tab: Exclude<Tab, 'set'>; label: string; icon: ReactNode }[] = [
-  { tab: 'home', label: 'ホーム', icon: <><path d="M3.5 11 12 4l8.5 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></> },
-  { tab: 'cal', label: 'カレンダー', icon: <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></> },
-  { tab: 'ledger', label: '家計簿', icon: <><path d="M5 3.5h11l3 3V20.5H5z" /><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4" /></> },
-  { tab: 'shift', label: 'シフト', icon: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2" /></> },
-  { tab: 'task', label: 'タスク', icon: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 12.5l3 3 5-6" /></> },
+const NAV: { tab: MainTab; label: string; icon: IconName }[] = [
+  { tab: 'home', label: 'ホーム', icon: 'home' },
+  { tab: 'cal', label: 'カレンダー', icon: 'cal' },
+  { tab: 'ledger', label: '家計簿', icon: 'ledger' },
+  { tab: 'shift', label: 'シフト', icon: 'shift' },
+  { tab: 'task', label: 'タスク', icon: 'task' },
 ];
 
-function BottomNav({ tab, display }: { tab: Tab; display?: string }) {
+/** 画面の下に浮かぶタブバー（iOS 26） */
+function TabBar({ tab, hidden }: { tab: MainTab; hidden: boolean }) {
   return (
-    <nav className="bottom-nav" aria-label="主要メニュー" style={{ display }}>
+    <nav className="fbar" aria-label="主要メニュー" hidden={hidden}>
       {NAV.map(n => (
-        <button key={n.tab} type="button" className={'nav-item' + (tab === n.tab ? ' active' : '')} id={`nav-${n.tab}`} aria-current={tab === n.tab ? 'page' : undefined} onClick={() => sw(n.tab)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{n.icon}</svg>
+        <button key={n.tab} type="button" className={'tab' + (tab === n.tab ? ' on' : '')} id={`nav-${n.tab}`} aria-current={tab === n.tab ? 'page' : undefined} onClick={() => sw(n.tab)}>
+          <Icon name={n.icon} />
           <span>{n.label}</span>
         </button>
       ))}
@@ -113,30 +111,33 @@ function BottomNav({ tab, display }: { tab: Tab; display?: string }) {
   );
 }
 
-const SECTIONS: Record<Tab, () => ReactNode> = {
+const SECTIONS: Record<MainTab, () => ReactNode> = {
   home: () => <HomeSection />,
   cal: () => <CalendarSection />,
   ledger: () => <LedgerSection />,
   shift: () => <ShiftSection />,
   task: () => <TaskTab />,
-  set: () => <SettingsSection />,
 };
 
 export function App() {
-  const tab = useStore(navStore).tab;
+  const nav = useStore(navStore);
   const phase = useStore(sessionStore).phase;
-  // ログイン画面を出しているあいだは、アプリと下のナビを隠す
-  const appDisplay = phase === 'login' ? 'none' : phase === 'app' ? 'block' : undefined;
+  const pushed = nav.tab === 'set';
+  const shown: MainTab = pushed ? nav.back : nav.tab as MainTab;
   return <>
     <SyncPill />
     <LoginScreen />
     <OAuthConsent />
-    <TopActions tab={tab} ready={phase === 'app'} />
-    <div className="app" style={{ display: appDisplay }}>
-      {TABS.map(t => <div key={t} id={`sec-${t}`} className={'sec' + (t === tab ? ' active' : '')}>{SECTIONS[t]()}</div>)}
+    {/* ログイン画面を出しているあいだは、アプリを隠す */}
+    <div className={'app' + (pushed ? ' pushed' : '')} data-tab={shown} style={{ display: phase === 'login' ? 'none' : undefined }}>
+      <div className="pages">
+        {MAIN_TABS.map(t => <section key={t} id={`sec-${t}`} className={'sec' + (t === shown ? ' active' : '')} inert={t !== shown || pushed}>{SECTIONS[t]()}</section>)}
+        <section id="sec-set" className="sec push" inert={!pushed}><SettingsSection /></section>
+      </div>
+      <SettingsButton hidden={phase !== 'app' || pushed} />
+      <TabBar tab={shown} hidden={phase !== 'app'} />
     </div>
     <SyncBanner />
-    <BottomNav tab={tab} display={phase === 'login' ? 'none' : undefined} />
     <HomeMore />
     <TaskSheet />
     <ProposalSheet />

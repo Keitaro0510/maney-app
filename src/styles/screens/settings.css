@@ -1,0 +1,4 @@
+/* 設定と押した先（D51。見本 docs/design/ios-mock.html から）。この画面だけで使う部品 */
+@layer components{
+/* 共通の一覧の部品は app.css。設定だけで使うものをここに書く */
+}

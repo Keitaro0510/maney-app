@@ -1,0 +1,32 @@
+/* 家計簿（記録・分析・毎月のお金）（D51。見本 docs/design/ios-mock.html から）。この画面だけで使う部品 */
+@layer components{
+/* 家計簿 */
+.dg{padding-bottom:4px}
+.dg-h{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 6px;font-size:15px;font-weight:600}
+.dg-h .num{font-weight:500;color:var(--label-2)}
+.pay{font-size:12px;font-weight:600;padding:1px 7px;border-radius:8px;background:var(--hl2);color:var(--label-2);margin-left:6px;vertical-align:1px}
+.mb-sel{padding:4px 0 2px}
+.mb-sel .st-sub{margin-top:2px}
+.mb-plot{position:relative;height:150px;margin-top:18px}
+.mb-cols{position:absolute;inset:0;display:grid;grid-template-rows:100%;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:end}
+.mb{height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:10px}
+.mb i{display:block;width:22px;border-radius:4px 4px 0 0;background:var(--label);opacity:.42;transition:opacity .2s}
+.mb.part i{background:repeating-linear-gradient(135deg,var(--label) 0 3px,transparent 3px 6px);opacity:.6}
+.mb.over i{background:var(--low)}
+.mb[aria-pressed=true] i{opacity:1}
+.mb:active i{opacity:.8}
+.mb-base{position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--sep)}
+.mb-ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--label-2);pointer-events:none}
+.mb-ref span{position:absolute;right:0;bottom:4px;font-size:12px;color:var(--label-2);white-space:nowrap}
+.mb-ref b{color:var(--label);font-weight:700}
+.mb-x{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));text-align:center;font-size:12px;color:var(--label-2);padding:6px 0 12px}
+.mb-x .on{color:var(--label);font-weight:700}
+.cb{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:10px 0;border-top:.5px solid var(--sep)}
+.cb .cc{grid-row:span 2}
+.cb-n{font-size:15px}
+.cb-n small{color:var(--label-2);font-size:13px;margin-left:6px}
+.cb-v{font-size:15px;font-weight:600;text-align:right}
+.cb-t{grid-column:2/4;position:relative;height:6px;border-radius:3px;background:var(--track)}
+.cb-t i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c)}
+
+}
