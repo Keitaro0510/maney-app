@@ -1,156 +1,141 @@
-<div id="sec-task" class="sec active">
-<div class="page-title">タスク</div>
-<form class="task-add">
-<input id="task-add-title" class="write task-add-input" placeholder="やることを書く" aria-label="新しいタスクの名前" enterkeyhint="done" autocomplete="off" value="">
-<button type="submit" class="ui-btn primary">追加</button>
+<section id="sec-task" class="sec active">
+<header class="nav">
+<div class="nav-l">
+</div>
+<p class="nav-title" aria-hidden="true">タスク</p>
+<div class="nav-r">
+</div>
+</header>
+<div class="scroll ">
+<div class="lt-row">
+<h1 class="lt">タスク</h1>
+</div>
+<div class="t-box">
+<form class="t-add task-add">
+<input id="task-add-title" placeholder="やることを書く" aria-label="新しいタスクの名前" enterkeyhint="done" autocomplete="off" value="">
+<button type="submit" class="gcirc tintc" id="task-add-btn" aria-label="足す">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+</button>
 </form>
-<div class="task-due-chips" id="task-add-due" role="group" aria-label="新しいタスクの期限">
-<span class="task-due-label">期限</span>
-<button type="button" class="chip task-chip sel" data-due="none" aria-pressed="true">なし</button>
-<button type="button" class="chip task-chip" data-due="today" aria-pressed="false">今日</button>
-<button type="button" class="chip task-chip" data-due="tomorrow" aria-pressed="false">明日</button>
-<label class="chip task-chip" data-due="pick">
-<span class="task-chip-text">日付…</span>
-<input aria-label="期限の日付を選ぶ" type="date" value="">
-</label>
+<div class="t-opts">
+<div class="chips " role="radiogroup" aria-label="期限" id="task-add-due">
+<span class="chip-l" aria-hidden="true">期限</span>
+<button type="button" class="chip " role="radio" aria-checked="true" data-due="none">なし</button>
+<button type="button" class="chip " role="radio" aria-checked="false" data-due="today">今日</button>
+<button type="button" class="chip " role="radio" aria-checked="false" data-due="tomorrow">明日</button>
+<button type="button" class="chip " role="radio" aria-checked="false" data-due="pick">日付…</button>
 </div>
-<div class="task-tags-row">
-<label class="task-tags-field" for="task-add-tags">タグ</label>
-<input id="task-add-tags" class="write task-tags-input" placeholder="仕事、就活など（「、」で区切る）" autocomplete="off" value="">
+<div class="chips " role="group" aria-label="タグ（いくつでも）" id="task-add-tags">
+<span class="chip-l" aria-hidden="true">タグ</span>
+<button type="button" class="chip chip-new">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>新しいタグ</button>
 </div>
-<div class="task-tag-suggestions" id="task-add-tag-suggestions">
 </div>
-<div class="task-filter" id="task-filter" role="group" aria-label="タグでタスクを絞り込む">
 </div>
 <div id="task-list">
-<section class="card task-section task-overdue">
-<h2 class="task-section-title">
-<span class="tape-label bleed late">期限切れ</span>
-<span class="task-count">1件</span>
-</h2>
-<div class="check-row overdue">
-<label class="check">
-<input aria-label="「レポートを出す」を完了にする" type="checkbox">
-<span class="check-box" aria-hidden="true">
-</span>
-</label>
-<div class="check-body">
-<div class="check-title">レポートを出す</div>
-<div class="check-sub">11/10（火）まで・2日すぎています</div>
-</div>
-<button type="button" class="icon-btn task-edit" aria-label="「レポートを出す」を編集">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 6l6 6-6 6">
+<section class="s-panel task-section task-overdue" aria-label="期限切れ">
+<h2 class="tg-h late">
+<span>
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M12 7.5v5.5M12 16.3v.2">
 </path>
-</svg>
+</svg>期限切れ</span>
+<span class="num">1件</span>
+</h2>
+<div class="rowline tr task-row overdue" style="--inset: 54px;">
+<button type="button" class="circ" role="checkbox" aria-checked="false" aria-label="「レポートを出す」を完了にする">
+</button>
+<button type="button" class="grow tr-b">
+<span>レポートを出す</span>
+<small class="red">
+<span>11/10（火）まで・2日すぎています</span>
+</small>
 </button>
 </div>
-<div class="check-row done">
-<label class="check">
-<input aria-label="「本を返す」を完了にする" type="checkbox" checked="">
-<span class="check-box" aria-hidden="true">
-</span>
-</label>
-<div class="check-body">
-<div class="check-title">本を返す</div>
-<div class="check-sub">11/11（水）まで</div>
-</div>
-<button type="button" class="icon-btn task-edit" aria-label="「本を返す」を編集">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 6l6 6-6 6">
-</path>
-</svg>
+<div class="rowline tr task-row done" style="--inset: 54px;">
+<button type="button" class="circ" role="checkbox" aria-checked="true" aria-label="「本を返す」を完了にする">
+</button>
+<button type="button" class="grow tr-b">
+<span>本を返す</span>
+<small>
+<span>11/11（水）まで</span>
+</small>
 </button>
 </div>
 </section>
-<section class="card task-section task-today">
-<h2 class="task-section-title">
-<span class="tape-label bleed">今日</span>
-<span class="task-count">1件</span>
+<section class="s-panel task-section task-today" aria-label="今日">
+<h2 class="tg-h">
+<span>今日</span>
+<span class="num">1件</span>
 </h2>
-<div class="check-row">
-<label class="check">
-<input aria-label="「家賃の振込」を完了にする" type="checkbox">
-<span class="check-box" aria-hidden="true">
-</span>
-</label>
-<div class="check-body">
-<div class="check-title">家賃の振込</div>
-<div class="check-sub">今日まで　口座から</div>
-</div>
-<button type="button" class="icon-btn task-edit" aria-label="「家賃の振込」を編集">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 6l6 6-6 6">
-</path>
-</svg>
+<div class="rowline tr task-row" style="--inset: 54px;">
+<button type="button" class="circ" role="checkbox" aria-checked="false" aria-label="「家賃の振込」を完了にする">
+</button>
+<button type="button" class="grow tr-b">
+<span>家賃の振込</span>
+<small>
+<span>今日まで・口座から</span>
+</small>
 </button>
 </div>
 </section>
-<section class="card task-section task-soon">
-<h2 class="task-section-title">
-<span class="tape-label bleed">2週間以内</span>
-<span class="task-count">1件</span>
+<section class="s-panel task-section task-soon" aria-label="2週間以内">
+<h2 class="tg-h">
+<span>2週間以内</span>
+<span class="num">1件</span>
 </h2>
-<div class="check-row">
-<label class="check">
-<input aria-label="「シフトの希望を出す」を完了にする" type="checkbox">
-<span class="check-box" aria-hidden="true">
-</span>
-</label>
-<div class="check-body">
-<div class="check-title">シフトの希望を出す</div>
-<div class="check-sub">11/20（金）まで</div>
-</div>
-<button type="button" class="icon-btn task-edit" aria-label="「シフトの希望を出す」を編集">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 6l6 6-6 6">
-</path>
-</svg>
+<div class="rowline tr task-row" style="--inset: 54px;">
+<button type="button" class="circ" role="checkbox" aria-checked="false" aria-label="「シフトの希望を出す」を完了にする">
+</button>
+<button type="button" class="grow tr-b">
+<span>シフトの希望を出す</span>
+<small>
+<span>11/20（金）まで</span>
+</small>
 </button>
 </div>
 </section>
-<section class="card task-section task-none">
-<h2 class="task-section-title">
-<span class="tape-label bleed">期限なし</span>
-<span class="task-count">1件</span>
+<section class="s-panel task-section task-none" aria-label="期限なし">
+<h2 class="tg-h">
+<span>期限なし</span>
+<span class="num">1件</span>
 </h2>
-<div class="check-row">
-<label class="check">
-<input aria-label="「部屋の片付け」を完了にする" type="checkbox">
-<span class="check-box" aria-hidden="true">
-</span>
-</label>
-<div class="check-body">
-<div class="check-title">部屋の片付け</div>
-</div>
-<button type="button" class="icon-btn task-edit" aria-label="「部屋の片付け」を編集">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 6l6 6-6 6">
-</path>
-</svg>
+<div class="rowline tr task-row" style="--inset: 54px;">
+<button type="button" class="circ" role="checkbox" aria-checked="false" aria-label="「部屋の片付け」を完了にする">
+</button>
+<button type="button" class="grow tr-b">
+<span>部屋の片付け</span>
 </button>
 </div>
 </section>
-<details class="card task-folded">
-<summary class="btn sm sumi task-folded-toggle">完了したタスク（1件）</summary>
-<div class="task-folded-note">完了して7日たったタスクです</div>
-<div class="check-row done">
-<label class="check">
-<input aria-label="「古い用事」を完了にする" type="checkbox" checked="">
-<span class="check-box" aria-hidden="true">
-</span>
-</label>
-<div class="check-body">
-<div class="check-title">古い用事</div>
-<div class="check-sub">10/20（火）まで</div>
-</div>
-<button type="button" class="icon-btn task-edit" aria-label="「古い用事」を編集">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 6l6 6-6 6">
+<button type="button" class="fold" aria-expanded="false" aria-controls="task-folded">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
 </path>
-</svg>
+</svg>完了したタスク（1件）</button>
+<div id="task-folded" hidden="">
+<section class="s-panel task-section" aria-label="完了したタスク">
+<div class="rowline tr task-row done" style="--inset: 54px;">
+<button type="button" class="circ" role="checkbox" aria-checked="true" aria-label="「古い用事」を完了にする">
+</button>
+<button type="button" class="grow tr-b">
+<span>古い用事</span>
+<small>
+<span>10/20（火）まで</span>
+</small>
 </button>
 </div>
-</details>
+</section>
+<p class="foot task-folded-note">完了して7日たったタスクです</p>
 </div>
 </div>
+</div>
+</section>
