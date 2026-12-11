@@ -125,7 +125,7 @@ class Engine {
   private dist = 0; private phase = 0; private ang = 0; private alt = 0; private kick = 0; private kickPh = 0; private amt = 0;
   private talking = false; private talkTimer: ReturnType<typeof setTimeout> | undefined; private tapIx = -1;
   private raf = 0; private lastTs = 0; private lut: number[] | null = null; private W = 300;
-  private clip: { def: Clip; start: number } | null = null; private blend: { pose: Pose; start: number } | null = null; private lastPose: Pose | null = null; private poseMode = 'stand';
+  private clip: { def: Clip; start: number } | null = null; private blend: { pose: Pose; start: number } | null = null; private lastPose: Pose | null = null;
   private announced = ''; private greeted = false; private unsub: (() => void) | null = null;
   private readonly lines: SVGPathElement; private readonly head: SVGCircleElement; private readonly sh: SVGEllipseElement; private readonly crown: SVGGElement;
 
@@ -140,7 +140,8 @@ class Engine {
 
   start(): void {
     this.until = performance.now() + 1800;
-    const kick = (): void => this.ensure();
+    // タブを変えたとき、画面（React）が描き終わってから確かめる
+    const kick = (): void => { setTimeout(() => this.ensure(), 40); };
     document.addEventListener('visibilitychange', kick);
     this.unsub = navStore.subscribe(kick);
     reducedQuery?.addEventListener('change', kick);
@@ -271,7 +272,7 @@ class Engine {
 
   private step(now: number, dt: number): void {
     const pr = this.props(), night = isNight(pr.hour);
-    if (night) { this.v = 0; if (this.mode !== 'stand') this.setMode('stand'); this.ang = approach(this.ang, 0, 10, dt); return; }
+    if (night) { this.v = 0; if (this.mode !== 'stand') this.setMode('stand'); this.ang = approach(this.ang, 0, 10, dt); this.alt = approach(this.alt, 0, 3, dt); return; }
     if (this.mode === 'stand') {
       if (!this.talking && !this.clip && now > this.until) {
         // ときどき（3回に1回）立ったまま小ワザをしてから、次へ行く
@@ -337,7 +338,6 @@ class Engine {
       const t = now - this.clip.start;
       if (t >= this.clip.def.duration) this.clip = null; else pose = clipPose(this.clip.def, t, pose);
     }
-    if (this.poseMode !== m) { this.poseMode = m; }
     if (this.blend) {
       const k = clamp01((now - this.blend.start) / 220);
       if (k >= 1) this.blend = null; else pose = blendPose(this.blend.pose, pose, EASE.out(k));
