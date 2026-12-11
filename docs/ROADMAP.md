@@ -177,9 +177,9 @@ DB整備の方針は [PLAN.md](../archive/db-review/PLAN.md) で決め、2026-10
 D45 の「文房具ノート」を置き換える。棒人間は残す。進める順と使うライブラリは [D51](DECISIONS.md)。
 
 - [x] ホームの部品と並びを決める（「空」のもの。2026-12-12）
-- [ ] 背景を、見本（[docs/design/ios-mock.html](design/ios-mock.html)。3回目: 空・ムード・景色・オーロラ）から、ユーザーが iPhone で見て1つ選ぶ　ブランチ: `feat/d51-ios-design`
+- [x] 背景を決める（「景色」。見本は [docs/design/ios-mock.html](design/ios-mock.html) の3つ目。2026-12-12）
 - [ ] 土台: Tailwind と Base UI を入れ、色・文字・余白のトークンと共通の部品（ナビのバー・一覧・ボタン・タブバー・シート）を作る
-- [ ] 全画面を選んだ案の見た目にする（ホーム・カレンダー・家計簿・シフト・タスク・設定）
+- [ ] 全画面を作り直す。ホームは景色、ほかの画面は丘の地面の色を地にして、同じ部品を使う（ホーム・カレンダー・家計簿・シフト・タスク・設定）。カレンダーなどは作りも見直す
 - [ ] 専門の部品: Sonner（トースト）・NumberFlow（使えるお金などの数字）・Base UI の Drawer（下から出るシート）
 - [ ] 完成品の部品を1画面に1つまで（週1回のふりかえり・お祝い・Claude の提案など）
 - [ ] Emil Kowalski の skills で点検する（mobile-native・break-ui・review-animations）。iPhone の実機で確かめる
