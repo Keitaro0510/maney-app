@@ -1,250 +1,320 @@
-<div id="sec-cal" class="sec active">
-<div class="page-title">カレンダー</div>
-<div id="cal-who" class="cal-who" role="group" aria-label="見るカレンダー" hidden="">
+<section id="sec-cal" class="sec active">
+<header class="nav">
+<div class="nav-l">
 </div>
-<p id="cal-who-note" class="cal-who-note" role="status" hidden="">
+<p class="nav-title" aria-hidden="true">11月</p>
+<div class="nav-r">
+</div>
+</header>
+<div class="scroll ">
+<div class="lt-row">
+<h1 class="lt" id="cal-title">11月<small>2026年</small>
+</h1>
+<div class="lt-btns">
+<button type="button" class="gpill" id="cal-today">今日</button>
+<button type="button" class="gcirc sm" id="cal-prev" aria-label="前の月">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 4.5 7.5 12l7.5 7.5">
+</path>
+</svg>
+</button>
+<button type="button" class="gcirc sm" id="cal-next" aria-label="次の月">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
+</div>
+</div>
+<section class="s-panel cal-month" aria-label="2026年11月のカレンダー">
+<div class="cal-wd" aria-hidden="true">
+<span class="su">日</span>
+<span class="">月</span>
+<span class="">火</span>
+<span class="">水</span>
+<span class="">木</span>
+<span class="">金</span>
+<span class="sa">土</span>
+</div>
+<div class="cal-g" id="cal-body">
+<button type="button" class="cal-d su" data-day="2026-11-01" aria-pressed="false" aria-label="11月1日（日）">
+<span class="cn">1</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-02" aria-pressed="false" aria-label="11月2日（月）・お金あり">
+<span class="cn">2</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d hol" data-day="2026-11-03" aria-pressed="false" aria-label="11月3日（火）・文化の日">
+<span class="cn">3</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-04" aria-pressed="false" aria-label="11月4日（水）">
+<span class="cn">4</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-05" aria-pressed="false" aria-label="11月5日（木）・予定とお金あり">
+<span class="cn">5</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-plan);">
+</i>
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-06" aria-pressed="false" aria-label="11月6日（金）">
+<span class="cn">6</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d sa" data-day="2026-11-07" aria-pressed="false" aria-label="11月7日（土）・シフトあり">
+<span class="cn">7</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-shift);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d su" data-day="2026-11-08" aria-pressed="false" aria-label="11月8日（日）">
+<span class="cn">8</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-09" aria-pressed="false" aria-label="11月9日（月）・お金あり">
+<span class="cn">9</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-10" aria-pressed="false" aria-label="11月10日（火）・お金あり・未完了のタスク1件">
+<span class="cn">10<span class="cal-tk task-mark late" aria-hidden="true">1</span>
+</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-11" aria-pressed="false" aria-label="11月11日（水）・お金あり・タスクはすべて完了">
+<span class="cn">11<span class="cal-tk task-mark done" aria-hidden="true">✓</span>
+</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d today" data-day="2026-11-12" aria-pressed="true" aria-label="11月12日（木）・今日・予定あり・未完了のタスク1件">
+<span class="cn">12<span class="cal-tk task-mark" aria-hidden="true">1</span>
+</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-plan);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-13" aria-pressed="false" aria-label="11月13日（金）">
+<span class="cn">13</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d sa" data-day="2026-11-14" aria-pressed="false" aria-label="11月14日（土）・シフトあり">
+<span class="cn">14</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-shift);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d su" data-day="2026-11-15" aria-pressed="false" aria-label="11月15日（日）・お金あり">
+<span class="cn">15</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-16" aria-pressed="false" aria-label="11月16日（月）">
+<span class="cn">16</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-17" aria-pressed="false" aria-label="11月17日（火）">
+<span class="cn">17</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-18" aria-pressed="false" aria-label="11月18日（水）">
+<span class="cn">18</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-19" aria-pressed="false" aria-label="11月19日（木）">
+<span class="cn">19</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-20" aria-pressed="false" aria-label="11月20日（金）・未完了のタスク1件">
+<span class="cn">20<span class="cal-tk task-mark" aria-hidden="true">1</span>
+</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d sa" data-day="2026-11-21" aria-pressed="false" aria-label="11月21日（土）・予定あり">
+<span class="cn">21</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-plan);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d su" data-day="2026-11-22" aria-pressed="false" aria-label="11月22日（日）・予定あり">
+<span class="cn">22</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-plan);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d hol" data-day="2026-11-23" aria-pressed="false" aria-label="11月23日（月）・勤労感謝の日・予定あり">
+<span class="cn">23</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-plan);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-24" aria-pressed="false" aria-label="11月24日（火）">
+<span class="cn">24</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-25" aria-pressed="false" aria-label="11月25日（水）・お金あり">
+<span class="cn">25</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-26" aria-pressed="false" aria-label="11月26日（木）">
+<span class="cn">26</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-27" aria-pressed="false" aria-label="11月27日（金）・お金あり">
+<span class="cn">27</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+<button type="button" class="cal-d sa" data-day="2026-11-28" aria-pressed="false" aria-label="11月28日（土）">
+<span class="cn">28</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d su" data-day="2026-11-29" aria-pressed="false" aria-label="11月29日（日）">
+<span class="cn">29</span>
+<span class="cal-dots" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="cal-d" data-day="2026-11-30" aria-pressed="false" aria-label="11月30日（月）・お金あり">
+<span class="cn">30</span>
+<span class="cal-dots" aria-hidden="true">
+<i style="--c: var(--c-money);">
+</i>
+</span>
+</button>
+</div>
+<p class="legend cal-legend">
+<span>
+<i style="--c: var(--c-plan);">
+</i>予定</span>
+<span>
+<i style="--c: var(--c-shift);">
+</i>シフト</span>
+<span>
+<i style="--c: var(--c-money);">
+</i>お金（入金・引き落とし）</span>
+<span>
+<b class="cal-tk-l" aria-hidden="true">1</b>タスク</span>
 </p>
-<div class="card cal-month">
-<div class="cal-nav">
-<button type="button" class="btn sm" aria-label="前の月">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M15 6l-6 6 6 6">
+</section>
+<div class="s-acts cal-acts" id="cal-add-row">
+<button type="button" class="s-btn s-rec" id="cal-add-plan" aria-label="11月12日に予定を足す">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3.5" y="5" width="17" height="15" rx="2">
+</rect>
+<path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5">
 </path>
 </svg>
+<span>予定</span>
 </button>
-<h2 id="cal-title">2026年11月</h2>
-<button type="button" class="btn sm" aria-label="次の月">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 6l6 6-6 6">
+<button type="button" class="s-btn s-pill" id="cal-add-shift" aria-label="11月12日にシフトを足す">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M12 7v5l3.5 2">
 </path>
 </svg>
+<span>シフト</span>
+</button>
+<button type="button" class="s-btn s-pill" id="cal-add-ledger" aria-label="11月12日の支出を記録">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+<span>支出</span>
 </button>
 </div>
-<div id="cal-month-wrap">
-<div class="cal-grid" id="cal-hdr">
-<div class="chdr">日</div>
-<div class="chdr">月</div>
-<div class="chdr">火</div>
-<div class="chdr">水</div>
-<div class="chdr">木</div>
-<div class="chdr">金</div>
-<div class="chdr">土</div>
+<section class="s-panel cal-agenda" id="day-detail" aria-label="選んだ日の予定など">
+<div class="p-h">
+<h2>11月12日（木）・今日</h2>
+<span>3件</span>
 </div>
-<div class="cal-grid" id="cal-body">
-<div class="cday" data-day="2026-11-01" role="button" tabindex="0" aria-label="2026年11月1日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sun">1</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-02" role="button" tabindex="0" aria-label="2026年11月2日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">2</div>
-</div>
-<div class="pill fixedcost">毎月</div>
-</div>
-<div class="cday" data-day="2026-11-03" role="button" tabindex="0" aria-label="2026年11月3日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sun">3</div>
-</div>
-<div class="pill holiday">文化の日</div>
-</div>
-<div class="cday" data-day="2026-11-04" role="button" tabindex="0" aria-label="2026年11月4日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">4</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-05" role="button" tabindex="0" aria-label="2026年11月5日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">5</div>
-</div>
-<div class="pill fixedcost">毎月</div>
-<div class="pill done" style="--pc: #E06080;">13:00 歯医者</div>
-</div>
-<div class="cday" data-day="2026-11-06" role="button" tabindex="0" aria-label="2026年11月6日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">6</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-07" role="button" tabindex="0" aria-label="2026年11月7日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sat">7</div>
-</div>
-<div class="pill" style="--pc: #3A8FE0;">17:00</div>
-</div>
-<div class="cday" data-day="2026-11-08" role="button" tabindex="0" aria-label="2026年11月8日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sun">8</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-09" role="button" tabindex="0" aria-label="2026年11月9日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">9</div>
-</div>
-<div class="pill wd">ATM</div>
-</div>
-<div class="cday" data-day="2026-11-10" role="button" tabindex="0" aria-label="2026年11月10日の詳細を表示、未完了のタスク1件" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">10</div>
-<span class="task-mark overdue" aria-hidden="true">1</span>
-</div>
-<div class="pill hikiotoshi">引落</div>
-</div>
-<div class="cday" data-day="2026-11-11" role="button" tabindex="0" aria-label="2026年11月11日の詳細を表示、タスクはすべて完了" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">11</div>
-<span class="task-mark done" aria-hidden="true">✓</span>
-</div>
-<div class="pill fixedcost">毎月</div>
-</div>
-<div class="cday today" data-day="2026-11-12" role="button" tabindex="0" aria-label="2026年11月12日の詳細を表示、未完了のタスク1件" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">12</div>
-<span class="task-mark" aria-hidden="true">1</span>
-</div>
-<div class="pill" style="--pc: #E09030;">19:00 飲み会</div>
-</div>
-<div class="cday" data-day="2026-11-13" role="button" tabindex="0" aria-label="2026年11月13日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">13</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-14" role="button" tabindex="0" aria-label="2026年11月14日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sat">14</div>
-</div>
-<div class="pill" style="--pc: #3A8FE0;">09:00</div>
-</div>
-<div class="cday" data-day="2026-11-15" role="button" tabindex="0" aria-label="2026年11月15日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sun">15</div>
-</div>
-<div class="pill shime">締め日</div>
-</div>
-<div class="cday" data-day="2026-11-16" role="button" tabindex="0" aria-label="2026年11月16日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">16</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-17" role="button" tabindex="0" aria-label="2026年11月17日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">17</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-18" role="button" tabindex="0" aria-label="2026年11月18日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">18</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-19" role="button" tabindex="0" aria-label="2026年11月19日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">19</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-20" role="button" tabindex="0" aria-label="2026年11月20日の詳細を表示、未完了のタスク1件" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">20</div>
-<span class="task-mark" aria-hidden="true">1</span>
-</div>
-</div>
-<div class="cday" data-day="2026-11-21" role="button" tabindex="0" aria-label="2026年11月21日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sat">21</div>
-</div>
-<div class="pill" style="--pc: #5CA020;">旅行</div>
-</div>
-<div class="cday" data-day="2026-11-22" role="button" tabindex="0" aria-label="2026年11月22日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sun">22</div>
-</div>
-<div class="pill" style="--pc: #5CA020;">旅行</div>
-</div>
-<div class="cday" data-day="2026-11-23" role="button" tabindex="0" aria-label="2026年11月23日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sun">23</div>
-</div>
-<div class="pill holiday">勤労感謝の日</div>
-<div class="pill" style="--pc: #5CA020;">旅行</div>
-</div>
-<div class="cday" data-day="2026-11-24" role="button" tabindex="0" aria-label="2026年11月24日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">24</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-25" role="button" tabindex="0" aria-label="2026年11月25日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">25</div>
-</div>
-<div class="pill payday">給料日</div>
-<div class="pill fixedcost">毎月</div>
-</div>
-<div class="cday" data-day="2026-11-26" role="button" tabindex="0" aria-label="2026年11月26日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">26</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-27" role="button" tabindex="0" aria-label="2026年11月27日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">27</div>
-</div>
-<div class="pill hikiotoshi">引落</div>
-<div class="pill fixedcost">毎月</div>
-</div>
-<div class="cday" data-day="2026-11-28" role="button" tabindex="0" aria-label="2026年11月28日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sat">28</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-29" role="button" tabindex="0" aria-label="2026年11月29日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sun">29</div>
-</div>
-</div>
-<div class="cday" data-day="2026-11-30" role="button" tabindex="0" aria-label="2026年11月30日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">30</div>
-</div>
-<div class="pill shime">締め日</div>
-</div>
-<div class="cday otherm" data-day="2026-12-01" role="button" tabindex="0" aria-label="2026年12月1日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">1</div>
-</div>
-</div>
-<div class="cday otherm" data-day="2026-12-02" role="button" tabindex="0" aria-label="2026年12月2日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">2</div>
-</div>
-</div>
-<div class="cday otherm" data-day="2026-12-03" role="button" tabindex="0" aria-label="2026年12月3日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">3</div>
-</div>
-</div>
-<div class="cday otherm" data-day="2026-12-04" role="button" tabindex="0" aria-label="2026年12月4日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum">4</div>
-</div>
-</div>
-<div class="cday otherm" data-day="2026-12-05" role="button" tabindex="0" aria-label="2026年12月5日の詳細を表示" aria-expanded="false" aria-controls="day-detail" aria-describedby="cal-detail-hint">
-<div class="cday-top">
-<div class="dnum sat">5</div>
-</div>
-</div>
-</div>
-<p class="cal-detail-hint" id="cal-detail-hint">日付を押すと、下にその日の予定・シフト・記録が表示されます。</p>
-</div>
-</div>
-<div class="card" id="day-detail" style="display: none;">
 <div id="day-detail-content">
+<div class="ag-plan">
+<div class="rowline ag-r ag-pl" style="--inset: 70px;">
+<button type="button" class="ag-main" data-cal-kind="plans" data-id="c0000000-0000-4000-8000-000000000303" data-cal-action="edit-plan" aria-label="「飲み会」を直す（19:00・19:00〜21:30・予算 ¥4,000）">
+<span class="ag-t">19:00</span>
+<span class="kb" style="--c: #E09030;">
+</span>
+<span class="grow">
+<span>飲み会</span>
+<small>19:00〜21:30・予算 ¥4,000</small>
+</span>
+</button>
+<button type="button" class="circ ag-done" role="checkbox" aria-checked="false" data-cal-kind="plans" data-id="c0000000-0000-4000-8000-000000000303" data-cal-action="toggle-plan" aria-label="「飲み会」を済みにする（予算に含めない）">
+</button>
 </div>
-<div id="cal-day-add" class="cal-day-add">
-<button type="button" class="btn" data-cal-action="add-plan">＋ 予定</button>
-<button type="button" class="btn" data-cal-action="add-shift">＋ シフト</button>
-<button type="button" class="btn" data-cal-action="add-ledger">＋ 支出</button>
+<div class="prep">
+<button type="button" class="prep-add" data-cal-action="add-prep" data-plan-id="c0000000-0000-4000-8000-000000000303" aria-label="「飲み会」の準備のタスクを足す">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>準備のタスクを足す</button>
 </div>
 </div>
-<div id="cal-add-row" class="cal-add-row">
-<button type="button" class="btn primary full" data-cal-action="add-plan" data-cal-date="none">＋ 予定を追加</button>
-<button type="button" class="btn full" data-cal-action="add-shift" data-cal-date="none">＋ シフトを追加</button>
+<button type="button" class="rowline ag-r" data-cal-kind="ledger" data-id="c0000000-0000-4000-8000-000000000108" data-cal-action="edit-ledger" aria-label="支出「コンビニ」−¥800を直す" style="--inset: 70px;">
+<span class="ag-t">
+</span>
+<span class="kb" style="--c: var(--label-3);">
+</span>
+<span class="grow">
+<span>コンビニ</span>
+<small>支出・食費・現金</small>
+</span>
+<span class="num">−¥800</span>
+</button>
+<div class="rowline ag-r ag-task" style="--inset: 70px;">
+<span class="ag-t">
+</span>
+<span class="circ ag-tc" aria-hidden="true" data-on="false">
+</span>
+<span class="grow">
+<span class="task-ri-title">家賃の振込</span>
+<small>タスク・この日まで</small>
+</span>
 </div>
 </div>
+</section>
+</div>
+</section>

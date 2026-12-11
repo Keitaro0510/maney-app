@@ -1,5 +1,9 @@
-// カレンダーの画面（D20 の 9・D50）。月の表・日の詳細・相手のカレンダー（D39）。祝日は src/holidays.ts。
-import { Fragment, useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+// カレンダーの画面（D20 の 9・D50・D51「景色」）。月の表・選んだ日の中身（予定など）・相手のカレンダー（D39）。祝日は src/holidays.ts。
+// 見た目は見本 docs/design/ios-mock.html の scrCal（calCells・calSelect・calGo・calMove・calToday）。CSS は src/styles/screens/calendar.css
+// - 大きな題「11月 2026年」の右に「今日」「‹」「›」。月の表は横に払っても月が変わる
+// - 日を押すと、下の「選んだ日の中身」がその日になる（いつも、どこかの日を選んでいる。はじめは今日）
+// - 月のマスには、予定・シフト・お金の点（色は下の凡例）と、タスクの件数の印（D10）
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { saveRows, currentRows, rowsOf, currentSettings } from '../sync.ts';
 import { withdrawalsOn } from '../withdrawals.ts';
@@ -16,10 +20,9 @@ import { ledgerEntries, onDay, payLabel } from '../ledger.ts';
 import { allCards, cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
 import { jobColorById, planColor } from '../palette.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
-import { openPlanModal, openPlanEdit, deletePlan } from './plans.tsx';
+import { openPlanModal, openPlanEdit } from './plans.tsx';
 import { openShiftModal } from './shift.tsx';
-import { openLedgerModal, openLdgEdit, delLedger } from './ledger.tsx';
-import type { ShiftRow } from '../rows.ts';
+import { openLedgerModal, openLdgEdit } from './ledger.tsx';
 import {
   listShares, fetchSharedCalendar, sharedPlansOnDay, sharedPlanTime, sharedShiftsOnDay, sharedShiftTime,
   type ShareRow, type SharedCalendar,
@@ -28,12 +31,15 @@ import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
 import { sessionStore, useOnOpen } from '../navigation.ts';
-import { CloseIcon } from '../react/parts.tsx';
+import { Page, LargeTitle, GlassPill, GlassButton, Seg, ActionButton, PanelHeading, Icon, fmt } from '../react/parts.tsx';
 
 interface CalState {
+  /** 見ている月（m は 0〜11） */
   y: number; m: number;
-  /** 日の詳細を出している日（null なら閉じている） */
+  /** 選んだ日（'YYYY-MM-DD'）。null なら、その月の決まった日（今の月なら今日、ほかの月なら1日） */
   sel: string | null;
+  /** 月を変えた向き（-1・+1。月の表をその向きから出す。0 なら動かさない） */
+  dir: number;
   /** 見ている相手（null なら自分）。相手のカレンダーは見るだけ（D39） */
   owner: ShareRow | null;
   /** 見られる相手（承認済み） */
@@ -41,14 +47,13 @@ interface CalState {
   partner: { key: string; data: SharedCalendar } | null;
   partnerError: string;
 }
-const calStore = createStore<CalState>({ y: getNow().getFullYear(), m: getNow().getMonth(), sel: null, owner: null, viewable: [], partner: null, partnerError: '' });
+const calStore = createStore<CalState>({ y: getNow().getFullYear(), m: getNow().getMonth(), sel: null, dir: 0, owner: null, viewable: [], partner: null, partnerError: '' });
 const holidayStore = createStore(0); // 祝日を読み終えたら1つ上げる（描き直す）
 
 let viewableAt = 0;
 const VIEWABLE_TTL = 60000;
 const EMPTY_CAL: SharedCalendar = { plans: [], shifts: [] };
 
-/** 設定で共有が変わったとき、次にカレンダーを開いたときに、相手の一覧を読み直す */
 /** 共有の一覧が変わったとき（設定で承認・解除したなど）。見られる人の一覧と、相手の予定を読み直す */
 export function resetShareView(): void { viewableAt = 0; calStore.set(s => ({ ...s, partner: null })); void refreshViewable().then(loadPartner); }
 
@@ -70,22 +75,20 @@ function switchWho(who: string): void {
   const s = calStore.get();
   const next = who === 'me' ? null : s.viewable.find(r => r.owner_id === who) || null;
   if (next?.owner_id === s.owner?.owner_id) return;
-  calStore.set({ ...s, owner: next, partnerError: '', partner: null, sel: null });
+  calStore.set({ ...s, owner: next, partnerError: '', partner: null, dir: 0 });
 }
 
-/** 月の表の範囲（6週分などの、最初の日の曜日と日数） */
-function monthGrid(y: number, m: number): { first: number; dim: number; total: number } {
-  const first = new Date(y, m, 1).getDay(), dim = new Date(y, m + 1, 0).getDate();
-  return { first, dim, total: Math.ceil((first + dim) / 7) * 7 };
+/** 月の表の範囲（最初の日の曜日と日数） */
+function monthGrid(y: number, m: number): { first: number; dim: number } {
+  return { first: new Date(y, m, 1).getDay(), dim: new Date(y, m + 1, 0).getDate() };
 }
 
-// 今のカレンダーに見える範囲の相手の予定とシフトを読む
+// 今のカレンダーに見える月の、相手の予定とシフトを読む
 async function loadPartner(): Promise<void> {
   const s = calStore.get();
   if (!s.owner) return;
-  const { first, total } = monthGrid(s.y, s.m);
-  const a = new Date(s.y, s.m, 1 - first), b = new Date(s.y, s.m, total - first);
-  const from = toDS(a.getFullYear(), a.getMonth(), a.getDate()), to = toDS(b.getFullYear(), b.getMonth(), b.getDate());
+  const { dim } = monthGrid(s.y, s.m);
+  const from = toDS(s.y, s.m, 1), to = toDS(s.y, s.m, dim);
   const key = `${s.owner.owner_id}:${from}:${to}`;
   if (s.partner?.key === key) return;
   const owner = s.owner.owner_id;
@@ -98,22 +101,38 @@ async function loadPartner(): Promise<void> {
   }
 }
 
+/** 日付が変わったとき。今の月を見ていれば、新しい今日の月にする（選んだ日は、決まった日＝新しい今日に戻す） */
 export function onCalendarDayChanged(prev: Date, now: Date): void {
-  calStore.set(s => ({ ...s, ...followMonth({ y: s.y, m: s.m }, prev, now) }));
+  calStore.set(s => {
+    const ym = followMonth({ y: s.y, m: s.m }, prev, now);
+    return ym.y === s.y && ym.m === s.m ? s : { ...s, ...ym, sel: null, dir: 0 };
+  });
 }
 
-/** 日の詳細を閉じる */
+/** 選んだ日を、その月の決まった日（今の月なら今日、ほかの月なら1日）に戻す（前は「日の詳細を閉じる」だった） */
 export function closeDayDetail(): void { calStore.set(s => (s.sel ? { ...s, sel: null } : s)); }
 
-// dir: -1|+1。月単位で動かす
-function calShift(dir: number): void {
-  calStore.set(s => { const nm = addM(s.y, s.m, dir); return { ...s, y: nm.y, m: nm.m, sel: null }; });
+/** その月で、はじめに選んでおく日（今の月なら今日、ほかの月なら1日） */
+function defaultSel(y: number, m: number): string {
+  return y === gY() && m === gM() ? getToday() : toDS(y, m, 1);
+}
+
+// dir: -1|+1。月単位で動かす（見本の calMove）
+function calMove(dir: number): void {
+  calStore.set(s => { const nm = addM(s.y, s.m, dir); return { ...s, y: nm.y, m: nm.m, sel: null, dir }; });
+}
+// 今日の月にして、今日を選ぶ（見本の calToday）
+function calToday(): void {
+  calStore.set(s => {
+    const dir = Math.sign((gY() * 12 + gM()) - (s.y * 12 + s.m));
+    return { ...s, y: gY(), m: gM(), sel: null, dir };
+  });
 }
 
 /** 予定の「済み」を切り替える（D2）。済みにした予定は、予算を見込みの支出に入れない */
 export function togglePlanDone(id: string): void {
   const p = rowsOf('plans').find(x => x.id === id);
-  if (!p) return; // 日の詳細が古かった（別の端末などで消えた）
+  if (!p) return; // 選んだ日の中身が古かった（別の端末などで消えた）
   const done = !p.done;
   if (!saveRows([updatePlan(p, { done })])) return;
   // 済みにしたとき、終わっていない準備のタスクがあれば知らせる（D44。止めはしない）
@@ -130,7 +149,8 @@ export function CalendarSection() {
   const s = useStore(calStore);
   useStore(holidayStore);
   const ready = useStore(sessionStore).phase === 'app';
-  const detailRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const agendaRef = useRef<HTMLElement>(null);
 
   // 開いたとき（ログインしたときも）に、見られる相手の一覧を読み直す（1分に1回まで）
   useOnOpen('cal', () => { void refreshViewable(); });
@@ -144,201 +164,198 @@ export function CalendarSection() {
   }, [s.y, s.m]);
   useEffect(() => { void loadPartner(); }, [s.owner?.owner_id, s.y, s.m]);
 
-  // 月表示の日を押したとき: 詳細を出し、詳細が画面の下のほうに隠れていれば、見えるところまで動かす（#71）。
-  // カレンダーの下のほうは残すため、詳細の上の端が画面の 35% の高さに来るまでにとどめる
-  const dayCellClick = (ds: string): void => {
+  const sel = s.sel || defaultSel(s.y, s.m);
+  const viewing = !!s.owner;
+
+  // 日を押したとき: 下の中身をその日にする。中身が画面の下のほう（タブバーの近く）に隠れていれば、見えるところまで送る（#71）
+  const pickDay = (ds: string): void => {
     flushSync(() => calStore.set(c => ({ ...c, sel: ds })));
-    const detail = detailRef.current;
-    if (!detail) return;
-    const top = detail.getBoundingClientRect().top;
-    if (top > innerHeight * 0.6) {
+    const box = scrollRef.current, ag = agendaRef.current;
+    if (!box || !ag) return;
+    const view = box.getBoundingClientRect(), top = ag.getBoundingClientRect().top;
+    if (top > view.bottom - 230) {
       const reduce = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scrollBy({ top: top - innerHeight * 0.35, behavior: reduce ? 'auto' : 'smooth' });
+      box.scrollBy({ top: top - (view.top + view.height * 0.45), behavior: reduce ? 'auto' : 'smooth' });
     }
   };
-  const viewing = !!s.owner;
-  // 追加のボタン。日の詳細の中のボタンは、その日に足す
-  const add = (kind: 'add-plan' | 'add-shift' | 'add-ledger', ds?: string): void => {
-    if (viewing) return; // 相手のカレンダーは見るだけ
-    if (kind === 'add-plan') openPlanModal(ds);
-    else if (kind === 'add-shift') openShiftModal(ds);
-    else openLedgerModal(ds);
+  // 追加のボタン。選んだ日に足す（相手のカレンダーは見るだけなので出さない）
+  const add = (kind: 'plan' | 'shift' | 'ledger'): void => {
+    if (viewing) return;
+    if (kind === 'plan') openPlanModal(sel);
+    else if (kind === 'shift') openShiftModal(sel);
+    else openLedgerModal(sel);
   };
-  const sel = s.sel || undefined;
 
-  return <>
-    <div className="page-title">カレンダー</div>
-    {/* 相手のカレンダーに切り替える（D39。つながった相手がいるときだけ出る。見るだけ） */}
-    <div id="cal-who" className="cal-who" role="group" aria-label="見るカレンダー" hidden={!s.viewable.length}>
-      {!!s.viewable.length && <>
-        <button type="button" className={'chip cal-who-btn' + (viewing ? '' : ' sel')} data-cal-who="me" aria-pressed={!viewing} onClick={() => switchWho('me')}>自分</button>
-        {s.viewable.map(r => {
-          const on = s.owner?.owner_id === r.owner_id;
-          return <button key={r.owner_id} type="button" className={'chip cal-who-btn' + (on ? ' sel' : '')} data-cal-who={r.owner_id} aria-pressed={on} onClick={() => switchWho(r.owner_id)}>{r.nickname || '相手'}</button>;
-        })}
-      </>}
-    </div>
-    <p id="cal-who-note" className={'cal-who-note' + (s.partnerError ? ' err' : '')} role="status" hidden={!viewing}>
-      {s.owner ? (s.partnerError || `${s.owner.nickname || '相手'}のカレンダー（見るだけ。予定とシフトだけ見えます）`) : ''}
-    </p>
-    <div className="card cal-month">
-      <div className="cal-nav">
-        <button type="button" className="btn sm" aria-label="前の月" onClick={() => calShift(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
-        <h2 id="cal-title">{s.y + '年' + (s.m + 1) + '月'}</h2>
-        <button type="button" className="btn sm" aria-label="次の月" onClick={() => calShift(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
-      </div>
-      <div id="cal-month-wrap">
-        <div className="cal-grid" id="cal-hdr">{DAYS.map(d => <div key={d} className="chdr">{d}</div>)}</div>
-        <div className="cal-grid" id="cal-body">{ready && <MonthCells s={s} onDay={dayCellClick} />}</div>
-        <p className="cal-detail-hint" id="cal-detail-hint">{viewing ? '日付を押すと、下にその日の予定・シフトが表示されます。' : '日付を押すと、下にその日の予定・シフト・記録が表示されます。'}</p>
-      </div>
-    </div>
-    <div ref={detailRef} className="card" id="day-detail" style={{ display: s.sel ? 'block' : 'none' }}>
-      <div id="day-detail-content">{s.sel && <DayDetail ds={s.sel} s={s} />}</div>
-      {/* 相手を見ているあいだは、追加のボタンを出さない */}
-      <div id="cal-day-add" className="cal-day-add" hidden={viewing}>
-        <button type="button" className="btn" data-cal-action="add-plan" onClick={() => add('add-plan', sel)}>＋ 予定</button>
-        <button type="button" className="btn" data-cal-action="add-shift" onClick={() => add('add-shift', sel)}>＋ シフト</button>
-        <button type="button" className="btn" data-cal-action="add-ledger" onClick={() => add('add-ledger', sel)}>＋ 支出</button>
-      </div>
-    </div>
-    <div id="cal-add-row" className="cal-add-row" hidden={viewing}>
-      <button type="button" className="btn primary full" data-cal-action="add-plan" data-cal-date="none" onClick={() => add('add-plan')}>＋ 予定を追加</button>
-      <button type="button" className="btn full" data-cal-action="add-shift" data-cal-date="none" onClick={() => add('add-shift')}>＋ シフトを追加</button>
-    </div>
-  </>;
+  return (
+    <Page title={`${s.m + 1}月`} scrollRef={scrollRef}>
+      <LargeTitle id="cal-title" sub={`${s.y}年`} right={<>
+        <GlassPill onClick={calToday} id="cal-today">今日</GlassPill>
+        <GlassButton small icon="back" label="前の月" onClick={() => calMove(-1)} id="cal-prev" />
+        <GlassButton small icon="chev" label="次の月" onClick={() => calMove(1)} id="cal-next" />
+      </>}>{`${s.m + 1}月`}</LargeTitle>
+
+      {/* 相手のカレンダーに切り替える（D39。つながった相手がいるときだけ出る。見るだけ） */}
+      {!!s.viewable.length && (
+        <Seg id="cal-who" label="見るカレンダー" value={s.owner?.owner_id || 'me'} onChange={switchWho}
+          options={[{ value: 'me', label: '自分' }, ...s.viewable.map(r => ({ value: r.owner_id, label: r.nickname || '相手' }))]} />
+      )}
+      {viewing && (
+        <p id="cal-who-note" className={'cal-who-note' + (s.partnerError ? ' err' : '')} role="status">
+          {s.partnerError || `${s.owner?.nickname || '相手'}のカレンダー（見るだけ。予定とシフトだけ見えます）`}
+        </p>
+      )}
+
+      <section className="s-panel cal-month" aria-label={`${s.y}年${s.m + 1}月のカレンダー`}>
+        <div className="cal-wd" aria-hidden="true">{DAYS.map((w, i) => <span key={w} className={i === 0 ? 'su' : i === 6 ? 'sa' : ''}>{w}</span>)}</div>
+        {ready && <MonthGrid s={s} sel={sel} onDay={pickDay} />}
+        <p className="legend cal-legend">
+          <span><i style={cv('var(--c-plan)')} />予定</span><span><i style={cv('var(--c-shift)')} />シフト</span>
+          {!viewing && <><span><i style={cv('var(--c-money)')} />お金（入金・引き落とし）</span><span><b className="cal-tk-l" aria-hidden="true">1</b>タスク</span></>}
+        </p>
+      </section>
+
+      {!viewing && (
+        <div className="s-acts cal-acts" id="cal-add-row">
+          <ActionButton primary icon="calplus" onClick={() => add('plan')} id="cal-add-plan" label={`${mdLabel(sel)}に予定を足す`}>予定</ActionButton>
+          <ActionButton icon="shift" onClick={() => add('shift')} id="cal-add-shift" label={`${mdLabel(sel)}にシフトを足す`}>シフト</ActionButton>
+          <ActionButton icon="plus" onClick={() => add('ledger')} id="cal-add-ledger" label={`${mdLabel(sel)}の支出を記録`}>支出</ActionButton>
+        </div>
+      )}
+
+      <section ref={agendaRef} className="s-panel cal-agenda" id="day-detail" aria-label="選んだ日の予定など">
+        {ready && <Agenda ds={sel} s={s} />}
+      </section>
+    </Page>
+  );
 }
 
-/** 月の表のマス。日曜・祝日は赤ペン、土曜は青インクで日付を書く */
-function MonthCells({ s, onDay }: { s: CalState; onDay: (ds: string) => void }) {
-  const { y: calY, m: calM } = s;
-  const { first, dim, total } = monthGrid(calY, calM);
-  const prev = new Date(calY, calM, 0).getDate();
+const cv = (c: string): CSSProperties => ({ '--c': c } as CSSProperties);
+const mdLabel = (ds: string): string => { const d = ds2d(ds); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+
+/** 月の表のマス（見本の calCells）。日曜・祝日は赤、土曜は青。下に、予定・シフト・お金の点。横に払うと月が変わる */
+function MonthGrid({ s, sel, onDay }: { s: CalState; sel: string; onDay: (ds: string) => void }) {
+  const { y, m } = s;
+  const { first, dim } = monthGrid(y, m);
+  const today = getToday();
   const partner = s.owner ? (s.partner?.data || EMPTY_CAL) : null;
-  const byDay: Record<number, ShiftRow[]> = {};
-  monthShifts(calY, calM).forEach(sh => { const d = Number(sh.date.slice(8, 10)); (byDay[d] = byDay[d] || []).push(sh); });
+  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swiped = useRef(0);
+
+  // 自分のカレンダーで使う、月ごとの値（毎月のお金の日・締め日・給料日・タスクの件数）
+  const shiftDays = new Set(monthShifts(y, m).map(sh => Number(sh.date.slice(8, 10))));
   const jobs = allJobs(), cards = allCards();
   const withdrawals = rowsOf('withdrawals'), planList = rowsOf('plans');
-  const fcDays = new Set(monthlyRowsIn(calY, calM).map(fc => monthDay(calY, calM, fc.day))); // 毎月のお金がある日（D14）
-  const shimeD = jobs.map(j => jobCloseDayNum(j, calY, calM)), payD = (jobs.length ? jobs.map(jobPayDay) : [currentSettings().shift_pay_day || 10]).map(p => monthDay(calY, calM, p));
+  const fcDays = new Set(monthlyRowsIn(y, m).map(fc => monthDay(y, m, fc.day))); // 毎月のお金がある日（D14）
+  const shimeD = jobs.map(j => jobCloseDayNum(j, y, m)), payD = (jobs.length ? jobs.map(jobPayDay) : [currentSettings().shift_pay_day || 10]).map(p => monthDay(y, m, p));
   const taskCount = MoneyTasks.countByDay(taskRows()); // タスクの件数（期限の日ごと。D10）
+
   const cells: ReactNode[] = [];
-  for (let i = 0; i < total; i++) {
-    let day, y2 = calY, m2 = calM, other = false;
-    if (i < first) { day = prev - first + i + 1; m2 = calM - 1; if (m2 < 0) { m2 = 11; y2--; } other = true; }
-    else if (i >= first + dim) { day = i - first - dim + 1; m2 = calM + 1; if (m2 > 11) { m2 = 0; y2++; } other = true; }
-    else day = i - first + 1;
-    const isT = !other && y2 === getNow().getFullYear() && m2 === getNow().getMonth() && day === getNow().getDate();
-    const ds = toDS(y2, m2, day);
-    const dow = new Date(y2, m2, day).getDay();
-    const holiday = getHoliday(ds);
-    const dnumCls = holiday || dow === 0 ? 'sun' : dow === 6 ? 'sat' : '';
-    const pills: ReactNode[] = [];
-    if (holiday && !other) pills.push(<div key="h" className="pill holiday">{holiday}</div>);
-    let taskMark: ReactNode = null, taskLabel = '';
+  for (let i = 0; i < first; i++) cells.push(<span key={'e' + i} aria-hidden="true" />);
+  for (let day = 1; day <= dim; day++) {
+    const ds = toDS(y, m, day), w = (first + day - 1) % 7, holiday = getHoliday(ds), isT = ds === today;
+    let hasPlan: boolean, hasShift: boolean, hasMoney = false;
+    let mark: ReactNode = null, markLabel = '';
     if (partner) {
       // 相手のカレンダー: 祝日・予定・シフトだけ（見るだけ。自分のお金・タスクは出さない）
-      if (!other) {
-        sharedShiftsOnDay(partner.shifts, ds).forEach((sh, k) => pills.push(<div key={'s' + k} className="pill" style={pc(planColor('teal').dot)}>{sharedShiftTime(sh).start}</div>));
-        sharedPlansOnDay(partner.plans, ds).sort((a, b) => sharedPlanTime(a, ds).min - sharedPlanTime(b, ds).min).forEach((p, k) => {
-          const t = sharedPlanTime(p, ds);
-          pills.push(<div key={'p' + k} className="pill" style={pc(planColor(p.color).dot)}>{(t.start ? t.start + ' ' : '') + p.title}</div>);
-        });
-      }
+      hasPlan = sharedPlansOnDay(partner.plans, ds).length > 0;
+      hasShift = sharedShiftsOnDay(partner.shifts, ds).length > 0;
     } else {
-      const shifts = other ? [] : (byDay[day] || []), wdT = other ? [] : withdrawalsOn(withdrawals, ds), plans = other ? [] : plansOnDay(planList, ds);
-      const isPay = !other && payD.includes(day), isShime = !other && shimeD.includes(day);
-      const isClose = !other && cards.some(c => !c.deleted_at && cardCloseDay(c, calY, calM) === day), isBill = !other && cards.some(c => monthDay(calY, calM, c.bill_day) === day && (!c.deleted_at || cardBillAmount(c, calY, calM) > 0));
-      // タスクは日付の横の小さな丸で示す。予定の札とは形を分ける（#138）
-      const tc = other ? null : taskCount.get(ds);
+      hasPlan = plansOnDay(planList, ds).length > 0;
+      hasShift = shiftDays.has(day);
+      const isBill = cards.some(c => monthDay(y, m, c.bill_day) === day && (!c.deleted_at || cardBillAmount(c, y, m) > 0));
+      const isClose = cards.some(c => !c.deleted_at && cardCloseDay(c, y, m) === day);
+      hasMoney = payD.includes(day) || shimeD.includes(day) || isClose || isBill || fcDays.has(day) || withdrawalsOn(withdrawals, ds).length > 0;
+      // タスクは、日付の右上の小さな印と件数（予定の点とは形を分ける。#138・D10）
+      const tc = taskCount.get(ds);
       if (tc) {
-        taskMark = <span className={'task-mark' + (tc.open ? (ds < getToday() ? ' overdue' : '') : ' done')} aria-hidden="true">{tc.open ? (tc.open > 9 ? '9+' : tc.open) : '✓'}</span>;
-        taskLabel = tc.open ? `、未完了のタスク${tc.open}件` : '、タスクはすべて完了';
+        mark = <span className={'cal-tk task-mark' + (tc.open ? (ds < today ? ' late' : '') : ' done')} aria-hidden="true">{tc.open ? (tc.open > 9 ? '9+' : tc.open) : '✓'}</span>;
+        markLabel = tc.open ? `・未完了のタスク${tc.open}件` : '・タスクはすべて完了';
       }
-      if (isPay) pills.push(<div key="pay" className="pill payday">給料日</div>);
-      if (isShime && !isPay) pills.push(<div key="shime" className="pill shime">締め日</div>);
-      if (isClose && !isShime) pills.push(<div key="close" className="pill shime">締め日</div>);
-      if (isBill) pills.push(<div key="bill" className="pill hikiotoshi">引落</div>);
-      if (!other && fcDays.has(day)) pills.push(<div key="fc" className="pill fixedcost">毎月</div>);
-      if (wdT.length) pills.push(<div key="wd" className="pill wd">ATM</div>);
-      shifts.forEach(sh => pills.push(<div key={'s' + sh.id} className="pill" style={pc(jobColorById(sh.job_id, jobs).dot)}>{(sh.start_time || '').slice(0, 5)}</div>));
-      // 予定は時刻順に並べ、時刻があれば先頭に表示する（長い名前は CSS で省略する）
-      plans.sort((a, b) => planTimeOnDay(a, ds).min - planTimeOnDay(b, ds).min);
-      plans.forEach(p => { const t = planTimeOnDay(p, ds); pills.push(<div key={'p' + p.id} className={'pill' + (p.done ? ' done' : '')} style={pc(planColor(p.color).dot)}>{(t.start ? t.start + ' ' : '') + p.title}</div>); });
-      // 支出・収入の金額はセルに出さない（D10。日の詳細・家計簿では見られる）
     }
-    const selected = ds === s.sel;
+    const kinds = [hasPlan && ['plan', '予定'], hasShift && ['shift', 'シフト'], hasMoney && ['money', 'お金']].filter(Boolean) as [string, string][];
+    const cls = ['cal-d', w === 0 ? 'su' : w === 6 ? 'sa' : '', holiday ? 'hol' : '', isT ? 'today' : ''].filter(Boolean).join(' ');
+    const label = `${m + 1}月${day}日（${DAYS[w]}）${isT ? '・今日' : ''}${holiday ? `・${holiday}` : ''}${kinds.length ? '・' + kinds.map(k => k[1]).join('と') + 'あり' : ''}${markLabel}`;
     cells.push(
-      <div key={ds} className={'cday' + (other ? ' otherm' : '') + (isT ? ' today' : '') + (selected ? ' selected' : '')} data-day={ds} role="button" tabIndex={0}
-        aria-label={`${y2}年${m2 + 1}月${day}日の詳細を表示${taskLabel}`} aria-expanded={selected} aria-controls="day-detail" aria-describedby="cal-detail-hint"
-        onClick={() => onDay(ds)} onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(ds); } }}>
-        <div className="cday-top"><div className={'dnum' + (dnumCls ? ' ' + dnumCls : '')}>{day}</div>{taskMark}</div>{pills}
-      </div>);
+      <button key={ds} type="button" className={cls} data-day={ds} aria-pressed={ds === sel} aria-label={label}
+        onClick={() => { if (Date.now() - swiped.current < 350) return; onDay(ds); }}>
+        <span className="cn">{day}{mark}</span>
+        <span className="cal-dots" aria-hidden="true">{kinds.map(([k]) => <i key={k} style={cv(`var(--c-${k})`)} />)}</span>
+      </button>,
+    );
   }
-  return <>{cells}</>;
-}
-
-const pc = (color: string): CSSProperties => ({ '--pc': color } as CSSProperties);
-const yen = (n: number): string => '¥' + n.toLocaleString();
-const timeRange = (t: { start: string; end: string }): string => t.start && t.end ? `${t.start}〜${t.end}` : t.start ? t.start : t.end ? `〜${t.end}` : '';
-const Dot = ({ color }: { color: string }) => <span className="cal-item-dot" style={pc(color)} aria-hidden="true"></span>;
-
-// 日の詳細の1行（D45）。印刷の小さなラベル（何か・時刻）、手書きの名前と補足、手書きの金額、2行目の右に操作のシール
-type ItemParts = { kind: string; name?: ReactNode; nameCls?: string; sub?: ReactNode; dot?: string; lead?: ReactNode; amt?: string; amtIn?: boolean; acts?: ReactNode; cls?: string };
-function CalItem(o: ItemParts) {
+  // 月を変えたときは、変えた向きから出す（動きを減らす設定では CSS で止める）
   return (
-    <div className={'ri cal-item' + (o.cls ? ' ' + o.cls : '')}>
-      {o.lead ?? (o.dot ? <Dot color={o.dot} /> : null)}
-      <div className="cal-item-body">
-        <div className="cal-item-kind">{o.kind}</div>
-        {o.name ? <div className={'cal-item-name' + (o.nameCls ? ' ' + o.nameCls : '')}>{o.name}</div> : null}
-        {o.sub ? <div className="cal-item-sub">{o.sub}</div> : null}
-      </div>
-      {o.amt ? <span className={'cal-item-amt' + (o.amtIn ? ' in' : '')}>{o.amt}</span> : null}
-      {o.acts ? <div className="cal-item-acts">{o.acts}</div> : null}
+    <div key={`${y}-${m}`} className={'cal-g' + (s.dir > 0 ? ' go-n' : s.dir < 0 ? ' go-p' : '')} id="cal-body"
+      onPointerDown={e => { swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId }; }}
+      onPointerCancel={() => { swipe.current = null; }}
+      onPointerUp={e => {
+        const st = swipe.current; swipe.current = null;
+        if (!st || st.id !== e.pointerId) return;
+        const dx = e.clientX - st.x, dy = e.clientY - st.y;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) { swiped.current = Date.now(); calMove(dx < 0 ? 1 : -1); }
+      }}>
+      {cells}
     </div>
   );
 }
 
+// ---------- 選んだ日の中身（見本の agendaInner・agRow） ----------
+const yen = (n: number): string => '¥' + fmt(n);
+const timeRange = (t: { start: string; end: string }): string => t.start && t.end ? `${t.start}〜${t.end}` : t.start ? t.start : t.end ? `〜${t.end}` : '';
+const join = (...xs: (string | false | null | undefined)[]): string => xs.filter(Boolean).join('・');
+
+/** 中身の並び: 祝日 → 予定とシフト（終日が先、あとは時刻の順）→ お金 → 家計簿の記録 → タスク。同じなら足した順 */
+type AgItem = { rank: number; min: number; count: boolean; node: ReactNode };
+
+/** 1行（時刻・色の帯・名前と補足・金額）。onClick があれば押せる */
+function AgLine({ time, color, title, sub, amt, amtIn, plain = false }: { time?: string; color: string; title: ReactNode; sub?: ReactNode; amt?: string; amtIn?: boolean; plain?: boolean }) {
+  return <>
+    <span className="ag-t">{time || ''}</span>
+    <span className="kb" style={cv(color)} />
+    <span className="grow"><span>{title}</span>{sub ? <small>{sub}</small> : null}</span>
+    {amt ? <span className={'num' + (amtIn ? ' plus' : '') + (plain ? ' ag-plain' : '')}>{amt}</span> : null}
+  </>;
+}
+function AgRow(o: { time?: string; color: string; title: ReactNode; sub?: ReactNode; amt?: string; amtIn?: boolean; plain?: boolean; className?: string }) {
+  return <div className={'rowline ag-r' + (o.className ? ' ' + o.className : '')} style={{ '--inset': '70px' } as CSSProperties}><AgLine {...o} /></div>;
+}
+
 // 予定の準備のタスク（D44）。何日もある予定は、まとまりのどの日にも、初日にひもづくタスクを出す。
-// タスクを押すと編集の画面（完了はタスクのタブで。D10）。下のボタンで、この予定の準備のタスクを足す
-function PlanPrep({ planId, title, dot }: { planId: string; title: string; dot: string }) {
+// タスクを押すと直す画面（完了はタスクのタブで。D10）。下のボタンで、この予定の準備のタスクを足す
+function PlanPrep({ planId, title }: { planId: string; title: string }) {
   const group = planGroup(planRows(), planId);
   const prep = MoneyTasks.prepTasksOf(taskRows(), group.length ? group.map(g => g.id) : [planId]);
   const left = MoneyTasks.openCount(prep), today = getToday();
   return (
-    <div className="plan-prep" style={pc(dot)}>
-      {!!prep.length && <div className="plan-prep-head"><span>準備のタスク</span><span className={'plan-prep-count' + (left ? '' : ' all-done')}>{left ? `残り ${left} 件` : 'すべて済み'}</span></div>}
+    <div className="prep">
+      {!!prep.length && <p className="prep-h"><span>準備のタスク</span><span className={'prep-n' + (left ? '' : ' all')}>{left ? `残り ${left} 件` : 'すべて済み'}</span></p>}
       {prep.map(tk => {
         const due = MoneyTasks.dueLabel(tk.due_date, today, !!tk.completed_at);
         const late = !tk.completed_at && !!tk.due_date && tk.due_date < today;
         return (
-          <button key={tk.id} type="button" className={'plan-prep-task' + (tk.completed_at ? ' done' : '')} data-cal-action="open-task" data-task-id={tk.id}
+          <button key={tk.id} type="button" className={'prep-t' + (tk.completed_at ? ' done' : '')} data-cal-action="open-task" data-task-id={tk.id}
             aria-label={`準備のタスク「${tk.title}」${tk.completed_at ? '（済み）' : ''}を開く`} onClick={e => openTaskSheet(tk.id, e.currentTarget)}>
-            <span className="plan-prep-mark" aria-hidden="true"></span><span className="plan-prep-name">{tk.title}</span>
-            {due && <span className={'plan-prep-due' + (late ? ' late' : '')}>{due}</span>}
-            <svg className="plan-prep-more" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            <span className="prep-c" aria-hidden="true" /><span className="prep-name">{tk.title}</span>
+            {due && <span className={'prep-due' + (late ? ' late' : '')}>{due}</span>}
+            <Icon name="chev" className="i chev" />
           </button>
         );
       })}
-      <button type="button" className="btn sm plan-prep-add" data-cal-action="add-prep" data-plan-id={planId} aria-label={`「${title}」の準備のタスクを足す`}
-        onClick={e => openNewTaskSheet({ planId, opener: e.currentTarget })}><span aria-hidden="true">＋</span>準備のタスクを足す</button>
+      <button type="button" className="prep-add" data-cal-action="add-prep" data-plan-id={planId} aria-label={`「${title}」の準備のタスクを足す`}
+        onClick={e => openNewTaskSheet({ planId, opener: e.currentTarget })}><Icon name="plus" />準備のタスクを足す</button>
     </div>
   );
 }
 
-// 指定日のできごとを集める。終日(-1)が先頭、以降は時刻の順。同じ時刻は足した順
-type DayItem = { sort: number; node: ReactNode };
-function buildDay(ds: string): DayItem[] {
+// 選んだ日のできごとを集める（自分のカレンダー）
+function buildDay(ds: string): AgItem[] {
   const d = ds2d(ds), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
   const rows = currentRows();
   const shifts = allShifts().filter(s => s.date === ds), jobs = allJobs(), lds = onDay(ledgerEntries(rows), ds), wdList = withdrawalsOn(rowsOf('withdrawals'), ds),
     plans = plansOnDay(rowsOf('plans'), ds), fcList = monthlyRowsIn(y, m).filter(fc => monthDay(y, m, fc.day) === day);
-  const items: DayItem[] = [];
-  const push = (sort: number, node: ReactNode): void => { items.push({ sort, node }); };
-
-  // タスク（D10）: 日の詳細には名前を出す（見るだけ。完了はタスクのタブで）
-  MoneyTasks.tasksOnDay(taskRows(), ds).forEach(t => push(-1, <CalItem kind={t.completed_at ? 'タスク・済み' : 'タスク'} name={t.title} nameCls="task-ri-title" cls={'task-ri' + (t.completed_at ? ' done' : '')} />));
+  const items: AgItem[] = [];
+  const money = (node: ReactNode): void => { items.push({ rank: 2, min: 0, count: true, node }); };
+  const MONEY = 'var(--c-money)';
 
   jobs.forEach(job => {
     const jPayD = monthDay(y, m, jobPayDay(job)), jShimeD = jobCloseDayNum(job, y, m);
@@ -347,16 +364,16 @@ function buildDay(ds: string): DayItem[] {
       const act = getActualSalary(job.id, sm.y, sm.m);
       const si = act ? act.actual_amount : totalShiftIncForJob(job.id, sm.y, sm.m);
       const actVia = act ? viaOf(rows, 'salary_actuals', act.id) : ''; // 実額を Claude・Muse の提案で確定したなど（D46）
-      if (si > 0) push(-1, <CalItem kind={`給料の入金${act ? '・実額' : ''}${actVia ? '・' + actVia : ''}`} name={job.name} amt={'+' + yen(si)} amtIn />);
+      if (si > 0) money(<AgRow color={MONEY} title={job.name} sub={join('給料の入金', act && '実額', actVia)} amt={'+' + yen(si)} amtIn />);
     }
-    if (day === jShimeD && day !== jPayD) push(-1, <CalItem kind="バイトの締め日" name={job.name} />);
+    if (day === jShimeD && day !== jPayD) money(<AgRow color={MONEY} title={job.name} sub="バイトの締め日" />);
   });
   allCards().forEach(card => {
     const cl = cardCloseDay(card, y, m), billD = monthDay(y, m, card.bill_day);
     if (!card.deleted_at && day === cl) {
       const billM = addM(y, m, 1);
       const isPending = new Date(y, m, cl) >= new Date(gY(), gM(), gD());
-      push(-1, <CalItem kind="カードの締め日" name={card.name} sub={`${isPending ? '集計中・' : ''}${billM.m + 1}月${monthDay(billM.y, billM.m, card.bill_day)}日に引き落とし`} />);
+      money(<AgRow color={MONEY} title={card.name} sub={join('カードの締め日', isPending && '集計中', `${billM.m + 1}月${monthDay(billM.y, billM.m, card.bill_day)}日に引き落とし`)} />);
     }
     if (day === billD) {
       const actual = getActualCard(card.id, y, m);
@@ -365,84 +382,96 @@ function buildDay(ds: string): DayItem[] {
       if (card.deleted_at && !amt) return; // 削除したカードは、引き落とす分があるときだけ出す
       const isFuture = new Date(y, m, billD) > new Date(gY(), gM(), gD());
       const actualVia = actual ? viaOf(rows, 'card_bill_actuals', actual.id) : ''; // 実額を Muse の提案で入れたなど（D46）
-      push(-1, <CalItem kind={`${isFuture ? 'カードの引き落とし予定日' : 'カードの引き落とし日'}${actual ? '・実額' : ''}${actualVia ? '・' + actualVia : ''}`} name={card.name}
-        sub={`${fmtMD(billCycle.cs)}〜${fmtMD(billCycle.ce)} の利用分`} amt={'−' + yen(amt)} />);
+      money(<AgRow color={MONEY} title={card.name} sub={join(isFuture ? 'カードの引き落とし予定日' : 'カードの引き落とし日', actual && '実額', actualVia, `${fmtMD(billCycle.cs)}〜${fmtMD(billCycle.ce)} の利用分`)} amt={'−' + yen(amt)} />);
     }
   });
-  fcList.forEach(fc => push(-1, <CalItem kind={`毎月のお金・${monthlyPayLabel(fc)}`} name={fc.name} amt={(fc.kind === 'income' ? '+' : '−') + yen(fc.amount)} amtIn={fc.kind === 'income'} />));
-  wdList.forEach(w => push(-1, <CalItem kind="ATM" name="現金を引き出し" amt={'−' + yen(w.amount)} />));
+  fcList.forEach(fc => money(<AgRow color={MONEY} title={fc.name} sub={`毎月のお金・${monthlyPayLabel(fc)}`} amt={(fc.kind === 'income' ? '+' : '−') + yen(fc.amount)} amtIn={fc.kind === 'income'} />));
+  wdList.forEach(w => money(<AgRow color={MONEY} title="現金を引き出し" sub="ATM" amt={'−' + yen(w.amount)} />));
+
   plans.forEach(p => {
-    const c = planColor(p.color);
-    const isMultiDay = p.end_date !== p.start_date;
     const t = planTimeOnDay(p, ds);
-    // ボタンには行の ID を持たせ、押したときにまだあるかを確かめる
-    const acts = <>
-      <button type="button" className="btn sm edit" data-cal-kind="plans" data-id={p.id} data-cal-action="edit-plan" onClick={() => openPlanEdit(p.id)}>編集</button>
-      <button type="button" className="btn sm del" data-cal-kind="plans" data-id={p.id} data-cal-action="delete-plan" onClick={e => deletePlan(p.id, e.currentTarget)}>削除</button>
-    </>;
-    // 「済み」のチェック（D2）: 済みにした予定は、予算を見込みの支出に入れない。列の名前は done のまま（D11 で見直す）
-    const check = (
-      <label className="plan-done" title="済みにすると、予算を見込みの支出に入れません">
-        <input type="checkbox" checked={!!p.done} aria-label={`「${p.title}」を済みにする（予算に含めない）`} data-cal-kind="plans" data-id={p.id} data-cal-action="toggle-plan" onChange={() => togglePlanDone(p.id)} />
-        <span className={'check-box' + (p.done ? ' is-done' : '')} aria-hidden="true"></span>
-      </label>
-    );
-    // 作成元（Claude が追加・Muse の提案。D46）も、小さなラベルに添える
-    const kind = ['予定', timeRange(t), isMultiDay ? `${ds2d(p.start_date).getDate()}〜${ds2d(p.end_date).getDate()}日` : '', viaOf(rows, 'plans', p.id)].filter(Boolean).join('・');
-    const sub = (p.memo || p.done) ? <>{p.memo || ''}{p.memo && p.done ? <br /> : null}{p.done ? <span className="plan-done-note">済み・予算に含めない</span> : null}</> : null;
-    push(t.min,
-      <div className={'ri plan-ri' + (p.done ? ' done' : '')}>
-        <CalItem kind={kind} name={<><Dot color={c.dot} /> {p.title}</>} sub={sub} lead={check} amt={(p.budget || 0) > 0 ? '−' + yen(p.budget || 0) : ''} acts={acts} cls="plan-ri-main" />
-        <PlanPrep planId={p.id} title={p.title} dot={c.dot} />
-      </div>);
+    const multi = p.end_date !== p.start_date ? `${fmtMD(ds2d(p.start_date))}〜${fmtMD(ds2d(p.end_date))}` : '';
+    const budget = (p.budget || 0) > 0 ? `予算 ${yen(p.budget || 0)}` : '';
+    // 作成元（Claude が追加・Muse の提案。D46）・メモ・済み（D2）も、補足に添える
+    const sub = join(p.start_date === p.end_date && t.start && t.end ? timeRange(t) : '', multi, budget, viaOf(rows, 'plans', p.id), p.memo, p.done && '済み・予算に含めない');
+    const time = t.start || (t.end ? '〜' + t.end : '終日');
+    items.push({
+      rank: 1, min: t.min, count: true, node: (
+        <div className={'ag-plan' + (p.done ? ' done' : '')}>
+          <div className={'rowline ag-r ag-pl' + (p.done ? ' done' : '')} style={{ '--inset': '70px' } as CSSProperties}>
+            {/* 押すと直す画面。消すのも、その画面の下から */}
+            <button type="button" className="ag-main" data-cal-kind="plans" data-id={p.id} data-cal-action="edit-plan"
+              aria-label={`「${p.title}」を直す（${join(time, sub)}）`} onClick={() => openPlanEdit(p.id)}>
+              <AgLine time={time} color={planColor(p.color).dot} title={p.title} sub={sub} />
+            </button>
+            {/* 「済み」のチェック（D2）: 済みにした予定は、予算を見込みの支出に入れない。列の名前は done のまま（D11 で見直す） */}
+            <button type="button" className="circ ag-done" role="checkbox" aria-checked={!!p.done} data-cal-kind="plans" data-id={p.id} data-cal-action="toggle-plan"
+              aria-label={`「${p.title}」を済みにする（予算に含めない）`} onClick={() => togglePlanDone(p.id)} />
+          </div>
+          <PlanPrep planId={p.id} title={p.title} />
+        </div>
+      ),
+    });
   });
   shifts.forEach(s => {
     const c = jobColorById(s.job_id, jobs), r = calcShiftInc(s), start = hhmm(s.start_time), end = hhmm(s.end_time);
-    const sub = [r.restMin > 0 ? `休憩${r.restMin}分` : '', r.nightH > 0 ? `深夜${r.nightH.toFixed(1)}h` : '', r.transport > 0 ? `交通費 ${yen(r.transport)}` : ''].filter(Boolean).join('　');
-    const via = viaOf(rows, 'shifts', s.id);
-    push(hm2min(start), <CalItem kind={`シフト・${start}〜${end}${via ? '・' + via : ''}`} name={jobName(s.job_id)} sub={sub} dot={c.dot} amt={'+' + yen(r.total)} amtIn />);
+    const sub = join(`${start}〜${end}`, r.restMin > 0 && `休憩${r.restMin}分`, r.nightH > 0 && `深夜${r.nightH.toFixed(1)}h`, r.transport > 0 && `交通費 ${yen(r.transport)}`, '給料の見込み', viaOf(rows, 'shifts', s.id));
+    items.push({ rank: 1, min: hm2min(start), count: true, node: <AgRow time={start} color={c.dot} title={jobName(s.job_id)} sub={sub} amt={yen(r.total)} plain /> });
   });
   const cards = rowsOf('cards');
   lds.forEach(l => {
-    const acts = <>
-      <button type="button" className="btn sm edit" data-cal-kind="ledger" data-id={l.id} data-cal-action="edit-ledger" onClick={() => openLdgEdit(l.id)}>編集</button>
-      <button type="button" className="btn sm del" data-cal-kind="ledger" data-id={l.id} data-cal-action="delete-ledger" onClick={() => delLedger(l.id)}>削除</button>
-    </>;
-    push(-1, <CalItem kind={`${l.kind === 'expense' ? '支出' : '収入'}・${l.category}・${payLabel(l, cards)}`} name={l.name} amt={(l.kind === 'expense' ? '−' : '+') + yen(l.amount)} amtIn={l.kind !== 'expense'} acts={acts} />);
+    const inc = l.kind !== 'expense';
+    // 押すと記録を直す画面
+    items.push({
+      rank: 3, min: 0, count: true, node: (
+        <button type="button" className="rowline ag-r" style={{ '--inset': '70px' } as CSSProperties} data-cal-kind="ledger" data-id={l.id} data-cal-action="edit-ledger"
+          aria-label={`${inc ? '収入' : '支出'}「${l.name}」${(inc ? '+' : '−') + yen(l.amount)}を直す`} onClick={() => openLdgEdit(l.id)}>
+          <AgLine color={inc ? 'var(--c-in)' : 'var(--label-3)'} title={l.name} sub={join(inc ? '収入' : '支出', l.category, payLabel(l, cards))} amt={(inc ? '+' : '−') + yen(l.amount)} amtIn={inc} />
+        </button>
+      ),
+    });
   });
-  items.sort((a, b) => a.sort - b.sort); // 同じ値は、足した順のまま（安定な並べ替え）
+  // タスク（D10）: 名前を出す（見るだけ。完了はタスクのタブで）
+  MoneyTasks.tasksOnDay(taskRows(), ds).forEach(t => items.push({
+    rank: 4, min: 0, count: true, node: (
+      <div className={'rowline ag-r ag-task' + (t.completed_at ? ' done' : '')} style={{ '--inset': '70px' } as CSSProperties}>
+        <span className="ag-t" />
+        <span className="circ ag-tc" aria-hidden="true" data-on={t.completed_at ? 'true' : 'false'} />
+        <span className="grow"><span className="task-ri-title">{t.title}</span><small>{t.completed_at ? 'タスク・済み' : 'タスク・この日まで'}</small></span>
+      </div>
+    ),
+  }));
   return items;
 }
 
-// 相手の日の詳細（見るだけ）。予定とシフトだけ
-function buildPartnerDay(ds: string, data: SharedCalendar | undefined): DayItem[] {
-  const items: DayItem[] = [];
+// 相手の日の中身（見るだけ）。予定とシフトだけ
+function buildPartnerDay(ds: string, data: SharedCalendar | undefined): AgItem[] {
+  const items: AgItem[] = [];
   if (!data) return items;
   sharedPlansOnDay(data.plans, ds).forEach(p => {
     const t = sharedPlanTime(p, ds);
     const multi = p.end_date !== p.start_date ? `${fmtMD(ds2d(p.start_date))}〜${fmtMD(ds2d(p.end_date))}` : '';
-    items.push({ sort: t.min, node: <CalItem kind={['予定', timeRange(t)].filter(Boolean).join('・')} name={p.title} sub={multi} dot={planColor(p.color).dot} /> });
+    items.push({ rank: 1, min: t.min, count: true, node: <AgRow time={t.start || (t.end ? '〜' + t.end : '終日')} color={planColor(p.color).dot} title={p.title} sub={join(timeRange(t), multi)} /> });
   });
   sharedShiftsOnDay(data.shifts, ds).forEach(sh => {
     const t = sharedShiftTime(sh);
-    items.push({ sort: hm2min(t.start), node: <CalItem kind={`シフト・${t.start}〜${t.end}`} name={sh.job} dot={planColor('teal').dot} /> });
+    items.push({ rank: 1, min: hm2min(t.start), count: true, node: <AgRow time={t.start} color="var(--c-shift)" title={sh.job} sub={`シフト・${t.start}〜${t.end}`} /> });
   });
-  items.sort((a, b) => a.sort - b.sort);
   return items;
 }
 
-/** 日の詳細（月表示で日を押したとき。#day-detail） */
-function DayDetail({ ds, s }: { ds: string; s: CalState }) {
-  const d = ds2d(ds), hd = getHoliday(ds);
+/** 選んだ日の中身（見本の agendaInner。#day-detail） */
+function Agenda({ ds, s }: { ds: string; s: CalState }) {
+  const d = ds2d(ds), hd = getHoliday(ds), isT = ds === getToday();
   const items = s.owner ? buildPartnerDay(ds, s.partner?.data) : buildDay(ds);
+  if (hd) items.push({ rank: 0, min: 0, count: false, node: <AgRow color="var(--red)" title={hd} sub="祝日" /> });
+  items.sort((a, b) => a.rank - b.rank || a.min - b.min); // 同じ値は、足した順のまま（安定な並べ替え）
+  const n = items.filter(i => i.count).length;
   return <>
-    {/* 日付はマステに書いて貼る（祝日は赤ペンで横に書く） */}
-    <div className="day-detail-head">
-      <h3 className="day-detail-date"><span className="tape-label bleed">{`${d.getMonth() + 1}月${d.getDate()}日（${DAYS[d.getDay()]}）`}</span>{hd && <span className="day-detail-holiday">{hd}</span>}</h3>
-      <span className="day-detail-actions"><button type="button" className="icon-btn" aria-label="日の詳細を閉じる" data-cal-action="close-detail" onClick={closeDayDetail}><CloseIcon /></button></span>
+    <PanelHeading title={`${d.getMonth() + 1}月${d.getDate()}日（${DAYS[d.getDay()]}）${isT ? '・今日' : ''}`} count={n ? `${n}件` : ''} />
+    <div id="day-detail-content">
+      {items.length ? items.map((i, k) => <Fragment key={k}>{i.node}</Fragment>)
+        : <p className="ag-empty">{s.owner ? 'この日の予定・シフトはありません。' : 'この日は、まだ何もありません。'}</p>}
     </div>
-    {items.length ? items.map((i, k) => <Fragment key={k}>{i.node}</Fragment>)
-      : <div className="empty day-detail-empty">{s.owner ? 'この日の予定・シフトはありません' : 'この日は、まだ何もありません。下のボタンで足せます'}</div>}
   </>;
 }
-
