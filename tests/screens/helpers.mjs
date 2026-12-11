@@ -86,8 +86,11 @@ export async function dom(page, selector) {
       const css = e.style.cssText;
       if (css) e.setAttribute('style', css); else e.removeAttribute('style');
     }
-    // 共有コード（D39）は毎回変わるので、固定の文字にそろえる。行の id の頭は c0000000 にそろえる（constants.mjs の ID_HEAD）
-    return copy.outerHTML.replace(/>\s*</g, '>\n<').replace(/\b[0-9a-f]{4}(?:-[0-9a-f]{4}){3}\b/g, 'xxxx-xxxx-xxxx-xxxx').replaceAll(`${head}-`, 'c0000000-') + '\n';
+    // 出る・消える動きの途中の印（Base UI の data-starting-style など）は、撮る時刻で変わるので外す
+    for (const e of [copy, ...copy.querySelectorAll('[data-starting-style],[data-ending-style]')]) { e.removeAttribute('data-starting-style'); e.removeAttribute('data-ending-style'); }
+    // 共有コード（D39）は毎回変わるので、固定の文字にそろえる。行の id の頭は c0000000 にそろえる（constants.mjs の ID_HEAD）。
+    // Base UI が React の useId で付ける id（base-ui-_r_4_ など）は、ほかの部品の数で変わるので、決まった文字にする
+    return copy.outerHTML.replace(/base-ui-_r_[0-9a-z]+_/g, 'base-ui-id').replace(/>\s*</g, '>\n<').replace(/\b[0-9a-f]{4}(?:-[0-9a-f]{4}){3}\b/g, 'xxxx-xxxx-xxxx-xxxx').replaceAll(`${head}-`, 'c0000000-') + '\n';
   }, ID_HEAD);
 }
 

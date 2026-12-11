@@ -25,7 +25,7 @@ async function openCal(page) {
 }
 
 // DOM の写し。Base UI が React の useId で付ける id（base-ui-_r_4_ など）は、ほかの画面の部品の数で変わるので、決まった文字に置き換えて比べる
-const domOf = async (page, selector) => (await dom(page, selector)).replace(/base-ui-_r_[0-9a-z]+_/g, 'base-ui-id');
+const domOf = dom; // Base UI の id は helpers の dom() が置き換える
 
 const day = (page, ds) => page.locator(`#cal-body .cal-d[data-day="${ds}"]`);
 const heading = page => page.locator('#day-detail .p-h h2');
@@ -298,12 +298,13 @@ test('予定の準備のタスク: 中身から足す・何日もある予定は
   await expect(page.locator('#task-sheet [data-task-action="delete"]')).toBeHidden();
   await expect(page.locator('#task-plan option:checked')).toHaveText('11/26（木）〜11/28 合宿');
   await page.locator('#task-title').fill('しおりを読む');
-  await page.locator('#task-sheet [data-task-action="save"]').click();
+  await page.locator('#task-sheet-ok').click();
   await expect(page.locator('#task-sheet')).not.toBeVisible();
   await detail.locator('[data-cal-action="add-prep"]').click();
   await page.locator('#task-title').fill('寝袋を借りる');
+  await page.locator('#task-due-chips [data-due="pick"]').click();
   await page.locator('#task-due').fill('2026-11-20');
-  await page.locator('#task-sheet [data-task-action="save"]').click();
+  await page.locator('#task-sheet-ok').click();
   await expect(detail.locator('.prep-t')).toHaveText([/寝袋を借りる/, /しおりを読む/]);
   await expect(detail.locator('.prep-n')).toHaveText('残り 2 件');
   // 写真は予定の1件だけ（ほかのテストが足すカードなどが同じ日に出ても、変わらないように）。
@@ -316,7 +317,7 @@ test('予定の準備のタスク: 中身から足す・何日もある予定は
   await day(page, '2026-11-28').click();
   await expect(detail.locator('.prep-t')).toHaveCount(2);
   await detail.locator('.prep-t').filter({ hasText: 'しおりを読む' }).click();
-  await expect(page.locator('#task-sheet-title')).toHaveText('タスクを編集');
+  await expect(page.locator('#task-sheet-title')).toHaveText('タスクを直す');
   await expect(page.locator('#task-title')).toHaveValue('しおりを読む');
   await expect(page.locator('#task-plan option:checked')).toHaveText('11/26（木）〜11/28 合宿');
   await page.keyboard.press('Escape'); // タスクのシートは Esc で閉じる（タスクの画面の作り直しで、閉じるボタンの形が変わっても動くように）
@@ -331,7 +332,7 @@ test('予定の準備のタスク: 中身から足す・何日もある予定は
 
   // タスクのタブにも、どの予定の準備かが出る
   await page.locator('#nav-task').click();
-  await expect(page.locator('#task-list .check-row').filter({ hasText: 'しおりを読む' }).locator('.task-plan-link')).toHaveText('11/26 合宿 の準備');
+  await expect(page.locator('#task-list .task-row').filter({ hasText: 'しおりを読む' }).locator('.task-plan-link')).toHaveText('11/26「合宿」の準備');
   await page.locator('#nav-cal').click();
   await day(page, '2026-11-26').click();
 
@@ -354,7 +355,7 @@ test('予定の準備のタスク: 中身から足す・何日もある予定は
   await expect(delSheet).toBeHidden();
   await expect(detail).not.toContainText('合宿');
   await page.locator('#nav-task').click();
-  const kept = page.locator('#task-list .check-row').filter({ hasText: 'しおりを読む' });
+  const kept = page.locator('#task-list .task-row').filter({ hasText: 'しおりを読む' });
   await expect(kept).toBeVisible();
   await expect(kept.locator('.task-plan-link')).toHaveCount(0);
 
@@ -364,7 +365,7 @@ test('予定の準備のタスク: 中身から足す・何日もある予定は
   await detail.locator('[data-cal-action="add-prep"]').click();
   await expect(page.locator('#task-plan option:checked')).toHaveText('11/27（金）〜11/28 合宿');
   await page.locator('#task-title').fill('集合場所を確かめる');
-  await page.locator('#task-sheet [data-task-action="save"]').click();
+  await page.locator('#task-sheet-ok').click();
   await removeFromSheet();
   await expect(page.locator('#plan-delete-desc')).toContainText('準備のタスクが 1 件');
   await delSheet.locator('[data-plan-delete="all"]').click();

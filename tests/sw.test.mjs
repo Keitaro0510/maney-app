@@ -64,7 +64,8 @@ test('ビルドした全ファイルを先読みし、同じ中身なら同じ�
   assert.equal(a.version, b.version);
   assert.deepEqual(a.assets.filter(url => url.startsWith('./assets/')), ['./assets/chunk-def.js', './assets/index-abc.css', './assets/index-abc.js']);
   assert.ok(a.assets.includes('./icon-192.png'));
-  assert.ok(a.assets.includes('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js'));
+  // 外のサイトのファイル（前の Chart.js など）は、もう先読みしない
+  assert.ok(a.assets.every(url => !url.startsWith('https://cdnjs.')));
   const output = await readFile(join(first, 'sw.js'), 'utf8');
   assert.match(output, new RegExp(`const CACHE_NAME = '${a.version}'`));
   assert.match(output, /"\.\/assets\/index-abc\.js"/);

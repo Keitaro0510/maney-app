@@ -7,8 +7,7 @@ const DEV = CACHE_NAME.endsWith('-dev');
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js'
+  './manifest.json'
 ];
 // 手元の開発サーバーではこの静的ファイルだけを先読みする。公開時には指紋付きのビルド成果物を加える
 const PRECACHE = DEV ? ASSETS.filter(url => !url.startsWith('./assets/')) : ASSETS;
