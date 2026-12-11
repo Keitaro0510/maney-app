@@ -1,5 +1,5 @@
-// React の画面を、既存の HTML の中の1か所に差し込む入口（D27）。
-// 新しい画面（分析など）は、画面の枠になる要素を用意して、ここから描画する。既存の画面は触らない。
+// React の部品を、アプリの外の枠に描く入口（D27）。アプリの画面は src/app.tsx がまとめて描く（D50）ので、
+// ここを使うのは、必要になったときに読み込む部品（棒人間の動きを選ぶシート。src/react/mascot-sheet.tsx）だけ。
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 

@@ -1,121 +1,50 @@
-// 画面の切り替えと、同期・ログイン画面への入口（D20 の 10）。
+// 画面の切り替えと、同期・ログイン画面への入口（D20 の 10・D50）。
+// どのタブを開いているか・ログイン画面・同期の知らせは、ここの入れ物（store）に持つ。画面（src/app.tsx）はそれを読んで描く。
+// 同期（src/sync.ts）とログイン（src/auth.ts）は、DOM に触らず appUi（UiPort・AuthUi）だけを呼ぶ
 import type { User } from '@supabase/supabase-js';
+import { useEffect } from 'react';
 import type { AuthUi } from './auth.ts';
 import type { UiPort, BannerAction } from './sync.ts';
-import { state } from './state.ts';
-import { downloadJson, elementById } from './ui.ts';
-import { renderHome } from './screens/home.ts';
-import { renderCal } from './screens/calendar.ts';
-import { renderLedger, renderLedgerMetrics, updateLdgNav_ } from './screens/ledger.ts';
-import { renderMonthlyTab } from './screens/monthly.ts';
-import { renderShiftSection } from './screens/shift.ts';
-import { renderTaskTab, maybeShowStartupTasks } from './screens/tasks.ts';
-import { maybeShowWeeklyReview } from './screens/weekly-review.ts';
-import { initSettingTab } from './screens/settings.ts';
+import { createStore } from './store.ts';
+import { useStore } from './react/store.ts';
+import { downloadJson } from './ui.ts';
 import { tabFromSearch } from './push.ts';
-import type { ReactNode } from 'react';
-import { mountReact } from './react/mount.tsx';
+import { maybeShowStartupTasks } from './screens/tasks.tsx';
+import { maybeShowWeeklyReview } from './screens/weekly-review.tsx';
 
-/**
- * 1つの画面の描き方（D27）。sw() はこれを見て、React の画面と既存の画面を呼び分ける。
- * - dom: 既存の画面。開くたび・データが変わるたびに render() で描き直す
- * - react: React の画面。開くときに root() の要素へ view() を差し込む（2回目からは中身の更新だけ）。
- *   データが変わったときは、部品が useAppState（src/react/use-app-state.ts）の知らせで自分で描き直す
- * タブを React に移すときは、SCREENS のその行を { kind: 'react', ... } に変える
- */
-export type Screen =
-  | { kind: 'dom'; render(): void }
-  | { kind: 'react'; root(): Element; view(): ReactNode };
-
-const TABS = ['home', 'cal', 'ledger', 'shift', 'task', 'set'] as const;
-type Tab = typeof TABS[number];
-
-const SCREENS: Record<Tab, Screen> = {
-  home: { kind: 'dom', render: renderHome },
-  cal: { kind: 'dom', render: () => { void renderCal(); } },
-  ledger: { kind: 'dom', render: () => {
-    updateLdgNav_(); renderLedger(); renderLedgerMetrics();
-    if (elementById('ldg-monthly-sec').style.display !== 'none') renderMonthlyTab();
-  } },
-  shift: { kind: 'dom', render: renderShiftSection },
-  task: { kind: 'dom', render: renderTaskTab },
-  set: { kind: 'dom', render: initSettingTab },
-};
-
-/** 画面を描く。React の画面は差し込み、既存の画面は描き直す */
-export function renderScreen(screen: Screen): void {
-  if (screen.kind === 'react') mountReact(screen.root(), screen.view());
-  else screen.render();
-}
-
+export const TABS = ['home', 'cal', 'ledger', 'shift', 'task', 'set'] as const;
+export type Tab = typeof TABS[number];
 function isTab(tab: string): tab is Tab { return (TABS as readonly string[]).includes(tab); }
 
+/** 開いているタブ。seq は、タブを開くたび（同じタブを押し直したときも）に1つ上がる（開いたときに読み直す画面のため） */
+export const navStore = createStore<{ tab: Tab; seq: number }>({ tab: 'home', seq: 0 });
+
+/** タブを開く */
 export function sw(tab: string): void {
-  TABS.forEach(name => {
-    elementById('sec-' + name).classList.toggle('active', name === tab);
-    const nav = document.getElementById('nav-' + name);
-    if (nav) {
-      nav.classList.toggle('active', name === tab);
-      if (name === tab) nav.setAttribute('aria-current', 'page');
-      else nav.removeAttribute('aria-current');
-    }
-  });
-  const settings = elementById('settings-btn');
-  settings.classList.toggle('active', tab === 'set');
-  if (tab === 'set') settings.setAttribute('aria-current', 'page');
-  else settings.removeAttribute('aria-current');
-  if (isTab(tab)) renderScreen(SCREENS[tab]);
+  if (!isTab(tab)) return;
+  navStore.set(n => ({ tab, seq: n.seq + 1 }));
 }
 
-/** 固定のナビボタンをモジュールの関数につなぐ。HTML の onclick は使わない。 */
-export function bindNavigation(): void {
-  for (const tab of TABS) {
-    const id = tab === 'set' ? 'settings-btn' : `nav-${tab}`;
-    elementById(id).addEventListener('click', () => sw(tab));
-  }
+/** 今のタブを開き直す（サーバーから読み直したあとなど。設定の入力欄などを、今のデータで作り直す） */
+export function renderCurrentSection(): void { navStore.set(n => ({ ...n, seq: n.seq + 1 })); }
+
+/** 今のタブ */
+export function useTab(): Tab { return useStore(navStore).tab; }
+
+/** tab を開いたとき（開き直したときも）に fn を呼ぶ */
+export function useOnOpen(tab: Tab, fn: () => void): void {
+  const nav = useStore(navStore);
+  const key = nav.tab === tab ? nav.seq : -1;
+  useEffect(() => { if (key >= 0) fn(); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export function renderCurrentSection(): void {
-  const current = document.querySelector<HTMLElement>('.sec.active');
-  sw(current ? current.id.replace('sec-', '') : 'home');
-}
+// ---------- ログイン画面 ----------
+/** start: 起動したばかり（ログイン画面を出したまま、確かめている）・login: ログイン画面・app: ログインした */
+export type Phase = 'start' | 'login' | 'app';
+export const sessionStore = createStore<{ phase: Phase; email: string }>({ phase: 'start', email: '' });
 
-function showLoginScreen(): void {
-  elementById('login-screen').style.display = 'flex';
-  document.querySelector<HTMLElement>('.app')!.style.display = 'none';
-  document.querySelector<HTMLElement>('.bottom-nav')!.style.display = 'none';
-  elementById('top-actions').hidden = true;
-}
-
-function hideLoginScreen(user: User): void {
-  elementById('login-screen').style.display = 'none';
-  document.querySelector<HTMLElement>('.app')!.style.display = 'block';
-  document.querySelector<HTMLElement>('.bottom-nav')!.style.display = ''; // 並べ方は CSS（css/parts.css の .bottom-nav。D45）
-  elementById('top-actions').hidden = false;
-  elementById('account-email').textContent = user.email || '';
-}
-
-function updateSyncStatus(): void {
-  const pill = elementById('sync-pill');
-  pill.hidden = !state.outbox.length;
-  pill.textContent = `送信待ち ${state.outbox.length}件`;
-}
-
-function showSyncBanner(message: string, actions: BannerAction[]): void {
-  elementById('sync-banner-msg').textContent = message;
-  const box = elementById('sync-banner-actions');
-  box.innerHTML = '';
-  actions.forEach(action => {
-    const button = document.createElement('button');
-    button.className = 'btn sm' + (action.primary ? ' primary' : '');
-    button.textContent = action.label;
-    button.addEventListener('click', action.onclick);
-    box.appendChild(button);
-  });
-  elementById('sync-banner').classList.add('show');
-}
-
-function hideSyncBanner(): void { elementById('sync-banner').classList.remove('show'); }
+// ---------- 同期の知らせ（保存の失敗・別の端末との競合） ----------
+export const bannerStore = createStore<{ show: boolean; message: string; actions: BannerAction[] }>({ show: false, message: '', actions: [] });
 
 // 通知を押してアプリが開いたとき（?tab=〇〇）、その画面を開く。1回だけ（開いたら URL から消す）
 function openTabFromUrl(): void {
@@ -128,10 +57,14 @@ function openTabFromUrl(): void {
 }
 
 export const appUi: UiPort & AuthUi = {
-  showBanner: showSyncBanner, hideBanner: hideSyncBanner, renderCurrentSection, updateSyncStatus,
+  showBanner: (message, actions) => bannerStore.set({ show: true, message, actions }),
+  hideBanner: () => bannerStore.set(b => (b.show ? { ...b, show: false } : b)),
+  renderCurrentSection,
+  updateSyncStatus: () => {}, // 送信待ちの件数は、画面（SyncPill）が state.outbox から読む
   hasOpenModal: () => !!document.querySelector('.mbg.open'), downloadJson,
-  showLogin: showLoginScreen, hideLogin: hideLoginScreen,
-  renderFirst: () => { renderHome(); void renderCal(); openTabFromUrl(); },
+  showLogin: () => sessionStore.set(s => ({ ...s, phase: 'login' })),
+  hideLogin: (user: User) => sessionStore.set({ phase: 'app', email: user.email || '' }),
+  renderFirst: openTabFromUrl, // ホームとカレンダーは、データが読めたら画面が自分で描く
   showStartupTasks: () => { maybeShowStartupTasks(); void maybeShowWeeklyReview(); }, // 「今日のタスク」のあとに、週1回のふりかえり（D49）
   reload: () => location.reload(),
 };

@@ -1,4 +1,5 @@
 // D18 手順5。HTML と画面のコードがグローバルなイベント名に頼らないことを確かめる。
+// 画面は React（D50）なので、ボタンなどは onClick={...} でつなぐ（HTML の onclick="..." は使わない）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -6,7 +7,7 @@ import * as ui from '../src/ui.ts';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const srcFiles = readdirSync(new URL('../src/', import.meta.url), { recursive: true }).map(f => String(f).split('\\').join('/'))
-  .filter(f => f.endsWith('.ts')).map(f => `src/${f}`);
+  .filter(f => f.endsWith('.ts') || f.endsWith('.tsx')).map(f => `src/${f}`);
 
 test('HTML と画面がイベント属性を使わない', () => {
   for (const path of ['index.html', ...srcFiles]) {
@@ -25,5 +26,5 @@ test('画面のモジュールは window の関数を直接呼ばない', () => 
 });
 
 test('画面の部品（src/ui.ts）が出すもの', () => {
-  assert.deepEqual(Object.keys(ui).sort(), ['checkRow', 'dialogById', 'downloadJson', 'el', 'elementById', 'escapeHtml', 'imageById', 'inputById', 'openSheet', 'selectById', 'svgById', 'textareaById', 'toast']);
+  assert.deepEqual(Object.keys(ui).sort(), ['downloadJson', 'elementById', 'escapeHtml', 'svgById', 'toast', 'toastStore']);
 });

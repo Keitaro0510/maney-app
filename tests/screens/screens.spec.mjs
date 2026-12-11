@@ -351,11 +351,8 @@ test('カレンダーの描画後に作るボタンとキーボード操作', as
   await cell.press('Space');
   await expect(page.locator('#day-detail')).toBeVisible();
 
-  const deletePlanButton = page.locator('#day-detail [data-cal-action="delete-plan"]');
-  const planId = await deletePlanButton.getAttribute('data-id');
-  await deletePlanButton.evaluate(button => { button.dataset.id = 'old-record'; });
-  await deletePlanButton.click();
-  await expect(page.locator('#day-detail [data-cal-action="delete-plan"]')).toHaveAttribute('data-id', planId);
+  // 消すボタンは、描いたときの記録の id で消す（React。D50）。ボタンの data-id は、画面比較のための印で、押したときには読まない
+  await expect(page.locator('#day-detail [data-cal-action="delete-plan"]')).toHaveAttribute('data-id', /^c0000000-/);
 
   await page.locator('#day-detail [data-cal-action="edit-plan"]').click();
   await expect(page.locator('#plan-mbg')).toHaveClass(/open/);
@@ -440,8 +437,9 @@ test('家計簿の選択肢と毎月のお金の編集シート', async ({ page 
   await page.locator('#ldg-name').fill('イベント登録の家計簿確認');
   await page.locator('#ldg-mbg [data-ledger-action="save-add"]').click();
   await expect(page.locator('#ldg-mbg')).not.toHaveClass(/open/);
+  // 今日のまとまりは、上で開いたまま（保存しても、開いていたまとまりは閉じない。D50）
   const addedGroup = page.locator('#ldg-list .ldg-day-group').filter({ hasText: 'イベント登録の家計簿確認' });
-  await addedGroup.locator('.ldg-day-header').click();
+  await expect(addedGroup.locator('.ldg-day-header')).toHaveAttribute('aria-expanded', 'true');
   await addedGroup.locator('.ri').filter({ hasText: 'イベント登録の家計簿確認' }).locator('[data-ledger-action="list-delete"]').click();
   await expect(page.locator('#ldg-list')).not.toContainText('イベント登録の家計簿確認');
 
@@ -492,9 +490,8 @@ test('家計簿をカード払いで追加し、編集して口座払いにし�
   await page.locator('#lde-pay-chips [data-ledger-action="select-edit-pay"]').nth(1).click(); // 口座
   await page.locator('#ldg-edit-mbg [data-ledger-action="save-edit"]').click();
   await expect(page.locator('#ldg-edit-mbg')).not.toHaveClass(/open/);
-  // 保存すると一覧を描き直すので、日のまとまりは閉じている。開き直す
-  await expect(group.locator('.ldg-day-header')).toHaveAttribute('aria-expanded', 'false');
-  await group.locator('.ldg-day-header').click();
+  // 保存しても、開いていた日のまとまりは閉じない（D50）
+  await expect(group.locator('.ldg-day-header')).toHaveAttribute('aria-expanded', 'true');
   await expect(item()).toContainText('口座');
   await expect(item()).toContainText('2,500');
   await expect(item()).toContainText(catName);

@@ -1,9 +1,6 @@
 <div id="sec-home" class="sec active">
 <div class="page-title">ホーム</div>
-<!-- いちばん大事な数字（D11・D22）: この先90日の残高の最低点（使えるお金）。足りないときはマイナスのまま。数えるのは src/money.ts -->
-<!-- マスコットの棒人間（D33・D42）。表情（姿勢）とセリフは src/mascot.ts、骨組みと動きは src/mascot-rig.ts。絵は SVG で、動かすのは src/mascot-motion.ts -->
 <div class="mascot" id="home-mascot">
-<!-- 動き（D41・D42）: 呼吸・押すと動きを選ぶシート（src/react/mascot-sheet.tsx）・ときどき小ワザ・記録でコインのお祝い・夜は座って眠る（Zzz）・記録が7日続くと王冠 -->
 <div class="mascot-stage">
 <button type="button" class="mascot-btn" id="home-mascot-btn" aria-label="棒人間の動きを選ぶ" aria-haspopup="dialog">
 <svg class="mascot-fig" viewBox="0 0 64 70" width="64" height="70" aria-hidden="true" focusable="false">
@@ -60,7 +57,6 @@
 </span>
 </div>
 </div>
-<!-- 使えるお金（いちばん大事な数字）。紙に青インクで大きく書き、簿記の締めの赤い二重線を引く（D45）。足りないときは赤ペン（.short） -->
 <section class="home-main" aria-labelledby="home-spendable-label">
 <h2 class="home-main-label" id="home-spendable-label">使えるお金</h2>
 <p class="home-main-amount" id="home-spendable">
@@ -75,7 +71,6 @@
 </p>
 <p class="home-main-note">現金の支出は、ATM で引き出したときに口座から引いています</p>
 </section>
-<!-- タスクの1行（D10）。今日・期限切れがあるときだけ出す。押すと、開いたときと同じ一覧を開く。中身は src/screens/tasks.ts の renderHomeTasks -->
 <button type="button" class="btn home-tasks" id="home-tasks" aria-label="タスク: 今日 1件、期限切れ 1件。一覧を開く">
 <span class="home-tasks-label">タスク</span>
 <span class="home-tasks-counts">
@@ -90,13 +85,11 @@
 <button class="btn quick-plan" id="home-add-plan">予定を追加</button>
 <button class="btn sumi quick-wd" id="home-open-atm">ATM</button>
 </div>
-<!-- Muse などからの提案（D46）。承認待ちがあるときだけ出す。中身は src/screens/proposals.ts -->
 <aside class="fusen home-proposals" id="home-proposals" aria-labelledby="home-proposals-title" hidden="">
 <h2 class="fusen-title" id="home-proposals-title">Muse からの提案</h2>
 <p class="home-proposals-text" id="home-proposals-text">承認待ちが 0 件あります</p>
 <button type="button" class="btn sm home-proposals-open" id="home-proposals-open" aria-haspopup="dialog">見て承認する</button>
 </aside>
-<!-- 今日のお知らせ（引き落とし日・給料日・締め日・今日のシフトと予定）。付箋に書く -->
 <div id="alerts-home">
 <aside class="fusen home-alerts" aria-labelledby="home-alerts-title">
 <h2 class="fusen-title" id="home-alerts-title">今日のお知らせ</h2>
@@ -106,7 +99,6 @@
 </ul>
 </aside>
 </div>
-<!-- これからのお金の動き（D11: 2週間の給料・引き落とし・予定など。src/money.ts の upcoming） -->
 <section class="card home-upcoming" aria-labelledby="home-upcoming-title">
 <h2 class="st" id="home-upcoming-title">これからのお金の動き <span class="home-st-note">（2週間）</span>
 </h2>
@@ -125,7 +117,6 @@
 </li>
 </ul>
 </section>
-<!-- くわしく（D11）: 押すと下から画面が出る。中身は #home-more（#71） -->
 <button type="button" class="btn home-tasks home-more-btn" id="home-more-btn" aria-haspopup="dialog">
 <span class="home-more-copy">
 <span class="home-more-title">くわしく見る</span>

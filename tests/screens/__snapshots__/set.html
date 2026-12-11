@@ -1,19 +1,18 @@
 <div id="sec-set" class="sec active">
 <div class="page-title">設定</div>
-<!-- まとまりの名前はマステ（D45）。中は紙に直接書き、押せるものだけシールにする -->
 <section class="card set-part">
 <h2 class="tape-label bleed">口座と予算</h2>
 <div class="fg">
 <label for="set-bal">口座残高（基準日の時点）</label>
-<input id="set-bal" type="number" inputmode="numeric" placeholder="150000">
+<input id="set-bal" inputmode="numeric" placeholder="150000" type="number" value="120000">
 </div>
 <div class="fg">
 <label for="set-bal-date">基準日</label>
-<input type="date" id="set-bal-date">
+<input id="set-bal-date" type="date" value="2026-10-01">
 </div>
 <div class="fg">
 <label for="set-bud">月の目標予算 (¥)</label>
-<input id="set-bud" type="number" inputmode="numeric" placeholder="80000">
+<input id="set-bud" inputmode="numeric" placeholder="80000" type="number" value="80000">
 </div>
 </section>
 <section class="card set-part">
@@ -23,7 +22,7 @@
 <div class="fg">
 <label for="set-close">締め日</label>
 <select id="set-close">
-<option value="31">月末（末日）</option>
+<option value="31" selected="">月末（末日）</option>
 <option value="15">15日</option>
 <option value="20">20日</option>
 <option value="25">25日</option>
@@ -31,7 +30,7 @@
 </div>
 <div class="fg">
 <label for="set-pay">支払日（翌月何日）</label>
-<input id="set-pay" type="number" inputmode="numeric" min="1" max="31" value="10">
+<input id="set-pay" inputmode="numeric" min="1" max="31" type="number" value="10">
 </div>
 </div>
 <div class="info-box" id="shift-cycle-preview">締め日: 月末　→　翌月10日に口座に入金</div>
@@ -40,7 +39,7 @@
 <h2 class="tape-label bleed">今年の収入</h2>
 <div class="fg">
 <label for="set-other-inc">今年の確定収入（バイト以外の給与）</label>
-<input id="set-other-inc" type="number" inputmode="numeric" placeholder="0">
+<input id="set-other-inc" inputmode="numeric" placeholder="0" type="number" value="">
 </div>
 </section>
 <section class="card set-part">
@@ -60,7 +59,7 @@
 </span>
 </div>
 <div class="set-add-row">
-<input id="new-cat-exp" class="write" placeholder="新しいカテゴリ名" aria-label="新しい支出のカテゴリ名">
+<input id="new-cat-exp" class="write" placeholder="新しいカテゴリ名" aria-label="新しい支出のカテゴリ名" value="">
 <button class="btn" id="add-cat-exp">追加</button>
 </div>
 <h3 class="st set-sub">収入</h3>
@@ -71,29 +70,28 @@
 </span>
 </div>
 <div class="set-add-row">
-<input id="new-cat-inc" class="write" placeholder="新しいカテゴリ名" aria-label="新しい収入のカテゴリ名">
+<input id="new-cat-inc" class="write" placeholder="新しいカテゴリ名" aria-label="新しい収入のカテゴリ名" value="">
 <button class="btn" id="add-cat-inc">追加</button>
 </div>
 </section>
-<!-- クレジットカード（src/screens/cards.ts） -->
 <section class="card set-part">
 <h2 class="tape-label bleed">クレジットカード</h2>
 <div class="fg">
 <label for="cn-name">カード名</label>
-<input id="cn-name" placeholder="楽天カード、エポスカードなど">
+<input id="cn-name" placeholder="楽天カード、エポスカードなど" value="">
 </div>
 <div class="fgr">
 <div class="fg">
 <label for="cn-close">締め日</label>
 <div class="set-close-row">
-<input id="cn-close" type="number" inputmode="numeric" min="1" max="31" placeholder="15">
+<input id="cn-close" inputmode="numeric" min="1" max="31" placeholder="15" type="number" value="">
 <label class="set-eom">
-<input type="checkbox" id="cn-close-eom"> 末日</label>
+<input id="cn-close-eom" type="checkbox"> 末日</label>
 </div>
 </div>
 <div class="fg">
 <label for="cn-bill">引き落とし日</label>
-<input id="cn-bill" type="number" inputmode="numeric" min="1" max="31" placeholder="27">
+<input id="cn-bill" inputmode="numeric" min="1" max="31" placeholder="27" type="number" value="">
 </div>
 </div>
 <div id="cn-cycle-preview" class="cycle-box" style="display: none;">
@@ -141,7 +139,7 @@
 <span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">6月27日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年6月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="5" data-estimated="980">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年6月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="5" data-estimated="980" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -149,7 +147,7 @@
 <span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">7月27日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年7月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="6" data-estimated="980">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年7月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="6" data-estimated="980" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -157,7 +155,7 @@
 <span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">8月27日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年8月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="7" data-estimated="980">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年8月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="7" data-estimated="980" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -165,7 +163,7 @@
 <span class="bill-hist-est">推定 ¥980<span class="bill-hist-sub">9月27日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年9月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="8" data-estimated="980">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年9月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="8" data-estimated="980" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -174,7 +172,7 @@
 <span class="bill-hist-diff">家計簿との差 +¥3,120</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年10月の引き落としの実績額" value="4100" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="9" data-estimated="980">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年10月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="9" data-estimated="980" type="number" value="4100">
 <span class="act-badge">入力済</span>
 </span>
 </div>
@@ -183,7 +181,7 @@
 <span class="bill-hist-est">推定 ¥3,980<span class="bill-hist-sub">11月27日引き落とし（確定待ち）</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年11月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="10" data-estimated="3980">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年11月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c1" data-year="2026" data-month="10" data-estimated="3980" type="number" value="">
 </span>
 </div>
 </div>
@@ -230,7 +228,7 @@
 <span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">6月10日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年6月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="5" data-estimated="1200">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年6月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="5" data-estimated="1200" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -238,7 +236,7 @@
 <span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">7月10日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年7月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="6" data-estimated="1200">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年7月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="6" data-estimated="1200" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -246,7 +244,7 @@
 <span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">8月10日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年8月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="7" data-estimated="1200">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年8月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="7" data-estimated="1200" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -254,7 +252,7 @@
 <span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">9月10日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年9月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="8" data-estimated="1200">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年9月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="8" data-estimated="1200" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -262,7 +260,7 @@
 <span class="bill-hist-est">推定 ¥1,200<span class="bill-hist-sub">10月10日引き落とし</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年10月の引き落としの実績額" value="" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="9" data-estimated="1200">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年10月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="9" data-estimated="1200" type="number" value="">
 </span>
 </div>
 <div class="bill-hist-row">
@@ -271,7 +269,7 @@
 <span class="bill-hist-diff">家計簿との差 +¥300</span>
 </span>
 <span class="bill-hist-input">
-<input class="write" type="number" inputmode="numeric" placeholder="実績額" aria-label="2026年11月の引き落としの実績額" value="2700" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="10" data-estimated="2400">
+<input class="write" inputmode="numeric" placeholder="実績額" aria-label="2026年11月の引き落としの実績額" data-card-action="bill-change" data-card-id="c0000000-0000-4000-8000-0000000000c2" data-year="2026" data-month="10" data-estimated="2400" type="number" value="2700">
 <span class="act-badge">入力済</span>
 </span>
 </div>
@@ -298,7 +296,6 @@
 </div>
 </div>
 </section>
-<!-- データの書き出し・読み込み（D13。src/screens/backup.ts） -->
 <section class="card set-part">
 <h2 class="tape-label bleed">データの書き出し・読み込み</h2>
 <p class="backup-note">すべてのデータを JSON のファイルに書き出します。何かあったときに、このファイルを読み込むと、書き出したときの状態に戻せます。</p>
@@ -306,18 +303,17 @@
 <button type="button" class="ui-btn" id="backup-export-btn">書き出す</button>
 <button type="button" class="ui-btn" id="backup-import-btn">ファイルから読み込む</button>
 </div>
-<input type="file" id="backup-file" accept=".json,application/json" hidden="">
+<input id="backup-file" accept=".json,application/json" hidden="" type="file">
 <div class="backup-err" id="backup-err" role="alert" hidden="">
 </div>
 </section>
-<!-- カレンダーの共有（D39。src/screens/share-settings.ts）。相手には予定とシフトだけ見える。予算・カード・メモは見えない -->
 <section class="card set-part">
 <h2 class="tape-label bleed">カレンダーの共有</h2>
 <p class="share-note">コードを渡した相手が申請し、あなたが承認すると、相手があなたの予定とシフトを見られます（見るだけ。予算・カード・メモは見えません）。申請には、自分の名前の設定が要ります（申請を受けた人には、この名前だけが見えます。メールアドレスは見えません）。お互いに見るには、両方で申請と承認をします。</p>
 <div class="fg">
 <label for="share-name">あなたの名前（申請したとき、相手に見えます）</label>
 <div class="share-code-row">
-<input id="share-name" type="text" maxlength="20" placeholder="例: たろう">
+<input id="share-name" maxlength="20" placeholder="例: たろう" type="text" value="">
 <button type="button" class="ui-btn sm" id="share-name-save">保存</button>
 </div>
 </div>
@@ -331,11 +327,11 @@
 </div>
 <div class="fg">
 <label for="share-code-input">相手のコードで申請する</label>
-<input id="share-code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx">
+<input id="share-code-input" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" type="text" value="">
 </div>
 <div class="fg">
 <label for="share-nick">相手の呼び名（切り替えに出ます）</label>
-<input id="share-nick" type="text" maxlength="20" placeholder="彼女">
+<input id="share-nick" maxlength="20" placeholder="彼女" type="text" value="">
 </div>
 <button type="button" class="ui-btn" id="share-request">申請する</button>
 <div class="form-err share-msg" id="share-msg" role="alert" hidden="">
@@ -344,7 +340,6 @@
 <div class="empty share-empty">まだ誰ともつながっていません</div>
 </div>
 </section>
-<!-- 通知（Issue #189・D36。src/screens/push-settings.ts）。朝の予定・タスクを、この端末に知らせる。金額は入れない -->
 <section class="card set-part">
 <h2 class="tape-label bleed">通知</h2>
 <p class="share-note">朝に、今日の予定と期限のタスクを知らせます（金額は入れません）。端末ごとに「通知を受け取る」を押します。</p>
@@ -357,7 +352,6 @@
 <div class="form-err push-msg" id="push-msg" role="alert" hidden="">
 </div>
 </section>
-<!-- アカウント（いちばん下。D10） -->
 <section class="card set-part">
 <h2 class="tape-label bleed">アカウント</h2>
 <p class="account-email">ログイン中: <span id="account-email" class="hand">screens@example.test</span>

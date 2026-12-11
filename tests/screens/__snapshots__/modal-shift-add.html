@@ -12,11 +12,11 @@
 <div class="fgr">
 <div class="fg">
 <label for="m-start">出勤</label>
-<input type="time" id="m-start" value="09:00">
+<input id="m-start" type="time" value="09:00">
 </div>
 <div class="fg">
 <label for="m-end">退勤</label>
-<input type="time" id="m-end" value="17:00" aria-describedby="m-time-err" aria-invalid="false">
+<input id="m-end" aria-describedby="m-time-err" aria-invalid="false" type="time" value="17:00">
 </div>
 </div>
 <div class="form-err" id="m-time-err" role="alert" hidden="">退勤は、出勤より後の時刻にしてください（日をまたぐシフトは登録できません）</div>
@@ -28,7 +28,7 @@
 <button type="button" class="pay-chip" data-shift-action="rest" data-minutes="60" aria-pressed="false">60分</button>
 <button type="button" class="pay-chip" data-shift-action="rest" data-minutes="90" aria-pressed="false">90分</button>
 </div>
-<input type="number" inputmode="numeric" id="m-rest" value="0" min="0" step="5" placeholder="例: 60">
+<input inputmode="numeric" id="m-rest" min="0" step="5" placeholder="例: 60" type="number" value="0">
 </div>
 <aside class="fusen flat no-tape shift-preview" aria-label="1日あたりの見込み">
 <p class="fusen-title">1日あたりの見込み</p>
