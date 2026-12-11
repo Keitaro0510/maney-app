@@ -1,0 +1,63 @@
+<div data-open="" data-swipe-direction="down" id="shift-edit-sheet" aria-labelledby="shift-edit-sheet-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet " style="--drawer-swipe-movement-x: 0px; --drawer-swipe-movement-y: 0px; --drawer-swipe-progress: 0; --nested-drawers: 0; --drawer-snap-point-offset: 0px; --drawer-swipe-strength: 1; --drawer-frontmost-height: 546px;">
+<div class="grab" aria-hidden="true">
+</div>
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
+</path>
+</svg>
+</button>
+<h2 id="shift-edit-sheet-title">シフトを直す</h2>
+<button type="button" class="gcirc tintc" id="se-ok" aria-label="保存">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 12.5l4.5 4.5L19 7.5">
+</path>
+</svg>
+</button>
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="sh-body">
+<p class="k-amt num sf-amt" aria-live="polite">
+<span class="yen">¥</span>
+<span id="se-total">7,171</span>
+</p>
+<p class="foot k-note">5時間（深夜 0.8時間）・交通費 ¥400 を含む</p>
+<div class="group">
+<div class="row">
+<span class="grow">バイト先</span>
+<div class="seg" role="radiogroup" aria-label="バイト先" id="se-job" style="--n: 1;">
+<button type="button" role="radio" aria-checked="true">カフェ</button>
+</div>
+</div>
+<label class="row" for="se-date">
+<span class="grow">日付</span>
+<input id="se-date" type="date" value="2026-11-07">
+</label>
+</div>
+<div class="group">
+<label class="row" for="se-a">
+<span class="grow">始まり</span>
+<input id="se-a" type="time" value="17:00">
+</label>
+<label class="row" for="se-b">
+<span class="grow">終わり</span>
+<input id="se-b" aria-invalid="false" aria-describedby="se-time-err" type="time" value="23:00">
+</label>
+</div>
+<p class="foot sf-err" id="se-time-err" role="alert" hidden="">終わりは、始まりより後の時刻にしてください（日をまたぐシフトは入れられません）</p>
+<div class="group">
+<div class="row">
+<span class="grow">休憩</span>
+<div class="seg" role="radiogroup" aria-label="休憩" id="se-rest" style="--n: 4;">
+<button type="button" role="radio" aria-checked="false">なし</button>
+<button type="button" role="radio" aria-checked="false">30分</button>
+<button type="button" role="radio" aria-checked="true">60分</button>
+<button type="button" role="radio" aria-checked="false">ほか</button>
+</div>
+</div>
+</div>
+<button type="button" class="btn sf-del" id="se-del">このシフトを消す</button>
+</div>
+</div>
+</div>
