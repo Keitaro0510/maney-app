@@ -1,4 +1,4 @@
-// 週1回のふりかえりのポップアップ（D49 の 3）。計算と文は ../weekly-review.ts。
+// 週1回のふりかえりのポップアップ（D49 の 3・D50）。計算と文は ../weekly-review.ts。
 // - 日曜の21時を過ぎてアプリを開くと、その週（月〜日）のふりかえりを、真ん中にふわっと出す。×で閉じたら、その週はもう出さない（端末に覚える）
 // - 開いたときの「今日のタスク」が出ているときは、それを閉じてから出す
 // - 通知は送らない。決まった場所にも置かない（D49）
@@ -7,28 +7,30 @@ import { state } from '../state.ts';
 import { currentRows, userKey } from '../sync.ts';
 import { getToday } from '../dates.ts';
 import { getSupa } from '../supa.ts';
-import * as MoneyUI from '../ui.ts';
-import { el } from '../ui.ts';
 import { ledgerEntries } from '../ledger.ts';
 import type { DbRows } from '../rows.ts';
 import { weeklyReview, reviewWeekStart, reviewInputFromRows, gymFromRows, addDays, type GymRows, type ReviewGymWorkout } from '../weekly-review.ts';
+import { createStore } from '../store.ts';
+import { useStore } from '../react/store.ts';
+import { CloseIcon, Sheet } from '../react/parts.tsx';
 
 // 端末に覚えること: 閉じた週（月曜の日付）。これと同じか後の週は、もう出さない
 const SEEN = 'weeklyReviewSeen';
 function readSeen(): string | null { try { return localStorage.getItem(userKey(SEEN)); } catch { return null; } }
 function writeSeen(week: string): void { try { localStorage.setItem(userKey(SEEN), week); } catch { /* 覚えられなくても続ける */ } }
 
+type Review = ReturnType<typeof weeklyReview>;
+/** いま出しているふりかえり（week: 閉じたら覚える週） */
+const reviewStore = createStore<{ open: boolean; week: string | null; review: Review | null; claudeText: string | null }>({ open: false, week: null, review: null, claudeText: null });
+function markSeen(): void { const w = reviewStore.get().week; if (w) writeSeen(w); }
 let loading = false;
-/** いま出しているふりかえりの週（閉じたら覚える） */
-let shownWeek: string | null = null;
-function markSeen(): void { if (shownWeek) writeSeen(shownWeek); }
 
 /** ジムの記録（weekEnd までの全部）。読めなければ null */
 async function loadGym(weekEnd: string): Promise<ReviewGymWorkout[] | null> {
   try {
     const supa = getSupa();
     const PAGE = 1000;
-    const pages = async <T>(make: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> => {
+    const pages = async <T,>(make: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> => {
       const out: T[] = [];
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await make(from, from + PAGE - 1);
@@ -62,28 +64,12 @@ async function loadClaudeText(week: string): Promise<string | null> {
 }
 
 /**
- * ふりかえりを描く。Claude が書いた文があれば、それを先に出し、アプリが数えた数字は「もとの数字」として畳んで下に置く（段階2）。
- * Claude の文は、文字としてだけ出す（HTML として読まない）。空の行で段落を分ける
+ * ほかの画面が開いているか。「今日のタスク」が出ていたら、閉じたあとにもう一度試す。ほかの画面が開いていれば、今回は出さない
  */
-function render(review: ReturnType<typeof weeklyReview>, claudeText: string | null): void {
-  // 日曜の夜（ふりかえる週のうち）に開けば「今週」、次の週に入ってから開けば「先週」
-  MoneyUI.elementById('weekly-review-title').textContent = getToday() <= review.weekEnd ? '今週のふりかえり' : '先週のふりかえり';
-  MoneyUI.elementById('weekly-review-range').textContent = review.range;
-  const sections = review.sections.map(s =>
-    el('section', { className: `weekly-review-sec weekly-review-${s.key}` }, [
-      el('h3', { className: 'weekly-review-sec-title', textContent: s.title }),
-      el('ul', {}, s.lines.map(line => el('li', { textContent: line }))),
-    ]));
-  const body = MoneyUI.elementById('weekly-review-body');
-  if (!claudeText) { body.replaceChildren(...sections); return; }
-  const paragraphs = claudeText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-  body.replaceChildren(
-    el('div', { className: 'weekly-review-claude' }, [
-      ...paragraphs.map(p => el('p', { textContent: p })),
-      el('p', { className: 'weekly-review-by', textContent: 'Claude が数字をもとに書きました' }),
-    ]),
-    el('details', { className: 'weekly-review-numbers' }, [el('summary', { textContent: 'もとの数字' }), ...sections]),
-  );
+function otherScreenOpen(): boolean {
+  const open = document.querySelector('dialog[open]');
+  if (open?.id === 'task-startup') open.addEventListener('close', () => void maybeShowWeeklyReview(), { once: true });
+  return !!open || !!document.querySelector('.mbg.open');
 }
 
 /**
@@ -96,28 +82,49 @@ export async function maybeShowWeeklyReview(): Promise<void> {
   const seen = readSeen();
   if (seen && seen >= week) return;
   if (!ledgerEntries(currentRows()).some(l => l.date <= weekEnd)) return; // 使い始めたばかり
-  const open = document.querySelector('dialog[open]');
-  if (open) {
-    // 「今日のタスク」が出ていたら、閉じたあとに出す。ほかの画面が開いていれば、今回は出さない
-    if (open.id === 'task-startup') open.addEventListener('close', () => void maybeShowWeeklyReview(), { once: true });
-    return;
-  }
-  if (document.querySelector('.mbg.open')) return;
+  if (otherScreenOpen()) return;
   loading = true;
   try {
     const [gym, claudeText] = await Promise.all([loadGym(weekEnd), loadClaudeText(week)]);
     const review = weeklyReview(reviewInputFromRows(currentRows() as DbRows, getToday(), gym), week);
-    if (document.querySelector('.mbg.open, dialog[open]')) return; // 読んでいるあいだに、ほかの画面が開いた
-    render(review, claudeText);
-    const dialog = MoneyUI.dialogById('weekly-review');
-    shownWeek = week;
-    // ×で閉じたときはすぐ覚える（close の合図は少し遅れて届くことがある）。Esc などで閉じたときは close で覚える
-    dialog.addEventListener('close', markSeen, { once: true });
-    MoneyUI.openSheet(dialog, null);
+    // 「今日のタスク」は、画面（React）が描いてから開くので、読んでいるあいだに開いていることが多い。もう一度確かめる
+    if (otherScreenOpen()) return;
+    reviewStore.set({ open: true, week, review, claudeText });
   } finally { loading = false; }
 }
 
-/** 閉じるボタン（起動時に1回だけ登録する） */
-export function bindWeeklyReview(): void {
-  MoneyUI.elementById('weekly-review-close').addEventListener('click', () => { markSeen(); MoneyUI.dialogById('weekly-review').close(); });
+/**
+ * ふりかえりの画面。Claude が書いた文があれば、それを先に出し、アプリが数えた数字は「もとの数字」として畳んで下に置く（段階2）。
+ * Claude の文は、文字としてだけ出す（HTML として読まない）。空の行で段落を分ける
+ */
+export function WeeklyReview() {
+  const s = useStore(reviewStore);
+  const review = s.review;
+  // ×で閉じたときも、Esc などで閉じたときも、その週を覚える
+  const close = (): void => { markSeen(); reviewStore.set(c => (c.open ? { ...c, open: false } : c)); };
+  const sections = review?.sections.map(sec => (
+    <section key={sec.key} className={`weekly-review-sec weekly-review-${sec.key}`}>
+      <h3 className="weekly-review-sec-title">{sec.title}</h3>
+      <ul>{sec.lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
+    </section>
+  ));
+  const paragraphs = s.claudeText ? s.claudeText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean) : [];
+  return (
+    <Sheet open={s.open} onClose={close} className="sheet task-startup-dialog weekly-review-dialog" id="weekly-review" aria-labelledby="weekly-review-title">
+      <div className="sheet-head">
+        {/* 日曜の夜（ふりかえる週のうち）に開けば「今週」、次の週に入ってから開けば「先週」 */}
+        <div><h2 id="weekly-review-title">{review && getToday() > review.weekEnd ? '先週のふりかえり' : '今週のふりかえり'}</h2><div className="task-startup-date" id="weekly-review-range">{review?.range}</div></div>
+        <button type="button" className="icon-btn" aria-label="閉じる" id="weekly-review-close" onClick={close}><CloseIcon /></button>
+      </div>
+      <div id="weekly-review-body">
+        {!paragraphs.length ? sections : <>
+          <div className="weekly-review-claude">
+            {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+            <p className="weekly-review-by">Claude が数字をもとに書きました</p>
+          </div>
+          <details className="weekly-review-numbers"><summary>もとの数字</summary>{sections}</details>
+        </>}
+      </div>
+    </Sheet>
+  );
 }

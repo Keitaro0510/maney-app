@@ -25,6 +25,7 @@ let shownMood: Mood = 'normal'; // 表示している表情（お祝いのあい
 let night = false;
 let crown = false;
 let lineTimer: ReturnType<typeof setTimeout> | undefined;
+let lineHeld = false;
 let moodTimer: ReturnType<typeof setTimeout> | undefined;
 let moodHold = false; // お祝いの表情を出しているあいだ
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -130,9 +131,13 @@ function play(name: PlayName): void {
 function showLine(text: string, ms = 4500): void {
   if (!deps) return;
   deps.setLine(text);
+  lineHeld = true;
   clearTimeout(lineTimer);
-  lineTimer = setTimeout(() => deps?.setLine(baseLine), ms);
+  lineTimer = setTimeout(() => { lineHeld = false; deps?.setLine(baseLine); }, ms);
 }
+
+/** ひとこと（お祝い・眠そうな返事）を出している最中か。そのあいだは、画面を描き直しても、ふだんのセリフで上書きしない */
+export const mascotLineHeld = (): boolean => lineHeld;
 
 /** しばらく別の表情（姿勢）にする（お祝いのとき）。しばらくしたら、ふだんに戻す */
 function showMood(mood: Mood, ms: number): void {

@@ -1,7 +1,7 @@
 // ログインと起動の流れ（D19 の手順5）。
 // - 状態は src/state.ts、保存・送信・読み込みは src/sync.ts
 // - DOM には触らず、src/main.ts から渡す AuthUi だけを呼ぶ（ログイン画面・最初の描画・開いたときのタスク・読み込み直し）
-// - HTML のログイン・ログアウトボタンは src/bootstrap.ts がイベントを登録する
+// - ログイン・ログアウトのボタンは、画面（src/app.tsx・src/screens/settings.tsx）がここの関数を呼ぶ
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { Op, Server } from './data.ts';
 import { state } from './state.ts';

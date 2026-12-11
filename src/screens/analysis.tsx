@@ -1,9 +1,7 @@
 // 分析（D28）。家計簿タブの「分析」の中に、React で作るグラフを足していく場所。
-// 今あるグラフ（カテゴリのドーナツ・日別の棒）は、移すまで ledger.ts がそのまま描く。
+// 前からあるグラフ（カテゴリのドーナツ・日別の棒）は、ledger.tsx が下に描く。
 // 見た目は方眼のノート（D45）: まとまりの名前はマステ、目盛りと気づきは手書き、色は ledger-ink.ts でトークンから読む
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import * as ui from '../ui.ts';
-import { mountReact } from '../react/mount.tsx';
 import { useAppState } from '../react/use-app-state.ts';
 import { currentRows, rowsOf, currentSettings } from '../sync.ts';
 import { ledgerEntries } from '../ledger.ts';
@@ -12,7 +10,7 @@ import { getNow, getToday, DAYS } from '../dates.ts';
 import { monthlyTotals, incomeSummary, dailyExpenseHeat, averageWage, fmtHours, spendInWork, categoryTrend, OTHER_CAT, dayOfMonthAverages, averageOnDays, eventDaySet, compareEventDays, weekdayAverages, weekdayRangeStart, topWeekday, type WeekdayRange, type SpendPeriod, type MonthTotal, type MonthHeat } from '../analysis.ts';
 import { jobPayDay, activeJobs, allJobs, allShifts } from '../shifts.ts';
 import { activeCards } from '../cards.ts';
-import { yearConfirmedIncome, yearEstimatedIncome } from './shift.ts';
+import { yearConfirmedIncome, yearEstimatedIncome } from './shift.tsx';
 
 const yen = (n: number): string => (n < 0 ? '-' : '') + '¥' + Math.abs(n).toLocaleString();
 
@@ -373,8 +371,10 @@ function WorkHoursCard({ period, wage, label }: { period: SpendPeriod; wage: num
   );
 }
 
-/** 分析の画面。ここに、グラフの部品を1つずつ足す（D28 の 1〜4） */
-function Analysis({ y, m, monthMode }: { y: number; m: number; monthMode: boolean }) {
+/** 分析の画面（#analysis-root の中身）。ここに、グラフの部品を1つずつ足す（D28 の 1〜4）。
+ *  y・m は家計簿で見ている月（m は 0 から）。monthMode は「月」の表示か（「年」のときは月のカレンダーを出さない）。
+ *  記録が変わったときは、useAppState の知らせで部品が自分で描き直す（D27） */
+export function Analysis({ y, m, monthMode }: { y: number; m: number; monthMode: boolean }) {
   useAppState();
   const ledger = ledgerEntries(currentRows()); // 家計簿の記録（D47 の手順3。データが変わると、上の useAppState で描き直す）
   const now = getNow();
@@ -392,11 +392,4 @@ function Analysis({ y, m, monthMode }: { y: number; m: number; monthMode: boolea
       <IncomeCard />
     </>
   );
-}
-
-/** 分析の画面を描く。「分析」を開くときと、家計簿で見ている月が変わったとき、ledger.ts の renderCharts から呼ばれる。
- *  記録が変わったときは、useAppState の知らせで部品が自分で描き直す（D27）。
- *  y・m は家計簿で見ている月（m は 0 から）。monthMode は「月」の表示か（「年」のときは月のカレンダーを出さない） */
-export function renderAnalysis(y: number, m: number, monthMode: boolean): void {
-  mountReact(ui.elementById('analysis-root'), <Analysis y={y} m={m} monthMode={monthMode} />);
 }

@@ -9,7 +9,7 @@
 </div>
 <div class="fg ldg-amount-fg">
 <label for="ldg-amount">金額（円）</label>
-<input type="number" inputmode="numeric" id="ldg-amount" placeholder="1500">
+<input inputmode="numeric" id="ldg-amount" placeholder="1500" type="number" value="">
 </div>
 <div class="fg" id="ldg-cat-wrap">
 <label>カテゴリ</label>
@@ -37,15 +37,15 @@
 </div>
 <div class="fg">
 <label for="ldg-name" id="ldg-name-label">名前</label>
-<input id="ldg-name" placeholder="ランチ、交通費など" aria-describedby="ldg-name-err">
+<input id="ldg-name" placeholder="ランチ、交通費など" aria-describedby="ldg-name-err" value="">
 <div class="form-err" id="ldg-name-err" role="alert" hidden="">毎月のお金には名前を入れてください（家賃・動画のサブスクなど）</div>
 </div>
 <div class="fg">
 <label for="ldg-date">日付</label>
-<input type="date" id="ldg-date">
+<input id="ldg-date" type="date" value="2026-11-12">
 </div>
 <label class="ldg-repeat">
-<input type="checkbox" id="ldg-repeat">
+<input id="ldg-repeat" type="checkbox">
 <span>毎月くり返す</span>
 </label>
 <div class="ldg-repeat-hint" id="ldg-repeat-hint" hidden="">

@@ -10,12 +10,12 @@
 </div>
 <div class="fg">
 <label for="task-title">やること</label>
-<input id="task-title" autocomplete="off" aria-describedby="task-title-err">
+<input id="task-title" autocomplete="off" aria-describedby="task-title-err" value="レポートを出す">
 <div class="form-err task-title-err" id="task-title-err" role="alert" hidden="">やることを書いてください</div>
 </div>
 <div class="fg">
 <label for="task-due">期限（なくてもよい）</label>
-<input id="task-due" type="date">
+<input id="task-due" type="date" value="2026-11-10">
 <div class="task-sheet-due">
 <button type="button" class="ui-btn sm" data-due="none">期限なし</button>
 <button type="button" class="ui-btn sm" data-due="today">今日</button>
@@ -40,7 +40,7 @@
 <div class="fg">
 <label for="task-tags">タグ <span class="task-tags-hint">複数は「、」で区切る</span>
 </label>
-<input id="task-tags" placeholder="仕事、就活など" autocomplete="off">
+<input id="task-tags" placeholder="仕事、就活など" autocomplete="off" value="">
 <div class="task-tag-suggestions" id="task-edit-tag-suggestions">
 </div>
 </div>

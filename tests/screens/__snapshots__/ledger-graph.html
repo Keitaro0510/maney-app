@@ -181,7 +181,6 @@
 <button type="button" class="tb2 active" aria-pressed="true">月</button>
 <button type="button" class="tb2" aria-pressed="false">年</button>
 </div>
-<!-- 分析（D28）：React で作るグラフ。新しいものを上に置く。動きは src/screens/analysis.tsx -->
 <div id="analysis-root">
 <section class="card ana-card">
 <h2 class="tape-label bleed">月ごとの収支の推移（直近12か月）</h2>
@@ -377,12 +376,72 @@
 </div>
 </section>
 </div>
-<!-- 毎月のお金（D14。動きは src/screens/monthly.ts） -->
 <div id="ldg-monthly-sec" style="display: none;">
 <p class="monthly-lead">家賃・サブスク・仕送りなど、毎月同じ日に動くお金です。残高の見込みに入ります（家計簿の記録には1件ずつは出ません）。</p>
 <button type="button" class="btn primary full ldg-add" data-ledger-action="open-monthly-add">
 <span aria-hidden="true">＋</span> 毎月のお金を入れる</button>
 <div id="monthly-list">
+<section class="card monthly-section">
+<h2 class="tape-label bleed monthly-section-title">続いているもの</h2>
+<button type="button" class="monthly-row">
+<span class="monthly-body">
+<span class="monthly-name">音楽</span>
+<span class="monthly-sub">毎月2日・Aカードで払う</span>
+</span>
+<span class="monthly-amount out">-¥980</span>
+<span class="row-go" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="monthly-row">
+<span class="monthly-body">
+<span class="monthly-name">新しい固定費</span>
+<span class="monthly-sub">毎月5日・Bカードで払う</span>
+</span>
+<span class="monthly-amount out">-¥1,200</span>
+<span class="row-go" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="monthly-row">
+<span class="monthly-body">
+<span class="monthly-name">奨学金</span>
+<span class="monthly-sub">毎月11日・口座に入金</span>
+</span>
+<span class="monthly-amount in">+¥20,000</span>
+<span class="row-go" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="monthly-row">
+<span class="monthly-body">
+<span class="monthly-name">仕送り</span>
+<span class="monthly-sub">毎月25日・口座に入金・2026年11月から</span>
+</span>
+<span class="monthly-amount in">+¥30,000</span>
+<span class="row-go" aria-hidden="true">
+</span>
+</button>
+<button type="button" class="monthly-row">
+<span class="monthly-body">
+<span class="monthly-name">家賃</span>
+<span class="monthly-sub">毎月27日・口座から引き落とし</span>
+</span>
+<span class="monthly-amount out">-¥50,000</span>
+<span class="row-go" aria-hidden="true">
+</span>
+</button>
+</section>
+<details class="card monthly-section monthly-ended">
+<summary>やめたもの（1件）</summary>
+<div class="monthly-note">やめる前の月の分は、残高の計算に入ったままです</div>
+<button type="button" class="monthly-row">
+<span class="monthly-body">
+<span class="monthly-name">ジム</span>
+<span class="monthly-sub">毎月13日・現金で払う・2026年9月〜2026年10月</span>
+</span>
+<span class="monthly-amount out">-¥7,700</span>
+<span class="row-go" aria-hidden="true">
+</span>
+</button>
+</details>
 </div>
 </div>
 </div>
