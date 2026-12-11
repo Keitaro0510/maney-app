@@ -1,0 +1,44 @@
+<div class="subpage open" id="set-data">
+<header class="nav on">
+<div class="nav-l">
+<button type="button" class="gcirc" id="set-data-back" aria-label="戻る">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 4.5 7.5 12l7.5 7.5">
+</path>
+</svg>
+</button>
+</div>
+<p class="nav-title" aria-hidden="true">書き出しと読み込み</p>
+<div class="nav-r">
+</div>
+</header>
+<div class="scroll">
+<h1 class="lt">書き出しと読み込み</h1>
+<div class="group " style="--inset: 58px;">
+<button type="button" class="row" id="backup-export-btn">
+<span class="ico" style="--c: #30B0C7;">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5">
+</path>
+<path d="M4.5 16.5V20h15v-3.5">
+</path>
+</svg>
+</span>
+<span class="grow">ファイルに書き出す</span>
+</button>
+<button type="button" class="row" id="backup-import-btn">
+<span class="ico" style="--c: #FF9500;">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 18V6M6.5 11.5 12 6l5.5 5.5">
+</path>
+</svg>
+</span>
+<span class="grow">ファイルから読み込む</span>
+</button>
+</div>
+<p class="foot">すべてのデータを JSON のファイルに書き出します。何かあったときに、このファイルを読み込むと、書き出したときの状態に戻せます。</p>
+<input id="backup-file" accept=".json,application/json" hidden="" type="file">
+<p class="set-err" id="backup-err" role="alert" hidden="">
+</p>
+</div>
+</div>

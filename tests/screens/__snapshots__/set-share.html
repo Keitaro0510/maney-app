@@ -1,0 +1,56 @@
+<div class="subpage open" id="set-share">
+<header class="nav on">
+<div class="nav-l">
+<button type="button" class="gcirc" id="set-share-back" aria-label="戻る">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 4.5 7.5 12l7.5 7.5">
+</path>
+</svg>
+</button>
+</div>
+<p class="nav-title" aria-hidden="true">カレンダーの共有</p>
+<div class="nav-r">
+</div>
+</header>
+<div class="scroll">
+<h1 class="lt">カレンダーの共有</h1>
+<h2 class="sec-h">つながっている人</h2>
+<div class="group " id="share-list">
+<div class="row">
+<span class="grow empty-in">まだ誰ともつながっていません</span>
+</div>
+</div>
+<h2 class="sec-h">あなたのコード</h2>
+<div class="group ">
+<div class="row share-code-row">
+<code id="share-code" class="share-code">xxxx-xxxx-xxxx-xxxx</code>
+<button type="button" class="btn sm tinted" id="share-copy">コピー</button>
+</div>
+<button type="button" class="row center red" id="share-reset">コードを作り直す</button>
+</div>
+<p class="foot">コードを渡した相手が申請し、あなたが承認すると、相手があなたの予定とシフトを見られます（見るだけ。予算・カード・メモは見えません）。</p>
+<h2 class="sec-h">あなたの名前</h2>
+<div class="group ">
+<div class="row">
+<input id="share-name" class="plain" maxlength="20" placeholder="例: たろう" aria-label="あなたの名前（申請したとき、相手に見えます）" autocomplete="off" enterkeyhint="done" type="text" value="">
+<button type="button" class="btn sm tinted" id="share-name-save">保存</button>
+</div>
+</div>
+<p class="foot">申請したとき、相手にはこの名前だけが見えます（メールアドレスは見えません）。申請するには、名前が要ります。</p>
+<h2 class="sec-h">相手のコードで申請する</h2>
+<div class="group ">
+<label class="row" for="share-code-input">
+<span>コード</span>
+<input id="share-code-input" class="plain r share-in num" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" type="text" value="">
+</label>
+<label class="row" for="share-nick">
+<span>呼び名</span>
+<input id="share-nick" class="plain r share-in" maxlength="20" placeholder="彼女（切り替えに出ます）" autocomplete="off" enterkeyhint="done" type="text" value="">
+</label>
+<button type="button" class="row center" id="share-request">申請する</button>
+</div>
+<p class="foot">お互いに見るには、両方で申請と承認をします。</p>
+<p class="set-err" id="share-msg" role="alert" hidden="">
+</p>
+</div>
+</div>
