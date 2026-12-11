@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>maney iPhone 案</title>
+<meta name="claude:search" content="家計簿アプリ maney のホーム画面の見本（3回目）。気に入ってもらえた「空」の部品と並びはそのままに、背景だけを4通りに変えて見比べる。空（昼と夜の空）・ムード（お金の状態で色が変わる）・景色（棒人間が立つ丘。丘の形が残高の見通し）・オーロラ（明るい地か暗い地に色の光）。これからのお金は、予定の一覧と残高の折れ線グラフを切り替えられる。数字キーで支出を記録するシートも試せる。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="color-scheme" content="light dark">
+<style>
+/* VOICE   毎日使うお金の道具。開くのが少し楽しみになる、色と手ざわり
+   IDEA    3回目。気に入ってもらえた「空」の部品と並び（大きな数字・棒人間・同じ幅の3つのボタン・これからのお金・月ごとの残高・4つの四角）はそのまま。背景だけを案ごとに変える
+   PICTURE 空: 昼と夜の空 / ムード: お金の状態で色が変わる地 / 景色: 棒人間が立つ丘。丘の形が残高の見通し / オーロラ: 明るい地か暗い地に色の光
+   COLOUR  案ごとの地の色に、白か墨の文字。いちばん目立つ色は「支出を記録」のボタンだけ
+   TYPE    iPhone の文字（SF Pro・ヒラギノ）。大きな数字は細い SF Pro
+   LAYOUT  幅390の iPhone の1画面。下に浮かぶタブバー。PC では iPhone の枠の中に出す */
+:root{color-scheme:light dark;
+--bg:light-dark(#F2F2F7,#000000);--card:light-dark(#FFFFFF,#1C1C1E);--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--hl:light-dark(#D1D1D6,#3A3A3C);
+--label:light-dark(#000000,#FFFFFF);--label-2:light-dark(#6C6C70,#98989F);--label-3:light-dark(#AEAEB2,#5A5A5F);--sep:light-dark(#C6C6C8,#38383A);
+--tint:light-dark(#1F5BD8,#5B8CFF);--tint-soft:light-dark(rgba(31,91,216,.12),rgba(91,140,255,.2));
+--green:light-dark(#18823A,#32D74B);--red:light-dark(#D70015,#FF453A);
+--bar:light-dark(rgba(249,249,249,.82),rgba(28,28,30,.8));--seg:light-dark(#FFFFFF,#636366);--desk:light-dark(#DADDE3,#141416);
+--glass:light-dark(rgba(255,255,255,.7),rgba(44,44,48,.62));--glass-edge:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.16));
+--fig:light-dark(#1C1C1E,#F2F2F7);
+--sys:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+--round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Segoe UI",system-ui,sans-serif;
+--ease:cubic-bezier(.32,.72,0,1);--out:cubic-bezier(.23,1,.32,1);
+--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{background:var(--bg);color:var(--label);font:17px/1.35 var(--sys);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+h1,h2,p{margin:0;font-weight:inherit;font-size:inherit}
+input,select{font:inherit;font-size:17px;color:inherit;margin:0}
+.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.strong{font-weight:600}.tint{color:var(--tint)}.red{color:var(--red)}.plus{color:var(--green)}
+.grow{flex:1}
+
+/* 枠（PC では iPhone の形。スマホでは画面いっぱい） */
+.device{position:relative;width:100%;height:100%;overflow:hidden;background:#000;isolation:isolate}
+.status,.home-ind{display:none}
+@media (min-width:560px) and (min-height:760px){
+body{display:grid;place-items:center;background:var(--desk)}
+.device{--sat:47px;--sab:34px;width:390px;height:min(844px,calc(100% - 48px));border-radius:54px;box-shadow:0 0 0 10px #0b0b0c,0 0 0 11.5px #2c2c2e,0 40px 80px rgba(0,0,0,.3)}
+.status{display:flex;position:absolute;z-index:60;top:0;left:0;right:0;height:47px;padding:17px 32px 0 48px;justify-content:space-between;font:600 16px/1 var(--sys);color:var(--label);pointer-events:none}
+.status svg{fill:currentColor}
+.home-ind{display:block;position:absolute;z-index:60;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--label);pointer-events:none}
+.device:has(.t-sky) .status,.device:has(.t-mood) .status,.device:has(.t-land .nav.on) .status,.device:has(.sheet-open) .status{color:#fff}
+.device:has(.t-sky) .home-ind,.device:has(.t-mood) .home-ind,.device:has(.t-land) .home-ind{background:#fff}
+}
+
+/* 画面の重なり: ページ → タブバー → 暗い幕 → シート */
+.app{position:absolute;inset:0;overflow:hidden;background:#000;color:var(--label)}
+.pages{position:absolute;inset:0;overflow:hidden;background:var(--page);transform-origin:50% 0}
+.page{position:absolute;inset:0;background:var(--page);transition:transform .5s var(--ease)}
+.page.home::after{content:"";position:absolute;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.page.push{background:var(--push);transform:translateX(100%);visibility:hidden;box-shadow:-10px 0 30px rgba(0,0,0,.12);transition:transform .5s var(--ease),visibility 0s .5s}
+.pushed .page.push{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
+.pushed .page.home{transform:translateX(-30%)}
+.pushed .page.home::after{opacity:.1}
+.scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--sat) + 44px) 16px calc(var(--sab) + 100px)}
+.fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+
+/* ナビゲーションバー（大きな数字が隠れると、真ん中に小さく出る） */
+.nav{position:absolute;z-index:20;top:0;left:0;right:0;height:calc(var(--sat) + 52px);padding:var(--sat) 8px 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;transition:background-color .2s}
+.nav.on{background:linear-gradient(var(--nav-bg) 62%,transparent)}
+.nav-l{justify-self:start}.nav-r{justify-self:end}
+.nav-title{font-weight:600;font-size:17px;opacity:0;transition:opacity .2s;white-space:nowrap}
+.nav-title .yen{font-size:.8em;margin-right:1px}
+.nav.on .nav-title{opacity:1}
+.tbtn:active{opacity:.35}
+.gcirc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--gc,var(--label));background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--glass-edge),inset 0 1px 0 var(--glass-edge),0 4px 14px rgba(0,0,0,.1);transition:transform .16s var(--out),opacity .16s}
+.gcirc:active{transform:scale(1.08)}
+.gcirc.tintc{background:var(--pri-bg);color:var(--pri-fg)}
+.gcirc[disabled]{opacity:.35;transform:none}
+.gcirc .i{stroke-width:2}
+.lt{font-size:34px;font-weight:700;line-height:41px;margin:6px 4px 12px}
+
+/* 一覧（押した先の画面と、予定のシート） */
+.sec-h{font-size:13px;color:var(--label-2);margin:24px 16px 7px}
+.group{background:var(--card);border-radius:14px;overflow:hidden;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.row{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;width:100%;position:relative;background:var(--card);color:var(--label)}
+.row+.row::before{content:"";position:absolute;top:0;left:var(--inset,16px);right:0;height:.5px;background:var(--sep)}
+button.row:active{background:var(--hl)}
+.row.two{min-height:60px;padding-block:8px}
+.grow small{display:block;font-size:13px;color:var(--label-2);margin-top:1px}
+.val{color:var(--label-2)}
+.foot{font-size:13px;color:var(--label-2);margin:7px 16px 0;line-height:1.4}
+.sample{font-size:13px;color:var(--label-2);text-align:center;margin:28px 0 0}
+.empty{color:var(--label-2);margin:8px 4px;font-size:15px}
+.circ{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--label-3);flex:none;display:grid;place-items:center}
+.circ[aria-checked=true]{background:var(--tint);box-shadow:none}
+.circ[aria-checked=true]::after{content:"";width:7px;height:11px;border:solid var(--pri-fg);border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg)}
+
+/* ボタン（シートの中） */
+.btn{height:50px;border-radius:12px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px;transition:transform .12s var(--out),opacity .12s}
+.btn:active{transform:scale(.97);opacity:.8}
+.btn.filled{background:var(--pri-bg);color:var(--pri-fg)}
+.btn.tinted{background:var(--tint-soft);color:var(--tint)}
+.btn.sm{height:40px;font-size:15px;border-radius:20px}
+.btn[disabled]{opacity:.35;pointer-events:none}
+
+/* 棒人間（いつものアプリと同じ立ち姿） */
+.mascot{display:flex;align-items:center;gap:8px}
+.mascot-btn{flex:none;border-radius:16px;padding:2px 4px}
+.fig{display:block;width:46px;height:50px;overflow:visible;color:var(--fig);transition:transform .08s ease-out}
+.fig .l{fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.fig .sh{fill:currentColor;opacity:.14}
+.fig .body{transform-origin:32px 66px;animation:breathe 3.6s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scaleY(1.02)}}
+.mascot-btn:active .fig{transform:translateY(1.5px) scale(.96)}
+.hop .fig{animation:hop .55s var(--out)}
+@keyframes hop{30%{transform:translateY(-12px)}62%{transform:translateY(0) scale(1.04,.95)}100%{transform:none}}
+.bubble{position:relative;flex:1;background:var(--pill);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:16px;padding:8px 12px;font-size:15px;line-height:1.4}
+.bubble::before{content:"";position:absolute;left:-6px;top:50%;margin-top:-6px;width:6px;height:12px;background:inherit;clip-path:polygon(100% 0,0 50%,100% 100%)}
+
+/* 出てくるときの動き */
+.rise{animation:rise .55s var(--out) both;animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+/* 浮かぶタブバー（iOS 26） */
+.fbar{position:absolute;z-index:25;left:16px;right:16px;bottom:calc(var(--sab) + 6px);height:62px;padding:4px;border-radius:31px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--glass-edge),inset 0 1px 0 var(--glass-edge),0 10px 30px rgba(0,0,0,.14)}
+.tab{height:54px;border-radius:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--tab);transition:transform .14s var(--out)}
+.tab .i{width:24px;height:24px;stroke-width:1.8}
+.tab span{font-size:10px;font-weight:600}
+.tab.on{color:var(--tab-on);background:var(--tab-on-bg)}
+.tab:active{transform:scale(.94)}
+
+/* ---- ホームの部品（4案で同じ。色は案ごとの変数から） ---- */
+.th{--label:#fff;--label-2:rgba(255,255,255,.85);--label-3:rgba(255,255,255,.55);--sep:rgba(255,255,255,.22);
+--card:rgba(6,24,66,.32);--fill:rgba(255,255,255,.16);--hl:rgba(255,255,255,.12);--hl2:rgba(255,255,255,.15);
+--tint:#fff;--tint-soft:rgba(255,255,255,.18);--seg:rgba(255,255,255,.35);--fig:#fff;--red:#FFB0A8;--green:#9CF5B4;
+--glass:rgba(8,26,70,.42);--glass-edge:rgba(255,255,255,.22);
+--hero:#fff;--hero-2:rgba(255,255,255,.85);--hero-sh:0 1px 14px rgba(0,30,80,.25);
+--pri-bg:#fff;--pri-fg:#1A4BA8;--pri-sh:0 8px 24px rgba(0,20,60,.25);
+--pill:rgba(255,255,255,.18);--pill-edge:rgba(255,255,255,.35);
+--pnl-edge:rgba(255,255,255,.12);--pnl-sh:0 0 #0000;--pnl-solid:#16336F;--pnl-on:rgba(6,24,66,.5);--tg-on:rgba(255,255,255,.28);
+--track:rgba(0,0,0,.2);--low:#FFD6A0;--c-in:#9CF5B4;--c-card:#FFD27A;--c-bill:#A8DBFF;--sun:#FFE38A;
+--range:linear-gradient(90deg,#FF9F6B,#FFD86B 45%,#8BE89E);
+--tab:rgba(255,255,255,.78);--tab-on:#fff;--tab-on-bg:rgba(255,255,255,.2);
+--sheet-bg:rgba(14,34,82,.8);--sheet-cs:dark;--nav-bg:#1A4BA8;--page:#1A4BA8;--push:var(--page)}
+.home-c{container-type:inline-size}
+.s-hero{text-align:center;padding:22px 0 16px;color:var(--hero);text-shadow:var(--hero-sh)}
+.s-loc{font-size:22px;font-weight:500}
+.s-big{font-size:78px;font-weight:200;line-height:1.05;letter-spacing:-.03em;margin-top:2px}
+.s-big .yen{font-size:.42em;font-weight:300;vertical-align:.6em;margin-right:4px}
+.s-cond{font-size:20px;font-weight:500;color:var(--hero-2)}
+button.s-cond{display:inline-flex;align-items:center;gap:5px;padding:2px 12px 2px 14px;border-radius:16px;background:rgba(255,255,255,.14);color:var(--hero);transition:transform .14s var(--out),background-color .3s}
+button.s-cond .i{width:17px;height:17px;stroke-width:2.2;opacity:.75}
+button.s-cond:active{transform:scale(.95)}
+.s-sub{font-size:17px;font-weight:500;margin-top:2px}
+.s-mascot{margin:2px 0 14px}
+/* 3つのボタンは同じ幅。字の大きさは画面の幅に合わせて、狭い iPhone では絵を外す */
+.s-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.s-btn{height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;white-space:nowrap;font-size:clamp(13px,4.2cqi,15px);transition:transform .14s var(--out)}
+.s-btn .i{width:18px;height:18px}
+.s-rec{background:var(--pri-bg);color:var(--pri-fg);font-weight:700;box-shadow:var(--pri-sh)}
+.s-rec .i{stroke-width:2.6}
+.s-pill{font-weight:600;background:var(--pill);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 .5px var(--pill-edge),inset 0 1px 0 var(--pill-edge)}
+.s-btn:active{transform:scale(.96)}
+@container (max-width:330px){.s-btn .i{display:none}}
+.s-panel{display:block;width:100%;background:var(--card);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);border-radius:18px;padding:0 16px 12px;margin-bottom:10px;box-shadow:inset 0 0 0 .5px var(--pnl-edge),var(--pnl-sh);color:var(--label);text-align:left}
+.s-ph{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--label-2);padding:12px 0 8px}
+.s-ph .i{width:16px;height:16px;stroke-width:2.2}
+.s-phr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 6px}
+.s-phr .s-ph{padding:0}
+.s-say{font-size:15px;line-height:1.45;padding-bottom:10px;border-bottom:.5px solid var(--sep)}
+.s-say b{font-weight:700}
+/* 予定とグラフの切り替え */
+.s-tg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:16px;background:var(--hl2)}
+.s-tg button{position:relative;z-index:1;height:28px;padding:0 13px;border-radius:14px;font-size:13px;font-weight:600;text-align:center;color:var(--label-2);transition:color .25s}
+.s-tg button::after{content:"";position:absolute;inset:-8px -2px}
+.s-tg button[aria-checked=true]{color:var(--label)}
+.s-tg-hl{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:14px;background:var(--tg-on);box-shadow:0 1px 4px rgba(0,0,0,.12);transition:transform .4s var(--ease)}
+[data-view=chart] .s-tg-hl{transform:translateX(100%)}
+.s-views{position:relative;height:142px;margin:0 -16px;overflow:hidden}
+.s-view{position:absolute;inset:0;transition:transform .45s var(--ease),opacity .25s ease,visibility 0s .45s}
+.s-v-list{display:flex;align-items:center}
+[data-view=list] .s-v-chart,[data-view=chart] .s-v-list{opacity:0;visibility:hidden}
+[data-view=list] .s-v-chart{transform:translateX(28%)}
+[data-view=chart] .s-v-list{transform:translateX(-28%)}
+[data-view=list] .s-v-list,[data-view=chart] .s-v-chart{transition:transform .45s var(--ease),opacity .3s ease .06s,visibility 0s}
+.s-strip{display:flex;gap:2px;width:100%;overflow-x:auto;padding:0 10px;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+.s-strip::-webkit-scrollbar{display:none}
+.s-col{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;border-radius:16px;scroll-snap-align:start}
+.s-col.low{background:var(--hl2)}
+.s-d{font-size:15px;font-weight:600}
+.s-v{font-size:17px;font-weight:500}
+.s-col.low .s-v{color:var(--low);font-weight:700}
+.ek-now{color:var(--label)}.ek-in{color:var(--c-in)}.ek-card{color:var(--c-card)}.ek-bill{color:var(--c-bill)}
+/* 残高の見通しの折れ線（90日・お金が動く日に印・いちばん低いところに点線） */
+.s-chart{position:absolute;inset:0;touch-action:pan-y;-webkit-user-select:none;user-select:none;outline:none;cursor:crosshair}
+.s-chart:focus-visible{box-shadow:inset 0 0 0 2px var(--label-3);border-radius:14px}
+.s-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.c-line{fill:none;stroke:var(--label);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.c-ref{stroke:var(--label-2);stroke-width:1.5;stroke-dasharray:6 4}
+.c-mk{fill:var(--label);stroke:var(--pnl-solid);stroke-width:2}
+.c-mk.c-low{fill:var(--low)}
+.c-pulse{fill:none;stroke:var(--label);stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:pulse 2.6s var(--out) infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.7}to{transform:scale(3.2);opacity:0}}
+.c-x{stroke:var(--label-2);stroke-width:1}
+.c-dot{fill:var(--label);stroke:var(--pnl-solid);stroke-width:2.5}
+.c-cross{opacity:0;transition:opacity .12s}
+.c-cap{position:absolute;left:18px;top:9px;font-size:12px;color:var(--label-3);transition:opacity .12s}
+.c-tip{position:absolute;top:4px;left:0;height:24px;padding:0 10px;border-radius:12px;display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;background:var(--pnl-solid);color:var(--label);opacity:0;transition:opacity .12s;pointer-events:none}
+.c-tip b{font-weight:700}
+.c-tip span{color:var(--label-2)}
+.scrub .c-cross,.scrub .c-tip{opacity:1}
+.scrub .c-cap{opacity:0}
+.c-lab{position:absolute;font-size:12px;line-height:1;color:var(--label-3);white-space:nowrap;transform:translateX(-50%)}
+.c-lab.c-lab-low{color:var(--label);font-weight:700}
+.c-ref-lab{position:absolute;font-size:12px;line-height:1;color:var(--label-2);white-space:nowrap}
+.c-ref-lab b{font-weight:700;color:var(--label)}
+.drawn-anim .c-line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s var(--out) .05s forwards}
+.drawn-anim .c-area,.drawn-anim .c-ref,.drawn-anim .c-ref-lab,.drawn-anim .c-lab-low{animation:fadein .5s ease .45s both}
+.drawn-anim .c-mk{animation:fadein .25s ease both;animation-delay:calc(.1s + var(--t,0) * .85s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadein{from{opacity:0}}
+/* 月ごとの残高 */
+.s-mrow{display:grid;grid-template-columns:2.6em 24px 3.4em 1fr 3.4em;align-items:center;gap:10px;min-height:50px;border-top:.5px solid var(--sep)}
+.s-m{font-weight:600}
+.s-lo{color:var(--label-2);text-align:right}
+.s-track{position:relative;height:5px;border-radius:3px;background:var(--track)}
+.s-fill{position:absolute;top:0;bottom:0;border-radius:3px;background-image:var(--range);background-repeat:no-repeat}
+.s-now{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--label);box-shadow:0 0 0 2px var(--pnl-solid)}
+/* 4つの四角 */
+.s-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.s-tiles .s-panel{margin:0}
+.s-tile{display:flex;flex-direction:column;min-height:176px;padding-bottom:14px}
+.s-tile .s-ph{padding-bottom:4px}
+button.s-tile{transition:background-color .15s}
+button.s-tile:active{background:var(--pnl-on);transition:none}
+.s-tv{font-size:34px;font-weight:400;line-height:1.1}
+.s-tv small{font-size:17px;margin-left:2px}
+.s-tv2{font-size:24px;font-weight:500;margin-top:4px}
+.s-tt{font-size:15px;margin-top:2px}
+.s-tf{margin-top:auto;font-size:13px;line-height:1.35;color:var(--label-2);padding-top:8px}
+.s-tf.red{color:var(--red);font-weight:600}
+.s-arc{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
+.s-arc-bg{fill:none;stroke:var(--label-3);stroke-width:2;stroke-dasharray:3 4}
+.s-arc-fg{fill:none;stroke:var(--label);stroke-width:2.5;stroke-linecap:round}
+.s-hz{stroke:var(--sep);stroke-width:1}
+.s-arc-dot{fill:var(--sun);stroke:var(--label);stroke-width:2}
+
+/* ---- 1. 空: 昼の空と夜の空（2回目と同じ） ---- */
+.t-sky{--sky1:light-dark(#1A4BA8,#050B1E);--sky2:light-dark(#3270CB,#0F1D45);--sky3:light-dark(#6A9FE0,#25386C);--star:light-dark(transparent,rgba(255,255,255,.85));
+--page:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,var(--sky3));--nav-bg:var(--sky1)}
+.s-fx::before{content:"";position:absolute;width:560px;height:560px;right:-200px;top:-240px;border-radius:50%;background:radial-gradient(closest-side,light-dark(rgba(255,236,190,.55),rgba(150,175,255,.22)),transparent);animation:drift 22s ease-in-out infinite alternate}
+.stars::after,.s-fx::after{content:"";position:absolute;inset:0 0 45% 0;background-image:radial-gradient(1.2px 1.2px at 12% 14%,var(--star),transparent),radial-gradient(1px 1px at 28% 32%,var(--star),transparent),radial-gradient(1.4px 1.4px at 46% 9%,var(--star),transparent),radial-gradient(1px 1px at 63% 26%,var(--star),transparent),radial-gradient(1.2px 1.2px at 78% 38%,var(--star),transparent),radial-gradient(1px 1px at 90% 16%,var(--star),transparent),radial-gradient(1px 1px at 7% 44%,var(--star),transparent),radial-gradient(1.3px 1.3px at 36% 52%,var(--star),transparent),radial-gradient(1px 1px at 71% 60%,var(--star),transparent),radial-gradient(1px 1px at 55% 42%,var(--star),transparent)}
+@keyframes drift{to{transform:translate(-40px,30px) scale(1.08)}}
+
+/* ---- 2. ムード: お金の状態で地の色が変わる（余裕あり＝緑・ふつう＝青・ひかえめに＝朱） ---- */
+.t-mood{--card:rgba(0,0,0,.17);--glass:rgba(0,0,0,.2);--glass-edge:rgba(255,255,255,.2);--pnl-on:rgba(0,0,0,.28);--hero-sh:0 1px 14px rgba(0,0,0,.16);--sheet-bg:rgba(16,18,26,.84);--page:var(--nav-bg);--push:linear-gradient(180deg,var(--nav-bg),var(--pnl-solid))}
+.t-mood[data-mood=good]{--nav-bg:light-dark(#08664F,#031D17);--pri-fg:#08664F;--pnl-solid:light-dark(#0D5A47,#0A2E25)}
+.t-mood[data-mood=ok]{--nav-bg:light-dark(#1C3A9E,#060D2E);--pri-fg:#1C3A9E;--pnl-solid:light-dark(#253F96,#121E4A)}
+.t-mood[data-mood=low]{--nav-bg:light-dark(#9A3418,#250B04);--pri-fg:#9A3418;--pnl-solid:light-dark(#86361C,#3A160A)}
+.m-l,.m-glow,.grain{position:absolute;inset:0}
+.m-l{opacity:0;transition:opacity 1.4s ease}
+[data-mood=good] .m-good,[data-mood=ok] .m-ok,[data-mood=low] .m-low{opacity:1}
+.m-good{background:radial-gradient(70% 40% at 92% 2%,light-dark(rgba(190,255,220,.5),rgba(80,220,170,.22)),transparent),radial-gradient(80% 45% at 0% 64%,light-dark(rgba(0,90,110,.55),rgba(0,60,72,.5)),transparent),linear-gradient(180deg,light-dark(#08664F,#031D17),light-dark(#0D8266,#062F25) 50%,light-dark(#139472,#0A4434))}
+.m-ok{background:radial-gradient(70% 40% at 92% 2%,light-dark(rgba(200,180,255,.55),rgba(150,120,255,.25)),transparent),radial-gradient(80% 45% at 0% 64%,light-dark(rgba(20,120,200,.5),rgba(10,70,140,.45)),transparent),linear-gradient(180deg,light-dark(#1C3A9E,#060D2E),light-dark(#2D4CC0,#101E55) 50%,light-dark(#4A5FD0,#1B2C72))}
+.m-low{background:radial-gradient(70% 40% at 92% 2%,light-dark(rgba(255,220,150,.6),rgba(255,180,90,.22)),transparent),radial-gradient(80% 45% at 0% 64%,light-dark(rgba(170,30,70,.5),rgba(120,20,50,.45)),transparent),linear-gradient(180deg,light-dark(#9A3418,#250B04),light-dark(#B84A26,#4A1C0C) 50%,light-dark(#C75F2B,#6A2C12))}
+.m-glow{background:radial-gradient(45% 28% at 30% 30%,rgba(255,255,255,.16),transparent);animation:glow 26s ease-in-out infinite alternate}
+@keyframes glow{to{transform:translate(28%,38%) scale(1.3)}}
+.grain{opacity:.16;mix-blend-mode:overlay;background-size:180px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---- 3. 景色: 棒人間が立つ丘。手前の丘の形が、これから90日の残高 ---- */
+.t-land{--hero:light-dark(#21302B,#fff);--hero-2:light-dark(rgba(33,48,43,.7),rgba(255,255,255,.8));--hero-sh:none;--fig:var(--hero);--gc:var(--hero);
+--sky1:light-dark(#F7E8CF,#0A1222);--sky2:light-dark(#E2ECE6,#17263D);--hill1:light-dark(#CFE1D1,#1C2F42);--hill2:light-dark(#9CC5AA,#183B3A);--ground:light-dark(#2E6A50,#12362B);--ground2:light-dark(#1C4838,#0A2119);--flag:#F5A524;--star:light-dark(transparent,rgba(255,255,255,.8));
+--card:rgba(0,0,0,.17);--pnl-solid:light-dark(#285C46,#0F2E24);--pnl-on:rgba(0,0,0,.28);--pri-fg:#1C4838;--pri-sh:0 8px 24px rgba(0,30,20,.3);
+--glass:light-dark(rgba(255,255,255,.64),rgba(16,40,34,.55));--glass-edge:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.14));--tab:light-dark(rgba(28,72,56,.72),rgba(255,255,255,.78));--tab-on:light-dark(#1C4838,#fff);--tab-on-bg:light-dark(rgba(28,72,56,.12),rgba(255,255,255,.18));
+--sheet-bg:rgba(15,42,34,.86);--nav-bg:var(--ground);--page:linear-gradient(180deg,var(--sky1) 50%,var(--ground2) 50%);--push:linear-gradient(180deg,var(--ground),var(--ground2))}
+.l-sky{position:relative;margin:calc(-1 * (var(--sat) + 44px)) -16px 0;padding:calc(var(--sat) + 44px) 16px 0;background:linear-gradient(180deg,var(--sky1),var(--sky2));overflow:hidden}
+.l-sky::before{content:"";position:absolute;width:320px;height:320px;right:-80px;top:-60px;border-radius:50%;background:radial-gradient(closest-side,light-dark(rgba(255,205,130,.7),rgba(200,215,255,.2)),transparent);pointer-events:none}
+.l-sky>*{position:relative}
+.l-land{padding-bottom:46px}
+.l-hills{position:absolute;left:-16px;width:calc(100% + 32px);top:0;height:0;display:block;overflow:visible}
+.l-land .s-mascot{position:relative;z-index:1;margin-bottom:0}
+.t-land .s-mascot .bubble{background:light-dark(rgba(255,255,255,.74),rgba(255,255,255,.14));color:var(--hero)}
+.l-h1{fill:var(--hill1)}.l-h2{fill:var(--hill2)}.l-h3{fill:var(--ground)}
+.l-pole{stroke:var(--hero);stroke-width:1.6;stroke-linecap:round}
+.l-flagc{fill:var(--flag)}
+.l-flag{position:absolute;z-index:1;font-size:12px;font-weight:700;line-height:1;color:var(--hero);white-space:nowrap}
+.l-ground{position:relative;margin:0 -16px;padding:2px 16px 4px;background:linear-gradient(180deg,var(--ground),var(--ground2) 520px)}
+.t-land .alt-c{color:var(--hero)}
+.t-land .alt-c .empty{color:var(--hero-2)}
+
+/* ---- 4. オーロラ: 明るい地（暗い表示では暗い地）に、ゆっくり動く色の光 ---- */
+.t-aurora{--label:light-dark(#16161D,#fff);--label-2:light-dark(rgba(22,22,29,.66),rgba(255,255,255,.78));--label-3:light-dark(rgba(22,22,29,.42),rgba(255,255,255,.48));--sep:light-dark(rgba(22,22,29,.1),rgba(255,255,255,.14));
+--card:light-dark(rgba(255,255,255,.56),rgba(26,26,38,.46));--fill:light-dark(rgba(22,22,29,.06),rgba(255,255,255,.12));--hl:light-dark(rgba(22,22,29,.06),rgba(255,255,255,.1));--hl2:light-dark(rgba(22,22,29,.06),rgba(255,255,255,.12));
+--tint:light-dark(#16161D,#fff);--tint-soft:light-dark(rgba(22,22,29,.07),rgba(255,255,255,.14));--seg:light-dark(#fff,rgba(255,255,255,.3));--fig:var(--label);--red:light-dark(#C8301E,#FF8A7A);--green:light-dark(#178A4C,#7BE8A0);
+--glass:light-dark(rgba(255,255,255,.6),rgba(26,26,38,.52));--glass-edge:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.14));
+--hero:var(--label);--hero-2:var(--label-2);--hero-sh:none;
+--pri-bg:light-dark(#16161D,#fff);--pri-fg:light-dark(#fff,#16161D);--pri-sh:light-dark(0 8px 24px rgba(40,30,90,.22),0 8px 24px rgba(0,0,0,.45));
+--pill:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.1));--pill-edge:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.18));
+--pnl-edge:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.1));--pnl-sh:light-dark(0 1px 3px rgba(40,30,90,.06),0 0 #0000);--pnl-solid:light-dark(#FBFAFD,#17171F);--pnl-on:light-dark(rgba(255,255,255,.85),rgba(44,44,60,.6));--tg-on:light-dark(#fff,rgba(255,255,255,.22));
+--track:light-dark(rgba(22,22,29,.1),rgba(255,255,255,.12));--low:light-dark(#C2410C,#FFC48A);--c-in:light-dark(#178A4C,#8CF0B0);--c-card:light-dark(#C27400,#FFD27A);--c-bill:light-dark(#2563C9,#9FD0FF);--sun:light-dark(#F5B83D,#FFE38A);
+--range:linear-gradient(90deg,light-dark(#F0874A,#FF9F6B),light-dark(#E2B320,#FFD86B) 45%,light-dark(#36B26E,#8BE89E));
+--tab:light-dark(rgba(22,22,29,.62),rgba(255,255,255,.72));--tab-on:light-dark(#16161D,#fff);--tab-on-bg:light-dark(rgba(22,22,29,.07),rgba(255,255,255,.16));
+--sheet-bg:light-dark(rgba(250,249,253,.88),rgba(22,22,32,.86));--sheet-cs:light dark;--nav-bg:light-dark(#F4F3F8,#06070D);--page:light-dark(#F4F3F8,#06070D);
+--a1:light-dark(rgba(176,150,255,.8),rgba(98,64,255,.55));--a2:light-dark(rgba(110,220,200,.7),rgba(16,190,160,.4));--a3:light-dark(rgba(255,185,155,.75),rgba(230,70,140,.42))}
+.a-b{position:absolute;border-radius:50%}
+.a1{width:460px;height:460px;left:-170px;top:-150px;background:radial-gradient(closest-side,var(--a1),transparent);animation:a1 24s ease-in-out infinite alternate}
+.a2{width:420px;height:420px;right:-190px;top:140px;background:radial-gradient(closest-side,var(--a2),transparent);animation:a2 29s ease-in-out infinite alternate}
+.a3{width:520px;height:520px;left:-120px;bottom:-230px;background:radial-gradient(closest-side,var(--a3),transparent);animation:a3 33s ease-in-out infinite alternate}
+@keyframes a1{to{transform:translate(90px,70px) scale(1.15)}}
+@keyframes a2{to{transform:translate(-80px,90px) scale(.9)}}
+@keyframes a3{to{transform:translate(70px,-60px) scale(1.1)}}
+.t-aurora .grain{opacity:.1}
+
+/* シート（浮かぶガラスのシート） */
+.scrim{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.sheet-open .scrim{opacity:1;pointer-events:auto}
+.sheet{position:absolute;z-index:50;left:0;right:0;bottom:0;top:calc(var(--sat) + 12px);display:flex;flex-direction:column;background:var(--bg);border-radius:14px 14px 0 0;transform:translateY(105%);visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s}
+.sheet-open .sheet{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--label-3);margin:6px auto 0;flex:none;touch-action:none}
+.sh-form{display:flex;flex-direction:column;flex:1;min-height:0}
+.sh-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:2px 8px;min-height:50px;touch-action:none}
+.sh-bar h2{font-size:17px;font-weight:600;white-space:nowrap}
+.sh-bar>:first-child{justify-self:start}.sh-bar>:last-child{justify-self:end}
+.tbtn{height:44px;padding:0 8px;color:var(--tint)}
+.tbtn.b{font-weight:600}
+.tbtn[disabled]{color:var(--label-3);cursor:default;opacity:1}
+.sh-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(var(--sab) + 24px)}
+.sh-body .group{margin-top:20px}
+.row input[type=date],.row input[type=time]{border:0;border-radius:7px;background:var(--fill);padding:6px 10px;min-height:34px;color:var(--label)}
+.plain{border:0;background:none;outline:none;padding:12px 0;width:100%}
+.plain.r{text-align:right;width:auto;flex:0 1 9ch}
+input::placeholder{color:var(--label-3)}
+.row:has(.plain:focus-visible){box-shadow:inset 0 0 0 2px var(--tint)}
+.pre{color:var(--label-2)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:228px;height:34px;padding:2px;border-radius:9px;background:var(--fill)}
+.seg button{border-radius:7px;font-size:14px;font-weight:500;text-align:center}
+.seg [aria-checked=true]{background:var(--seg);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+/* 数字キー（キーボードを出さずに金額を入れる） */
+.k-body{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:0 16px calc(var(--sab) + 16px)}
+.k-amt{text-align:center;font:600 56px/1.15 var(--round);letter-spacing:-.01em;margin:4px 0 12px}
+.k-amt .yen{font-size:30px;color:var(--label-2);margin-right:4px}
+.k-amt.zero{color:var(--label-3)}
+.k-cats{display:flex;gap:2px;overflow-x:auto;margin:0 -16px;padding:4px 12px 6px;scrollbar-width:none}
+.k-cats::-webkit-scrollbar{display:none}
+.k-cat{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--label-2)}
+.k-cat .cc{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--c);outline:2.5px solid transparent;outline-offset:2.5px;transition:transform .15s var(--out),outline-color .15s}
+.k-cat .i{width:22px;height:22px;stroke-width:2}
+.k-cat[aria-checked=true]{color:var(--label);font-weight:600}
+.k-cat[aria-checked=true] .cc{outline-color:var(--c)}
+.k-cat:active .cc{transform:scale(.92)}
+.k-opts{display:flex;justify-content:center;margin:12px 0 4px}
+.k-pre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.k-note{text-align:center;margin:10px 0 0}
+.k-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:auto;padding-top:10px}
+.k-key{height:56px;border-radius:16px;font:500 28px var(--round);display:grid;place-items:center}
+.k-key .i{width:28px;height:28px;stroke-width:1.7}
+.k-key:active{background:var(--fill)}
+.k-go{margin-top:10px;height:54px;border-radius:27px;flex:none}
+.float .scrim{background:rgba(0,0,0,.25)}
+.float .sheet{top:auto;left:8px;right:8px;bottom:calc(var(--sab) + 8px);max-height:calc(100% - var(--sat) - 24px);border-radius:38px;color-scheme:var(--sheet-cs);background:var(--sheet-bg);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),0 24px 60px rgba(0,0,0,.35);transform:translateY(calc(100% + var(--sab) + 20px))}
+.float.sheet-open .sheet{transform:none}
+.float .sheet .group,.float .sheet .row{background:var(--fill)}
+.float .sh-bar{padding:6px 12px 0}
+.float .k-body,.float .sh-body{padding-bottom:18px}
+
+@media (hover:hover) and (pointer:fine){button.row:hover{background:var(--hl)}}
+@media (prefers-reduced-transparency:reduce){
+.fbar,.gcirc,.s-panel,.s-pill,.bubble,.group{-webkit-backdrop-filter:none;backdrop-filter:none}
+.th .fbar,.th .s-panel,.th .group,.th .gcirc:not(.tintc){background:var(--pnl-solid)}
+.float .sheet{background:var(--pnl-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (prefers-reduced-motion:reduce){
+.page,.page.push,.pushed .page.push,.s-view,.s-tg-hl,.m-l{transition:none}
+.sheet,.float .sheet{transform:none;opacity:0;transition:opacity .2s ease,visibility 0s .2s}
+.sheet-open .sheet,.float.sheet-open .sheet{opacity:1;transition:opacity .2s ease,visibility 0s}
+[data-view] .s-view{transform:none}
+.fig .body,.hop .fig,.rise,.s-fx::before,.m-glow,.a-b,.c-pulse,.drawn-anim .c-line,.drawn-anim .c-area,.drawn-anim .c-mk{animation:none}
+.drawn-anim .c-line{stroke-dasharray:none}
+}
+
+/* 案の切り替え（Emil Kowalski の prototype の決まりのまま。スマホでは、上の余白の下に出す） */
+.proto-picker{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(10,10,10,.82);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 8px 24px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.12);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px;line-height:1;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+.proto-picker-highlight{position:absolute;top:4px;left:0;height:28px;border-radius:999px;background:rgba(255,255,255,.12)}
+.proto-picker[data-ready] .proto-picker-highlight{transition:transform 250ms cubic-bezier(.23,1,.32,1),width 250ms cubic-bezier(.23,1,.32,1)}
+@media (prefers-reduced-motion:reduce){.proto-picker[data-ready] .proto-picker-highlight{transition:none}}
+.proto-picker-item{position:relative;display:flex;align-items:center;height:28px;padding:0 12px;white-space:nowrap;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.55);font:inherit;cursor:pointer;transition:color 150ms ease-out,transform 160ms cubic-bezier(.23,1,.32,1)}
+@media (hover:hover) and (pointer:fine){.proto-picker-item:hover{color:rgba(255,255,255,.85)}}
+.proto-picker-item:active{transform:scale(.97)}
+.proto-picker-item:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}
+.proto-picker-item[data-active]{color:#fff}
+.proto-picker-divider{width:1px;height:16px;margin:0 4px;background:rgba(255,255,255,.12)}
+.proto-picker-replay{padding:0 10px;font-size:14px}
+.proto-picker[data-position="top"]{bottom:auto;top:max(24px,calc(env(safe-area-inset-top,0px) + 8px))}
+</style>
+</head>
+<body>
+<div class="device">
+<div class="status" aria-hidden="true"><span>9:41</span><svg width="44" height="12" viewBox="0 0 44 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><rect x="22.5" y=".5" width="19" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="24.5" y="2.5" width="13" height="7" rx="1.5"/><rect x="42.5" y="4" width="1.5" height="4" rx=".7" opacity=".45"/></svg></div>
+<div id="stage" style="position:absolute;inset:0"></div>
+<div class="home-ind" aria-hidden="true"></div>
+</div>
+<nav class="proto-picker" aria-label="Prototype variants" data-position="top">
+<span class="proto-picker-highlight" aria-hidden="true"></span>
+<button class="proto-picker-item" data-active aria-current="true">空</button>
+<button class="proto-picker-item">ムード</button>
+<button class="proto-picker-item">景色</button>
+<button class="proto-picker-item">オーロラ</button>
+<span class="proto-picker-divider" aria-hidden="true"></span>
+<button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+</nav>
+<script>
+{
+// ---- 見本のデータ（2026-11-12 木曜日の朝） ----
+const S={money:142511,bank:185700,spent:38420,budget:60000,tab:'home',view:'list',condOver:null,def:'今日は19時から「飲み会」だよ'};
+S.line=S.def;
+const K={mode:'',amt:'',cat:'食費',pay:'現金'};
+const LOWEST=142511;
+const FLOW=[{d:'11/25（水）',k:'入金',n:'仕送り',v:30000},{d:'11/25（水）',k:'給料',n:'カフェの給料',v:6900},{d:'11/27（金）',k:'カード',n:'カードの引き落とし',v:-46629},{d:'12/10（木）',k:'引き落とし',n:'スマホ代',v:-3980},{d:'12/25（金）',k:'入金',n:'仕送り',v:30000},{d:'12/25（金）',k:'給料',n:'カフェの給料',v:6900},{d:'12/28（月）',k:'カード',n:'カードの引き落とし',v:-62400},{d:'1/10（日）',k:'引き落とし',n:'スマホ代',v:-3980,low:1}];
+// 口座の残高が変わる日（今日から何日目か）と、変わったあとの残高
+const SER=[[0,185700],[13,222600],[15,175971],[28,171991],[43,208891],[46,146491],[59,142511],[74,179411],[76,149411]];
+const EVD={13:['仕送り・給料','+¥36,900'],15:['カード','−¥46,629'],28:['スマホ代','−¥3,980'],43:['仕送り・給料','+¥36,900'],46:['カード','−¥62,400'],59:['スマホ代','−¥3,980'],74:['仕送り・給料','+¥36,900'],76:['カード','−¥30,000']};
+const DAYS=90;
+const TASKS=[{g:'期限切れ',items:[{t:'シフト希望を出す',d:'11/10（火）・期限切れ',late:1}]},{g:'今日',items:[{t:'レポートを提出',d:'11/12（木）'}]}];
+const TABS=[['home','ホーム'],['cal','カレンダー'],['ledger','家計簿'],['shift','シフト'],['task','タスク']];
+const LINES=['今日もコツコツいこう','ちゃんと記録してて、えらい','飲み会、使いすぎ注意だよ'];
+const MOODLINE={good:'余裕あるね。この調子でいこう',ok:'いつもどおりでいこう',low:'ちょっとひかえめにいこう'};
+const CATS=[{k:'食費',c:'#FF9500',i:'cup'},{k:'日用品',c:'#30B0C7',i:'bag'},{k:'交通',c:'#007AFF',i:'train'},{k:'交際費',c:'#FF2D55',i:'cheers'},{k:'趣味',c:'#AF52DE',i:'star'},{k:'その他',c:'#8E8E93',i:'dots'}];
+const EV=[{d:'今日',i:'wallet',k:'now',bal:185700},{d:'11/25',i:'coin',k:'in',bal:222600},{d:'11/27',i:'card',k:'card',bal:175971},{d:'12/10',i:'phone',k:'bill',bal:171991},{d:'12/25',i:'coin',k:'in',bal:208891},{d:'12/28',i:'card',k:'card',bal:146491},{d:'1/10',i:'phone',k:'bill',bal:142511,low:1},{d:'1/25',i:'coin',k:'in',bal:179411},{d:'1/27',i:'card',k:'card',bal:149411}];
+const MON=[{m:'11月',i:'coin',k:'in',lo:175971,hi:222600,now:185700},{m:'12月',i:'card',k:'card',lo:146491,hi:208891},{m:'1月',i:'phone',k:'bill',lo:142511,hi:179411},{m:'2月',i:'card',k:'card',lo:149411,hi:149411}];
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---- 部品 ----
+const I={home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',ledger:'<path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>',shift:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',task:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 5l7 7-7 7"/>',back:'<path d="M15 4.5 7.5 12l7.5 7.5"/>',x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',alert:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',yen:'<path d="M7 4.5l5 6.5 5-6.5M12 11v8.5M8 13h8M8 16.5h8"/>',calplus:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>',wallet:'<rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M3.5 10.5h17M15.5 15h2"/>',bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',flow:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',coin:'<circle cx="12" cy="12" r="8.5"/><path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5"/>',card:'<rect x="3" y="6" width="18" height="12.5" rx="2.5"/><path d="M3 10h18M6.5 15h4"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',cup:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5v2.5M11.5 3.5v2.5"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',train:'<rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M6 10.5h12M9.5 20.5l1-4M14.5 20.5l-1-4"/>',cheers:'<path d="M7 3.5h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14.5v6M8.5 20.5h7"/>',star:'<path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z"/>',dots:'<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',up:'<path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"/>',down:'<path d="M12 6v12M6.5 12.5 12 18l5.5-5.5"/>',right:'<path d="M6 12h12M12.5 6.5 18 12l-5.5 5.5"/>',del:'<path d="M9 5.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9L3.5 12z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/>'};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const CHEV=ic('chev','i chev');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>v.toLocaleString('ja-JP');
+const yen=v=>`<span class="yen">¥</span>${fmt(v)}`;
+const signed=v=>(v<0?'−':'+')+'¥'+fmt(Math.abs(v));
+const man=v=>(v/10000).toFixed(1)+'万';
+const cond=()=>S.money>=100000?'余裕あり':S.money>=30000?'ふつう':'ひかえめに';
+const condNow=()=>S.condOver||cond();
+const moodKey=()=>({'余裕あり':'good','ふつう':'ok','ひかえめに':'low'})[condNow()];
+const WD='日月火水木金土';
+const dayDate=d=>new Date(2026,10,12+d);
+const dayLabel=d=>{const t=dayDate(d);return `${t.getMonth()+1}/${t.getDate()}（${WD[t.getDay()]}）`};
+const dayShort=d=>{const t=dayDate(d);return `${t.getMonth()+1}/${t.getDate()}`};
+// 今日から90日の残高（支出を記録すると、そのぶん先の残高も全部下がる）
+function series(){const off=S.money-LOWEST,out=[];let v=SER[0][1],k=0;for(let d=0;d<DAYS;d++){while(k<SER.length&&SER[k][0]<=d){v=SER[k][1];k++}out.push(v+off)}return out}
+const FIG='<svg class="fig" viewBox="0 0 64 70" aria-hidden="true"><ellipse class="sh" cx="32" cy="66.8" rx="11" ry="2.2"/><g class="body"><path class="l" d="M32.84 43.25L32.32 28.26L32.16 26.26M32.32 28.26L26.97 35.49L20.23 41.46M32.32 28.26L38.16 35.1L45.29 40.58M32.84 43.25L31.49 54.67L29.54 66M32.84 43.25L34.79 54.58L36.14 66"/><circle class="l" cx="31.67" cy="19.78" r="6.5"/></g></svg>';
+const figBtn=svg=>`<button class="mascot-btn" data-act="hop" aria-label="棒人間に話しかける">${svg}</button>`;
+const navBar=(t,l,r)=>`<header class="nav"><div class="nav-l">${l}</div><p class="nav-title" data-nav-title>${t}</p><div class="nav-r">${r}</div></header>`;
+const GEAR=`<button class="gcirc" data-act="push" data-to="settings" aria-label="設定">${ic('gear')}</button>`;
+const ALT='<div class="alt-c" hidden><h1 class="lt" data-alt-title></h1><p class="empty">この見本では、ホームの画面だけを作りました。</p></div>';
+const SAMPLE='<p class="sample">数字と予定は見本です</p>';
+const SHEET='<div class="scrim" data-act="close"></div><section class="sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sh-t"></section>';
+const tabs=()=>`<nav class="fbar" aria-label="画面">${TABS.map(([k,l])=>`<button class="tab" data-act="tab" data-tab="${k}">${ic(k)}<span>${l}</span></button>`).join('')}</nav>`;
+const seg=(id,label,opts)=>`<div class="seg" id="${id}" role="radiogroup" aria-label="${label}">${opts.map((o,i)=>`<button type="button" role="radio" aria-checked="${i===0}" data-act="seg">${o}</button>`).join('')}</div>`;
+const stripInner=()=>{const off=S.money-LOWEST;return EV.map(e=>`<div class="s-col${e.low?' low':''}"><span class="s-d">${e.d}</span><span class="ek-${e.k}">${ic(e.i)}</span><span class="s-v num">${man(e.bal+off)}</span></div>`).join('')};
+const FX={
+  sky:'<div class="fx s-fx" aria-hidden="true"></div>',
+  mood:'<div class="fx" aria-hidden="true"><i class="m-l m-good"></i><i class="m-l m-ok"></i><i class="m-l m-low"></i><i class="m-glow"></i><i class="grain"></i></div>',
+  land:'',
+  aurora:'<div class="fx" aria-hidden="true"><i class="a-b a1"></i><i class="a-b a2"></i><i class="a-b a3"></i><i class="grain"></i></div>'};
+
+// ---- ホーム（4案とも同じ部品と並び。背景だけ変える） ----
+function home(t){
+  const ph=(i,x)=>`<h2 class="s-ph">${ic(i)}${x}</h2>`;
+  const lo=135000,hi=230000,pc=v=>(v-lo)/(hi-lo)*100;
+  const mons=MON.map(m=>{const a=pc(m.lo),b=Math.max(pc(m.hi),a+3);const bp=a/(100-(b-a))*100;
+    return `<div class="s-mrow"><span class="s-m">${m.m}</span><span class="ek-${m.k}">${ic(m.i)}</span><span class="s-lo num">${man(m.lo)}</span><span class="s-track"><span class="s-fill" style="left:${a.toFixed(1)}%;right:${(100-b).toFixed(1)}%;background-size:${(10000/(b-a)).toFixed(1)}% 100%;background-position:${bp.toFixed(1)}% 0"></span>${m.now?`<span class="s-now" style="left:${pc(m.now).toFixed(1)}%"></span>`:''}</span><span class="num">${man(m.hi)}</span></div>`}).join('');
+  // 給料日までの弧（前の給料日 10/25 から次の 11/25 まで、いまは 58%）
+  const bez=(q,p)=>{const u=1-q;return u*u*u*p[0]+3*u*u*q*p[1]+3*u*q*q*p[2]+q*q*q*p[3]};
+  let dot=[0,0],best=1e9;
+  for(const [xs,ys] of [[[0,40,50,80],[44,44,6,6]],[[80,110,120,160],[6,6,44,44]]])for(let q=0;q<=1;q+=.01){const x=bez(q,xs),d=Math.abs(x-92.8);if(d<best){best=d;dot=[x,bez(q,ys)]}}
+  const P='M0 44C40 44 50 6 80 6C110 6 120 44 160 44';
+  const arc=`<svg class="s-arc" viewBox="0 0 160 50" aria-hidden="true"><defs><clipPath id="s-clip"><rect width="${dot[0].toFixed(1)}" height="50"/></clipPath></defs><line class="s-hz" x1="0" x2="160" y1="30" y2="30"/><path class="s-arc-bg" d="${P}"/><path class="s-arc-fg" clip-path="url(#s-clip)" d="${P}"/><circle class="s-arc-dot" cx="${dot[0].toFixed(1)}" cy="${dot[1].toFixed(1)}" r="5"/></svg>`;
+  const condEl=t==='mood'?`<button class="s-cond" data-act="mood" aria-label="お金の状態。押すと、ほかの状態の色を見られる（見本だけ）"><span data-cond>${condNow()}</span>${ic('flow')}</button>`:`<p class="s-cond" data-cond>${condNow()}</p>`;
+  const hero=`<section class="s-hero" data-hero><p class="s-loc">使えるお金</p><p class="s-big num" data-money>${yen(S.money)}</p>${condEl}<p class="s-sub">口座 <span class="num" data-bank>¥${fmt(S.bank)}</span>・いちばん低い日 1/10</p></section>`;
+  const mascot=`<div class="mascot s-mascot rise" style="--i:0">${figBtn(FIG)}<p class="bubble" data-line role="status">${esc(S.line)}</p></div>`;
+  const list=S.view==='list';
+  const flow=`<section class="s-panel rise" style="--i:2" data-flow data-view="${S.view}"><div class="s-phr">${ph('flow','これからのお金')}<div class="s-tg" role="radiogroup" aria-label="見せ方"><span class="s-tg-hl" aria-hidden="true"></span><button type="button" role="radio" aria-checked="${list}" data-act="view" data-v="list">予定</button><button type="button" role="radio" aria-checked="${!list}" data-act="view" data-v="chart">グラフ</button></div></div>
+<p class="s-say">12/28 のカードの引き落としで減り、<b>1/10</b> がいちばん低くなります。</p>
+<div class="s-views"><div class="s-view s-v-list"${list?'':' inert'}><div class="s-strip" data-strip>${stripInner()}</div></div><div class="s-view s-v-chart"${list?' inert':''}><div class="s-chart" data-chart tabindex="0" role="group" aria-label="これから90日の口座の残高の折れ線グラフ。指でなぞるか、左右の矢印キーで、その日の残高を見られます"></div></div></div></section>`;
+  const rest=`<div class="s-acts rise" style="--i:1"><button class="s-btn s-rec" data-act="spend">${ic('plus')}<span>支出を記録</span></button><button class="s-btn s-pill" data-act="plan">${ic('calplus')}<span>予定</span></button><button class="s-btn s-pill" data-act="atm">${ic('yen')}<span>ATM</span></button></div>
+${flow}
+<section class="s-panel rise" style="--i:3">${ph('cal','月ごとの残高（低い〜高い）')}${mons}</section>
+<div class="s-tiles">
+<button class="s-panel s-tile rise" style="--i:4" data-act="push" data-to="tasks">${ph('task','タスク')}<span class="s-tv">1<small>件</small></span><span class="s-tt">今日のタスク</span><span class="s-tf red">期限切れ 1件</span></button>
+<div class="s-panel s-tile rise" style="--i:5">${ph('coin','給料日まで')}<span class="s-tv">13<small>日</small></span>${arc}<span class="s-tf">11/25（水）仕送りと給料</span></div>
+<div class="s-panel s-tile rise" style="--i:6">${ph('bell','今日の予定')}<span class="s-tv s-tv2">飲み会</span><span class="s-tt">19:00から</span><span class="s-tf">予算 ¥4,000</span></div>
+<div class="s-panel s-tile rise" style="--i:7">${ph('wallet','口座の残高')}<span class="s-tv s-tv2 num" data-bank>¥${fmt(S.bank)}</span><span class="s-tf">現金の支出は、ATM で引き出したときに口座から引きます</span></div>
+</div>${SAMPLE}`;
+  const body=t==='land'
+    ?`<div class="l-sky stars">${hero}<div class="l-land" data-land><svg class="l-hills" data-hills aria-hidden="true"></svg>${mascot}<span class="l-flag" data-flag aria-hidden="true">1/10</span></div></div><div class="l-ground">${rest}</div>`
+    :hero+mascot+rest;
+  return `<div class="app th t-${t} float"${t==='mood'?` data-mood="${moodKey()}"`:''}><div class="pages"><div class="page home">${FX[t]}${navBar('ホーム','',GEAR)}<div class="scroll"><div class="home-c">${body}</div>${ALT}</div></div><div class="page push" aria-hidden="true"></div>${tabs()}</div>${SHEET}</div>`;
+}
+const variants=['sky','mood','land','aurora'].map(t=>()=>home(t));
+const stage=document.getElementById('stage');
+const app=()=>stage.querySelector('.app');
+
+// ---- 予定とグラフの切り替え ----
+function setView(v){
+  S.view=v;const p=stage.querySelector('[data-flow]');if(!p)return;
+  p.dataset.view=v;
+  p.querySelectorAll('[data-act=view]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.v===v)));
+  p.querySelector('.s-v-list').inert=v!=='list';p.querySelector('.s-v-chart').inert=v!=='chart';
+  if(v==='chart'){drawChart(!S.chartSeen&&!RM.matches);S.chartSeen=true}
+}
+
+// ---- 折れ線グラフ（指でなぞると、その日の残高とお金の動きが上に出る） ----
+let tipTimer;
+function drawChart(anim){
+  const box=stage.querySelector('[data-chart]');if(!box)return;
+  const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+  const ser=series(),n=ser.length,L=18,R=18,T=36,B=H-24;
+  const mn=Math.min(...ser),mx=Math.max(...ser),span=Math.max(1,mx-mn),lo=mn-span*.22,hi=mx+span*.04;
+  const X=d=>+(L+d/(n-1)*(W-L-R)).toFixed(1),Y=v=>+(T+(hi-v)/(hi-lo)*(B-T)).toFixed(1);
+  let p=`M${X(0)} ${Y(ser[0])}`;for(let d=1;d<n;d++)if(ser[d]!==ser[d-1])p+=`H${X(d)}V${Y(ser[d])}`;p+=`H${X(n-1)}`;
+  const low=ser.indexOf(mn),evs=Object.keys(EVD).map(Number);
+  const mk=evs.map(d=>`<circle class="c-mk${d===low?' c-low':''}" cx="${X(d)}" cy="${Y(ser[d])}" r="${d===low?5.5:4}" style="--t:${(d/(n-1)).toFixed(2)}"/>`).join('');
+  const lab=(x,d,st='')=>`<span class="c-lab" style="left:${X(d)}px;top:${B+9}px${st}">${x}</span>`;
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="c-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--label);stop-opacity:.24"/><stop offset="1" style="stop-color:var(--label);stop-opacity:0"/></linearGradient></defs><path class="c-area" d="${p}V${B}H${X(0)}Z" fill="url(#c-g)"/><line class="c-ref" x1="${L}" x2="${W-R}" y1="${Y(mn)}" y2="${Y(mn)}"/><path class="c-line" pathLength="1" d="${p}"/>${mk}<circle class="c-pulse" cx="${X(0)}" cy="${Y(ser[0])}" r="4.5"/><circle class="c-mk" cx="${X(0)}" cy="${Y(ser[0])}" r="4.5"/><g class="c-cross"><line class="c-x" y1="${T-4}" y2="${B}"/><circle class="c-dot" r="5.5"/></g></svg><p class="c-cap">これから90日の口座の残高</p><p class="c-tip" aria-live="polite"></p><span class="c-ref-lab" style="left:${L}px;top:${(Y(mn)-18).toFixed(1)}px">いちばん低い <b class="num">¥${fmt(mn)}</b></span><span class="c-lab c-lab-low" style="left:${X(low)}px;top:${(Y(mn)+10).toFixed(1)}px">${dayShort(low)}</span>${lab('今日',0,';transform:none;margin-left:-7px')}${lab('12月',19)}${lab('1月',50)}${lab('2月',81)}`;
+  box.classList.toggle('drawn-anim',!!anim);box.classList.remove('scrub');
+  const tip=box.querySelector('.c-tip'),xl=box.querySelector('.c-x'),dot=box.querySelector('.c-dot');
+  const at=d=>{
+    d=Math.max(0,Math.min(n-1,d));box.dataset.d=d;
+    const x=X(d),y=Y(ser[d]);xl.setAttribute('x1',x);xl.setAttribute('x2',x);dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+    tip.textContent='';const b=document.createElement('b');b.textContent='¥'+fmt(ser[d]);tip.append(b,document.createTextNode(d===0?'今日':dayLabel(d)));
+    if(EVD[d]){const s=document.createElement('span');s.textContent=`${EVD[d][0]} ${EVD[d][1]}`;tip.append(s)}
+    const w=tip.offsetWidth;tip.style.left=Math.max(4,Math.min(W-w-4,x-w/2)).toFixed(1)+'px';
+    box.classList.add('scrub');clearTimeout(tipTimer);
+  };
+  const fromEvent=e=>{const r=box.getBoundingClientRect();at(Math.round((e.clientX-r.left-L)/(W-L-R)*(n-1)))};
+  const hide=()=>box.classList.remove('scrub');
+  box.onpointerdown=e=>{try{box.setPointerCapture(e.pointerId)}catch(err){}fromEvent(e)};
+  box.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)fromEvent(e)};
+  box.onpointerup=box.onpointercancel=e=>{if(e.pointerType!=='mouse'){clearTimeout(tipTimer);tipTimer=setTimeout(hide,1600)}};
+  box.onpointerleave=e=>{if(e.pointerType==='mouse')hide()};
+  box.onblur=hide;
+  box.onkeydown=e=>{
+    const stops=[0,...evs,n-1],cur=box.classList.contains('scrub')?+box.dataset.d:-1;
+    if(e.key==='ArrowRight'){at(stops.find(s=>s>cur)??n-1);e.preventDefault()}
+    else if(e.key==='ArrowLeft'){at([...stops].reverse().find(s=>s<cur)??0);e.preventDefault()}
+    else if(e.key==='Escape')hide();
+  };
+}
+
+// ---- 景色: 手前の丘を、これから90日の残高から描く。棒人間は今日のところに立つ ----
+function curve(pts){let d='';for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}return d}
+function placeLand(){
+  const land=stage.querySelector('[data-land]');if(!land||!land.offsetWidth)return;
+  const svg=land.querySelector('[data-hills]'),m=land.querySelector('.s-mascot'),b=m.querySelector('.mascot-btn'),flag=land.querySelector('[data-flag]');
+  const pad=16,W=land.offsetWidth+pad*2;
+  // 位置は動きの途中でもずれないように、offset から求める（足は絵の 66/70 の高さ）
+  const fx=m.offsetLeft+b.offsetLeft+4+23+pad,feet=m.offsetTop+b.offsetTop+2+50*66/70;
+  const top=Math.round(feet-92),H=land.offsetHeight-top,fy=feet-top;
+  svg.style.top=top+'px';svg.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const ser=series(),n=ser.length;
+  const sm=ser.map((_,i)=>{let s=0,w=0;for(let j=-6;j<=6;j++){const k=Math.min(n-1,Math.max(0,i+j)),q=7-Math.abs(j);s+=ser[k]*q;w+=q}return s/w});
+  const k=.00066,b0=sm[0],X=d=>fx+d/(n-1)*(W-fx),Y=v=>fy-(v-b0)*k;
+  const pts=[[0,fy+9],[fx*.5,fy+3]];for(let d=0;d<n;d+=3)pts.push([X(d),Y(sm[d])]);pts.push([W,Y(sm[n-1])]);
+  const wave=(base,a1,f1,a2,f2,ph)=>{const q=[];for(let x=0;x<=W+24;x+=24)q.push([x,base+a1*Math.sin(x/f1+ph)+a2*Math.sin(x/f2+ph*1.7)]);return `M0 ${q[0][1].toFixed(1)}`+curve(q)+`V${H}H0Z`};
+  const dm=ser.indexOf(Math.min(...ser)),vx=X(dm),vy=Y(sm[dm]);
+  svg.innerHTML=`<path class="l-h1" d="${wave(fy-44,9,64,5,29,.6)}"/><path class="l-h2" d="${wave(fy-20,7,47,4,23,2.1)}"/><path class="l-h3" d="M${pts[0][0]} ${pts[0][1].toFixed(1)}${curve(pts)}V${H}H0Z"/><path class="l-pole" d="M${vx.toFixed(1)} ${vy.toFixed(1)}V${(vy-20).toFixed(1)}"/><path class="l-flagc" d="M${vx.toFixed(1)} ${(vy-20).toFixed(1)}l11 4l-11 4z"/>`;
+  flag.style.left=(vx-pad+14).toFixed(1)+'px';flag.style.top=(top+vy-22).toFixed(1)+'px';flag.textContent=dayShort(dm);
+}
+function layout(){placeLand();drawChart(false)}
+
+// ---- 押した先の画面（タスク・お金の動き・設定） ----
+function pushInner(to){
+  const t={tasks:'タスク',flow:'お金の動き',settings:'設定'}[to];
+  const back=`<button class="gcirc" data-act="pop" aria-label="ホームに戻る">${ic('back')}</button>`;
+  let body='';
+  if(to==='tasks')body=TASKS.map(s=>`<h2 class="sec-h">${s.g}</h2><div class="group" style="--inset:52px">${s.items.map(x=>`<div class="row two"><button class="circ" role="checkbox" aria-checked="false" data-act="check" aria-label="${x.t}を済みにする"></button><span class="grow"><span>${x.t}</span><small class="${x.late?'red':''}">${x.d}</small></span></div>`).join('')}</div>`).join('');
+  else if(to==='flow')body=`<h2 class="sec-h">90日先まで（口座から出入りするもの）</h2><div class="group">${FLOW.map(u=>`<div class="row two"><span class="grow"><span>${u.n}</span><small class="${u.low?'red':''}">${u.d}・${u.k}${u.low?'・ここがいちばん低い':''}</small></span><span class="num${u.v>0?' plus':''}">${signed(u.v)}</span></div>`).join('')}</div>`;
+  else body=`<div class="group">${[['毎月の予算','¥60,000'],['給料日','毎月25日'],['通知','オン'],['見た目','端末に合わせる']].map(([a,b])=>`<div class="row"><span class="grow">${a}</span><span class="val">${b}</span></div>`).join('')}</div><p class="foot">設定の画面は、選んだ案で作り直します。</p>`;
+  return `${navBar(t,back,'')}<div class="scroll"><h1 class="lt">${t}</h1>${body}${SAMPLE}</div>`;
+}
+function push(to){const a=app(),p=a.querySelector('.page.push');p.innerHTML=pushInner(to);p.setAttribute('aria-hidden','false');requestAnimationFrame(()=>a.classList.add('pushed'))}
+function pop(){const a=app();a.classList.remove('pushed');a.querySelector('.page.push').setAttribute('aria-hidden','true')}
+
+// ---- タブ ----
+function setTab(k,quiet){
+  S.tab=k;const a=app();if(!a)return;
+  a.querySelectorAll('[data-act=tab]').forEach(b=>{const on=b.dataset.tab===k;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(a.classList.contains('pushed'))pop();
+  const home=a.querySelector('.page.home'),label=TABS.find(t=>t[0]===k)[1];
+  home.querySelector('.home-c').hidden=k!=='home';
+  const alt=home.querySelector('.alt-c');alt.hidden=k==='home';alt.querySelector('[data-alt-title]').textContent=label;
+  const nt=home.querySelector('[data-nav-title]');
+  if(k==='home')nt.innerHTML=`使えるお金 <span class="num" data-money>${yen(S.money)}</span>`;else nt.textContent=label;
+  if(!quiet){const s=home.querySelector('.scroll');s.scrollTop=0;home.querySelector('.nav').classList.remove('on');const h=s.querySelector('[data-hero]');if(h){h.style.transform='';h.style.opacity=''}}
+  if(k==='home')requestAnimationFrame(layout);
+}
+
+// ---- 入力のシート（支出と ATM は数字キー、予定は入力欄） ----
+const PAD=['1','2','3','4','5','6','7','8','9','00','0','del'];
+const PLAN='<div class="group"><label class="row"><input id="sh-title" class="plain" placeholder="タイトル（旅行、ライブなど）" autocomplete="off" enterkeyhint="done"></label></div><div class="group"><label class="row"><span class="grow">日付</span><input id="sh-date" type="date" value="2026-11-14"></label><label class="row"><span class="grow">時刻</span><input id="sh-time" type="time" value="18:00"></label><label class="row"><span class="grow">予算</span><span class="pre">¥</span><input id="sh-bud" class="plain r" inputmode="numeric" placeholder="0" autocomplete="off"></label></div><p class="foot">予算は、使えるお金の見通しに入ります。</p>';
+const catsHtml=()=>`<div class="k-cats" role="radiogroup" aria-label="カテゴリ">${CATS.map(c=>`<button type="button" class="k-cat" role="radio" aria-checked="${c.k===K.cat}" data-act="cat" data-cat="${c.k}" style="--c:${c.c}"><span class="cc">${ic(c.i)}</span>${c.k}</button>`).join('')}</div>`;
+function sheetInner(mode){
+  const t={spend:'支出を記録',plan:'予定を追加',atm:'ATM で引き出す'}[mode];
+  const left=`<button type="button" class="gcirc" data-act="close" aria-label="閉じる">${ic('x')}</button>`;
+  const right=mode!=='plan'?'<span></span>':`<button type="submit" class="gcirc tintc" id="sh-ok" aria-label="追加" disabled>${ic('check')}</button>`;
+  let body;
+  if(mode==='plan')body=`<div class="sh-body">${PLAN}</div>`;
+  else{
+    const mid=mode==='spend'?catsHtml()+`<div class="k-opts">${seg('k-pay','支払い方法',['現金','カード','口座'])}</div>`:`<div class="k-pre">${[5000,10000,20000].map(v=>`<button type="button" class="btn tinted sm" data-act="preset" data-v="${v}">¥${fmt(v)}</button>`).join('')}</div><p class="foot k-note">口座の残高（推定） <span class="num">¥${fmt(S.bank)}</span> から引きます</p>`;
+    body=`<div class="k-body"><p class="k-amt num zero" aria-live="polite"><span class="yen">¥</span><span id="k-val">0</span></p>${mid}<div class="k-pad">${PAD.map(k=>`<button type="button" class="k-key" data-act="key" data-k="${k}"${k==='del'?' aria-label="1文字消す"':''}>${k==='del'?ic('del'):k}</button>`).join('')}</div><button type="submit" class="btn filled k-go" id="sh-ok" disabled>${mode==='spend'?'記録する':'引き出す'}</button></div>`;
+  }
+  return `<div class="grab" data-drag aria-hidden="true"></div><form class="sh-form" id="sh-form" data-mode="${mode}" novalidate><header class="sh-bar" data-drag>${left}<h2 id="sh-t">${t}</h2>${right}</header>${body}</form>`;
+}
+function openSheet(mode){
+  Object.assign(K,{mode,amt:'',cat:'食費',pay:'現金'});
+  const a=app(),sh=a.querySelector('.sheet');
+  sh.innerHTML=sheetInner(mode);sh.setAttribute('aria-hidden','false');
+  sh.querySelector('#sh-form').addEventListener('submit',e=>{e.preventDefault();submit()});
+  requestAnimationFrame(()=>a.classList.add('sheet-open'));
+}
+function closeSheet(){const a=app();if(!a||!a.classList.contains('sheet-open'))return;if(document.activeElement)document.activeElement.blur();a.classList.remove('sheet-open');a.querySelector('.sheet').setAttribute('aria-hidden','true')}
+function validate(){
+  const f=stage.querySelector('#sh-form');if(!f)return;
+  const ok=f.querySelector('#sh-ok');
+  if(K.mode==='plan'){ok.disabled=!f.querySelector('#sh-title').value.trim();return}
+  const n=+K.amt||0;f.querySelector('#k-val').textContent=fmt(n);f.querySelector('.k-amt').classList.toggle('zero',n===0);ok.disabled=n<=0;
+}
+function press(k){
+  if(K.mode!=='spend'&&K.mode!=='atm')return;
+  if(k==='del')K.amt=K.amt.slice(0,-1);
+  else{const next=(K.amt+k).replace(/^0+/,'');if(next.length<=7)K.amt=next}
+  validate();
+}
+function submit(){
+  const f=stage.querySelector('#sh-form');if(!f||f.querySelector('#sh-ok').disabled)return;
+  const prev={money:S.money,bank:S.bank};let line;
+  if(K.mode==='spend'){const n=+K.amt;S.money-=n;S.spent+=n;S.condOver=null;line=`記録ナイス！ ${K.cat} −¥${fmt(n)}`}
+  else if(K.mode==='atm'){const n=+K.amt;S.bank-=n;line=`¥${fmt(n)} 引き出したね`}
+  else line=`「${f.querySelector('#sh-title').value.trim()}」を入れたよ`;
+  closeSheet();setTimeout(()=>{refresh(prev);say(line)},360);
+}
+
+// ---- 数字の動き・描き直し ----
+function tween(sel,from,to,render){
+  const els=[...stage.querySelectorAll(sel)];if(!els.length)return;
+  if(RM.matches||from===to){els.forEach(e=>{e.innerHTML=render(to)});return}
+  const t0=performance.now(),dur=650;
+  const step=now=>{const p=Math.min(1,(now-t0)/dur),q=1-Math.pow(1-p,3),v=Math.round(from+(to-from)*q);els.forEach(e=>{e.innerHTML=render(v)});if(p<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function applyCond(){
+  stage.querySelectorAll('[data-cond]').forEach(e=>{e.textContent=condNow()});
+  const a=app();if(a&&a.classList.contains('t-mood'))a.dataset.mood=moodKey();
+}
+function refresh(p){
+  tween('[data-money]',p.money,S.money,yen);
+  tween('[data-bank]',p.bank,S.bank,v=>'¥'+fmt(v));
+  applyCond();
+  const st=stage.querySelector('[data-strip]');if(st)st.innerHTML=stripInner();
+  drawChart(false);
+}
+
+// ---- 棒人間 ----
+function hop(){stage.querySelectorAll('.mascot-btn').forEach(b=>{b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')})}
+let lineTimer,lineIx=0;
+function say(t){S.line=t;stage.querySelectorAll('[data-line]').forEach(e=>{e.textContent=t});hop();clearTimeout(lineTimer);lineTimer=setTimeout(()=>{S.line=S.def;stage.querySelectorAll('[data-line]').forEach(e=>{e.textContent=S.def})},4500)}
+
+function afterMount(){S.chartSeen=S.view==='chart';setTab(S.tab,true)}
+
+// ---- 操作 ----
+stage.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!stage.contains(b))return;
+  const a=b.dataset.act;
+  if(a==='spend'||a==='plan'||a==='atm')openSheet(a);
+  else if(a==='close')closeSheet();
+  else if(a==='push')push(b.dataset.to);
+  else if(a==='pop')pop();
+  else if(a==='tab'){if(b.dataset.tab===S.tab&&app().classList.contains('pushed'))pop();else setTab(b.dataset.tab)}
+  else if(a==='hop'){lineIx=(lineIx+1)%LINES.length;say(LINES[lineIx])}
+  else if(a==='view')setView(b.dataset.v);
+  else if(a==='mood'){const o=['余裕あり','ふつう','ひかえめに'];S.condOver=o[(o.indexOf(condNow())+1)%3];applyCond();say(MOODLINE[moodKey()])}
+  else if(a==='seg'){b.parentElement.querySelectorAll('[role=radio]').forEach(x=>x.setAttribute('aria-checked',String(x===b)));if(b.parentElement.id==='k-pay')K.pay=b.textContent}
+  else if(a==='cat'){K.cat=b.dataset.cat;b.parentElement.querySelectorAll('[role=radio]').forEach(x=>x.setAttribute('aria-checked',String(x===b)))}
+  else if(a==='key')press(b.dataset.k);
+  else if(a==='preset'){K.amt=b.dataset.v;validate()}
+  else if(a==='check'){const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(on))}
+});
+stage.addEventListener('input',validate);
+// 下へ送ると、大きな数字がゆっくり上がって消え、上のバーに小さく出る
+stage.addEventListener('scroll',e=>{
+  const s=e.target;if(!(s instanceof Element)||!s.classList.contains('scroll'))return;
+  const h=s.querySelector('[data-hero]'),nav=s.parentElement.querySelector('.nav');
+  if(nav)nav.classList.toggle('on',s.scrollTop>(h&&!h.closest('[hidden]')?140:34));
+  if(h&&!RM.matches){const t=Math.max(0,s.scrollTop);h.style.transform=`translateY(${(t*.45).toFixed(1)}px)`;h.style.opacity=String(Math.max(0,1-t/180))}
+},true);
+document.addEventListener('keydown',e=>{
+  const a=app();if(!a)return;
+  if(e.key==='Escape'){if(a.classList.contains('sheet-open'))closeSheet();else if(a.classList.contains('pushed'))pop();return}
+  if(!a.classList.contains('sheet-open')||(K.mode!=='spend'&&K.mode!=='atm'))return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^[0-9]$/.test(e.key)){press(e.key);e.preventDefault()}
+  else if(e.key==='Backspace'){press('del');e.preventDefault()}
+  else if(e.key==='Enter'){submit();e.preventDefault()}
+});
+window.addEventListener('resize',()=>requestAnimationFrame(layout));
+
+// シートは、つまみか見出しの帯を指で引き下げると閉じる（指に1:1でついてくる。速く払っても閉じる）
+let drag=null;
+const rubber=o=>(o*300*.55)/(300+.55*o);
+stage.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('[data-drag]');if(!h||e.target.closest('button'))return;
+  const sh=h.closest('.sheet');drag={sh,id:e.pointerId,y0:e.clientY,y:0,hist:[[e.timeStamp,e.clientY]]};
+  h.setPointerCapture(e.pointerId);sh.style.transition='none';
+});
+stage.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dy=e.clientY-drag.y0;drag.y=dy<0?-rubber(-dy):dy;
+  drag.hist.push([e.timeStamp,e.clientY]);if(drag.hist.length>5)drag.hist.shift();
+  drag.sh.style.transform=`translateY(${drag.y}px)`;
+});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const {sh,y,hist}=drag;drag=null;
+  const [t1,y1]=hist[0],[t2,y2]=hist[hist.length-1],v=(y2-y1)/Math.max(1,t2-t1);
+  sh.style.transition='';
+  if(y>110||v>.5)closeSheet();
+  sh.style.transform='';
+}
+stage.addEventListener('pointerup',endDrag);
+stage.addEventListener('pointercancel',endDrag);
+
+// ---- 案の切り替え（prototype の PICKER.md のまま。切り替えたあとに afterMount を呼ぶ。シートを開いている間は数字キーをシートに渡す） ----
+const picker=document.querySelector('.proto-picker');
+const highlight=picker.querySelector('.proto-picker-highlight');
+const items=[...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
+const replay=picker.querySelector('.proto-picker-replay');
+let current=0;
+function moveHighlight(){const el=items[current];highlight.style.width=el.offsetWidth+'px';highlight.style.transform=`translateX(${el.offsetLeft}px)`}
+function mount(i){stage.innerHTML='';requestAnimationFrame(()=>{stage.innerHTML=variants[i]();afterMount()})}
+function setActive(i){
+  if(i<0||i>=variants.length)return;
+  current=i;
+  items.forEach((el,j)=>{el.toggleAttribute('data-active',j===i);if(j===i)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current')});
+  moveHighlight();
+  try{const url=new URL(location);url.searchParams.set('v',i+1);history.replaceState(null,'',url)}catch(err){}
+  mount(i);
+}
+items.forEach((el,i)=>el.addEventListener('click',()=>setActive(i)));
+replay?.addEventListener('click',()=>mount(current));
+window.addEventListener('resize',moveHighlight);
+document.addEventListener('keydown',e=>{
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(stage.querySelector('.sheet-open'))return;
+  if(e.target.closest&&e.target.closest('[data-chart]')&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))return;
+  const num=parseInt(e.key,10);
+  if(num>=1&&num<=variants.length)setActive(num-1);
+  else if(e.key==='ArrowRight')setActive((current+1)%variants.length);
+  else if(e.key==='ArrowLeft')setActive((current-1+variants.length)%variants.length);
+  else if(e.key==='r'||e.key==='R')mount(current);
+});
+let requested=NaN;try{requested=parseInt(new URLSearchParams(location.search).get('v'),10)}catch(err){}
+setActive(requested>=1&&requested<=variants.length?requested-1:0);
+requestAnimationFrame(()=>requestAnimationFrame(()=>picker.setAttribute('data-ready','')));
+}
+</script>
+</body>
+</html>
