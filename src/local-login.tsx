@@ -24,15 +24,15 @@ export function LocalLogin({ env }: { env: Env }) {
     location.reload();
   };
   return (
-    <form data-maney-local-login="" style={{ marginTop: 16, paddingTop: 16, borderTop: '1px dashed #ccc', display: 'grid', gap: 8, textAlign: 'left' }} onSubmit={e => { void submit(e); }}>
-      <div style={{ fontSize: 12, color: '#993556' }}>{`ローカルの Supabase（${env.supaUrl}）につないでいます。本番のデータではありません`}</div>
-      <label style={{ fontSize: 12 }}>メール<input name="email" type="email" required autoComplete="username" style={{ width: '100%' }} /></label>
-      <label style={{ fontSize: 12 }}>パスワード（6文字以上）<input name="password" type="password" required minLength={6} autoComplete="current-password" style={{ width: '100%' }} /></label>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button type="submit" name="mode" value="signin">ログイン</button>
-        <button type="submit" name="mode" value="signup">作ってログイン</button>
+    <form data-maney-local-login="" className="local-login" onSubmit={e => { void submit(e); }}>
+      <p className="local-login-note">{`ローカルの Supabase（${env.supaUrl}）につないでいます。本番のデータではありません`}</p>
+      <label>メール<input name="email" type="email" required autoComplete="username" /></label>
+      <label>パスワード（6文字以上）<input name="password" type="password" required minLength={6} autoComplete="current-password" /></label>
+      <div className="local-login-btns">
+        <button type="submit" className="s-btn s-rec" name="mode" value="signin">ログイン</button>
+        <button type="submit" className="s-btn s-pill" name="mode" value="signup">作ってログイン</button>
       </div>
-      <div data-role="msg" style={{ fontSize: 12, color: '#c00' }}>{msg}</div>
+      <p data-role="msg" className="local-login-msg">{msg}</p>
     </form>
   );
 }

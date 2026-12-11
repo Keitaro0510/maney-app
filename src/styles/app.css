@@ -380,6 +380,13 @@ input::placeholder,textarea::placeholder{color:var(--label-3)}
 @layer components{
 .app-gear{position:absolute;z-index:26;top:calc(var(--sat) + 4px);right:8px}
 .app[data-tab=home] .app-gear{--gc:var(--hero)}
+/* ローカルの Supabase のときだけ出る、メールでのログイン（D19）。本番には出ない */
+.local-login{display:grid;gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed var(--sep);text-align:left}
+.local-login-note{font-size:12px;line-height:1.4;color:var(--low)}
+.local-login label{display:grid;gap:4px;font-size:12px;color:var(--label-2)}
+.local-login input{height:44px;padding:0 14px;border-radius:12px;background:var(--fill);color:var(--label);font-size:16px}
+.local-login-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.local-login-msg{font-size:12px;color:var(--red);min-height:1em}
 .login{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 24px) 24px calc(var(--sab) + 24px);background:linear-gradient(180deg,var(--sky1),var(--sky2) 46%,var(--hill2) 46%,var(--ground) 62%,var(--ground2));color:var(--label)}
 .login-box{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
 .login-fig{width:64px;height:70px;color:var(--hero);margin-bottom:4px}
@@ -392,7 +399,7 @@ input::placeholder,textarea::placeholder{color:var(--label-3)}
 /* ---------- 押した先のページ（SubPage）---------- */
 @layer components{
 .subpage{position:absolute;inset:0;z-index:24;background:var(--page);transform:translateX(100%);visibility:hidden;box-shadow:-10px 0 30px rgba(0,0,0,.12);transition:transform .5s var(--ease),visibility 0s .5s}
-.subpage.open{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
+.subpage.open{transform:none;visibility:inherit;transition:transform .5s var(--ease),visibility 0s}
 .subpage .nav.on .nav-title{opacity:0;transition:opacity .2s}
 .sec>.scroll,.sec>.nav{transition:transform .5s var(--ease)}
 .sec:has(>.subpage.open)>.scroll,.sec:has(>.subpage.open)>.nav{transform:translateX(-30%)}

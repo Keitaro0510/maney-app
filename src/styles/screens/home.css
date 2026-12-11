@@ -102,7 +102,7 @@ button.s-tile:active{background:var(--pnl-on);transition:none}
 /* 乗り物の絵は、重ねておいて、いまの動き方のものだけ見せる（入れ替わるときは、さっと溶けるように） */
 .rig .m{opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s linear .2s}
 .wd[data-mode=stand] .m-fig,.wd[data-mode=walk] .m-fig,.wd[data-mode=run] .m-fig,.wd[data-mode=skate] .m-fig,.wd[data-mode=skate] .m-skate,
-.wd[data-mode=bike] .m-bike,.wd[data-mode=scooter] .m-scooter,.wd[data-mode=car] .m-car,.wd[data-mode=balloon] .m-balloon{opacity:1;visibility:visible;transition:opacity .2s ease,visibility 0s}
+.wd[data-mode=bike] .m-bike,.wd[data-mode=scooter] .m-scooter,.wd[data-mode=car] .m-car,.wd[data-mode=balloon] .m-balloon{opacity:1;visibility:inherit;transition:opacity .2s ease,visibility 0s}
 .rig .bk{fill:none;stroke:var(--bike);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .rig .bk.thin{stroke-width:1.4}
 .rig .car{fill:var(--car);stroke:currentColor;stroke-width:2.6;stroke-linejoin:round}
