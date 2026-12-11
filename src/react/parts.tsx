@@ -62,6 +62,27 @@ export function Page({ title, children, left, scrollRef, className = '', onScrol
   </>;
 }
 
+/**
+ * 押した先のページ（設定の中の「クレジットカード」・シフトの「給料の実績」など）。今のページの上に、右から重ねて開く。
+ * 左上の戻るボタン（onBack）で閉じる。今のページ（Page）と同じ <section class="sec"> の中に、Page と並べて置く。
+ * 閉じている間は、触れない・読み上げない（inert）。中身は開いている間だけ描く
+ */
+export function SubPage({ open, onBack, title, children, id, right }: { open: boolean; onBack: () => void; title: string; children: ReactNode; id?: string; right?: ReactNode }) {
+  return (
+    <div className={'subpage' + (open ? ' open' : '')} id={id} inert={!open}>
+      <header className="nav on">
+        <div className="nav-l"><GlassButton icon="back" label="戻る" onClick={onBack} id={id ? id + '-back' : undefined} /></div>
+        <p className="nav-title" aria-hidden="true">{title}</p>
+        <div className="nav-r">{right}</div>
+      </header>
+      <div className="scroll">
+        <h1 className="lt">{title}</h1>
+        {open && children}
+      </div>
+    </div>
+  );
+}
+
 /** 大きな題（34px）。右にボタンを並べられる。sub は題の横の小さな字（年など） */
 export function LargeTitle({ children, sub, right, id }: { children: ReactNode; sub?: ReactNode; right?: ReactNode; id?: string }) {
   return (

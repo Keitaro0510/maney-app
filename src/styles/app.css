@@ -389,5 +389,19 @@ input::placeholder,textarea::placeholder{color:var(--label-3)}
 .login-note{font-size:13px;line-height:1.5;color:var(--label-2);margin:4px 0 0}
 }
 
+/* ---------- 押した先のページ（SubPage）---------- */
+@layer components{
+.subpage{position:absolute;inset:0;z-index:24;background:var(--page);transform:translateX(100%);visibility:hidden;box-shadow:-10px 0 30px rgba(0,0,0,.12);transition:transform .5s var(--ease),visibility 0s .5s}
+.subpage.open{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
+.subpage .nav.on .nav-title{opacity:0;transition:opacity .2s}
+.sec>.scroll,.sec>.nav{transition:transform .5s var(--ease)}
+.sec:has(>.subpage.open)>.scroll,.sec:has(>.subpage.open)>.nav{transform:translateX(-30%)}
+.app:has(.sec.active>.subpage.open) .app-gear{visibility:hidden}
+}
+@media (prefers-reduced-motion:reduce){
+.subpage,.subpage.open,.sec>.scroll,.sec>.nav{transition:none}
+.sec:has(>.subpage.open)>.scroll,.sec:has(>.subpage.open)>.nav{transform:none}
+}
+
 /* 閉じた <dialog> は、部品の CSS（display:flex など）より強く隠す（層の外に書くと、どの層よりも強い） */
 dialog:not([open]){display:none}
