@@ -8,7 +8,7 @@ import { elementById } from '../ui.ts';
 import { estimateAcct, buildBalanceSeries } from '../home.ts';
 import { mascotView, daysSinceRecord, charDelayMs } from '../mascot.ts';
 import { mascotFacts } from '../mascot-facts.ts';
-import { decorateMascot, initMascotMotion } from '../mascot-motion.ts';
+import { decorateMascot, initMascotMotion, mascotLineHeld } from '../mascot-motion.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
 import { recordStreak } from '../streak.ts';
 import { allCards, cycle, getActualCard, cardCloseDay } from '../cards.ts';
@@ -108,9 +108,10 @@ function useMascot(spendable: number): void {
   });
   const streak = recordStreak(dates, today).current;
   const v = mascotView({ spendable, streak, recordedToday: dates.includes(today), daysSinceRecord: daysSinceRecord(dates, today), facts, hour: getNow().getHours(), today });
-  // 描いたあとに、吹き出しと飾り（夜・王冠・朝ののび・記録のお祝い。D41）を動きのコードに渡す
+  // 描いたあとに、吹き出しと飾り（夜・王冠・朝ののび・記録のお祝い。D41）を動きのコードに渡す。
+  // データが変わるたび（送信が終わったときも）に描き直すので、ひとことを出している最中は、ふだんのセリフで上書きしない（終わったら動きのコードが戻す）
   useLayoutEffect(() => {
-    setMascotLine(elementById('home-mascot-text'), v.text);
+    if (!mascotLineHeld()) setMascotLine(elementById('home-mascot-text'), v.text);
     elementById('home-mascot').hidden = false;
     decorateMascot({ hour: getNow().getHours(), streak, mood: v.mood, line: v.text });
   });
