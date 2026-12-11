@@ -1,6 +1,6 @@
-// React の外から id で取る要素（棒人間の動きなど）が、画面（src/ の .tsx）に本当にあるか（D16・D50）。実行: node --test "tests/*.test.mjs"
+// React の外から id で取る要素が、画面（src/ の .tsx）に本当にあるか（D16・D50）。実行: node --test "tests/*.test.mjs"
 // 取り出す関数（elementById・svgById）は、ないと止めるので、id を書き違えると、その画面がまるごと動かなくなる。それを公開する前に見つける
-// 画面の部品は ref で要素を持つので、id で取るのは React の外で要素を動かす所だけ（D50）
+// 画面の部品は ref で要素を持つので、id で取るのは React の外で要素を動かす所だけ（D50）。棒人間は D51 で ref に移したので、いまは使っている所がない
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -20,10 +20,6 @@ const tagsOf = id => new Set([...jsx.matchAll(/<(\w+)\b[^<>]*?\bid=["']([^"'$]+)
 // src/ で、id を文字そのままで渡している所（`mf-${name}` のように組み立てる id は、ここでは確かめられない）
 const calls = srcFiles.flatMap(f => [...read(f).matchAll(/(?<![\w.])(?:ui\.)?(elementById|svgById)\('([^']+)'\)/g)]
   .map(m => ({ file: f, fn: m[1], id: m[2] })));
-
-test('id で取る要素を使っている（棒人間の動き）', () => {
-  assert.ok(calls.length >= 5);
-});
 
 test('id で取る要素が、画面にその種類で1つだけある', () => {
   for (const { file, fn, id } of calls) {

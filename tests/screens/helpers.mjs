@@ -4,6 +4,9 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { EMAIL, PASSWORD, NOW, HOLIDAYS, ID_HEAD } from './constants.mjs';
 
+// テストのユーザーの行の id の頭（各ファイルが helpers から読む）
+export { ID_HEAD };
+
 /**
  * テスト用のユーザーを作り直し、架空のデータ（seed.sql）を入れる。ユーザーを消すと、その人の行もすべて消える（on delete cascade）。
  * 各ファイルの最初に動かす（test.beforeAll(reseed)）。ほかのファイルのテストが変えたデータに左右されない
@@ -64,6 +67,12 @@ export async function closeAll(page) {
     document.querySelectorAll('.mbg.open').forEach(m => m.classList.remove('open'));
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
   });
+  // 下から出るシート（Base UI の Drawer。D51）は、Esc で閉じる。閉じる動きが終わるまで待つ
+  for (let i = 0; i < 5 && await page.locator('.sheet[data-open]').count(); i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(60);
+  }
+  await page.waitForFunction(() => !document.querySelector('.sheet-backdrop'), null, { timeout: 3000 }).catch(() => {});
 }
 
 // 要素の DOM の写し。canvas（グラフ）の大きさなどは描くたびに変わるので外す。差分を読みやすいように、タグごとに改行する。
