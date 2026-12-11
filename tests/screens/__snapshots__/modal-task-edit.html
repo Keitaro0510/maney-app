@@ -1,54 +1,70 @@
-<dialog class="sheet" id="task-sheet" aria-labelledby="task-sheet-title" open="">
-<div class="sheet-head">
-<h2 id="task-sheet-title">タスクを編集</h2>
-<button type="button" class="icon-btn" aria-label="閉じる" data-task-action="close">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M6 6l12 12M18 6L6 18">
+<div data-open="" data-swipe-direction="down" id="task-sheet" aria-labelledby="task-sheet-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet task-sheet" style="--drawer-swipe-movement-x: 0px; --drawer-swipe-movement-y: 0px; --drawer-swipe-progress: 0; --nested-drawers: 0; --drawer-snap-point-offset: 0px; --drawer-swipe-strength: 1; --drawer-frontmost-height: 713px;">
+<div class="grab" aria-hidden="true">
+</div>
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
 </path>
 </svg>
 </button>
+<h2 id="task-sheet-title">タスクを直す</h2>
+<button type="button" class="gcirc tintc" id="task-sheet-ok" aria-label="保存">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 12.5l4.5 4.5L19 7.5">
+</path>
+</svg>
+</button>
+</header>
+<div data-drawer-content="" class="sh-content">
+<form class="sh-body" novalidate="">
+<div class="group">
+<label class="row">
+<input id="task-title" class="plain" placeholder="やること" aria-label="やること" enterkeyhint="done" autocomplete="off" value="レポートを出す">
+</label>
 </div>
-<div class="fg">
-<label for="task-title">やること</label>
-<input id="task-title" autocomplete="off" aria-describedby="task-title-err" value="レポートを出す">
-<div class="form-err task-title-err" id="task-title-err" role="alert" hidden="">やることを書いてください</div>
+<div class="group">
+<p class="g-l" aria-hidden="true">期限</p>
+<div class="chips wrap" role="radiogroup" aria-label="期限" id="task-due-chips">
+<button type="button" class="chip " role="radio" aria-checked="false" data-due="none">なし</button>
+<button type="button" class="chip " role="radio" aria-checked="false" data-due="today">今日</button>
+<button type="button" class="chip " role="radio" aria-checked="false" data-due="tomorrow">明日</button>
+<button type="button" class="chip " role="radio" aria-checked="true" data-due="pick">日付…</button>
 </div>
-<div class="fg">
-<label for="task-due">期限（なくてもよい）</label>
+<label class="row">
+<span class="grow">日付</span>
 <input id="task-due" type="date" value="2026-11-10">
-<div class="task-sheet-due">
-<button type="button" class="ui-btn sm" data-due="none">期限なし</button>
-<button type="button" class="ui-btn sm" data-due="today">今日</button>
-<button type="button" class="ui-btn sm" data-due="tomorrow">明日</button>
+</label>
 </div>
-</div>
-<div class="fg">
-<label for="task-plan">予定の準備にする（なくてもよい）</label>
-<select id="task-plan" class="task-plan-select" aria-describedby="task-plan-hint">
+<div class="group">
+<label class="row">
+<span class="grow">予定の準備</span>
+<select id="task-plan" class="plain task-plan-select" aria-describedby="task-plan-hint">
 <option value="">ひもづけない</option>
 <option value="c0000000-0000-4000-8000-000000000303">11/12（木） 飲み会</option>
 <option value="c0000000-0000-4000-8000-000000000301">11/21（土）〜11/23 旅行</option>
 <option value="c0000000-0000-4000-8000-000000000304">12/1（火）〜12/2 新しい予定</option>
 </select>
-<div class="hint" id="task-plan-hint">選ぶと、その予定の詳細に出ます。何日もある予定は、初日の予定にひもづきます</div>
-</div>
-<div class="fg">
-<label for="task-memo">メモ</label>
-<textarea id="task-memo" rows="3">
-</textarea>
-</div>
-<div class="fg">
-<label for="task-tags">タグ <span class="task-tags-hint">複数は「、」で区切る</span>
 </label>
-<input id="task-tags" placeholder="仕事、就活など" autocomplete="off" value="">
-<div class="task-tag-suggestions" id="task-edit-tag-suggestions">
+</div>
+<p class="foot" id="task-plan-hint">選ぶと、その予定の詳細に出ます。何日もある予定は、初日の予定にひもづきます</p>
+<div class="group">
+<p class="g-l" aria-hidden="true">タグ（いくつでも）</p>
+<div class="chips wrap" role="group" aria-label="タグ（いくつでも）" id="task-tag-chips">
+<button type="button" class="chip chip-new">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>新しいタグ</button>
 </div>
 </div>
-<div class="task-sheet-actions">
-<button type="button" class="ui-btn danger" data-task-action="delete">削除</button>
-<span class="spacer">
-</span>
-<button type="button" class="ui-btn" data-task-action="close">キャンセル</button>
-<button type="button" class="ui-btn primary" data-task-action="save">保存</button>
+<div class="group">
+<label class="row">
+<textarea id="task-memo" class="plain tk-memo" rows="3" placeholder="メモ" aria-label="メモ">
+</textarea>
+</label>
 </div>
-</dialog>
+<button type="button" class="btn tk-del" data-task-action="delete">このタスクを消す</button>
+</form>
+</div>
+</div>

@@ -30,7 +30,8 @@
 
 /* タスク: 書きはじめると、期限とタグのボタンが出る */
 .t-opts{display:none;margin-top:12px}
-.t-box.open .t-opts{display:block;animation:fadein .2s ease}
+.t-box.open .t-opts{display:block;animation:tk-fade .2s ease}
+@keyframes tk-fade{from{opacity:0}}
 .t-box.open .t-filt{display:none}
 .t-filt{margin-top:12px}
 .t-opts .chips{flex-wrap:wrap;overflow:visible;row-gap:8px}
@@ -44,4 +45,44 @@
 .chips.wrap{flex-wrap:wrap;overflow:visible;margin:0;padding:10px 16px 14px}
 .tk-memo{resize:none;font:inherit;color:var(--label);min-height:4.6em;line-height:1.45}
 .tk-del{width:100%;margin-top:20px;background:var(--fill);color:var(--red)}
+
+/* ここから下は、見本にない所（アプリだけの機能）を、見本の部品に合わせて足したもの */
+/* 長い名前・区切りのない英数字でも、行からはみ出さない */
+.tr-b>span{overflow-wrap:anywhere}
+.tr-b small{overflow-wrap:anywhere}
+.tr-b small>span:first-child:not(.tag){margin-right:2px}
+.tr .circ{transition:background-color .2s,box-shadow .2s,transform .14s var(--out)}
+/* 名前を押している間だけ、行の地を濃くする（押した先が開くことがわかるように。button.rowline と同じ） */
+.tr{transition:opacity .35s ease,background-color .15s}
+.tr:has(.tr-b:active){background:var(--pnl-on);transition:none}
+/* 長いタグは1行で切る（折り返すと、丸い札の高さからはみ出す） */
+.chips .chip{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tr.done .tr-b small{color:var(--label-3)}
+.fold{width:100%}
+.task-folded-note{margin:-2px 16px 10px}
+.task-empty{line-height:1.5}
+/* シートの中の日付の欄（「日付…」を選んだとき） */
+.task-sheet .row input[type=date]{font-size:17px}
+.task-sheet .row select.plain{flex:0 1 auto;max-width:62%;font-size:17px;text-overflow:ellipsis}
+.task-sheet .sh-body>.foot{margin-top:7px}
+
+/* 開いたときの「今日のタスク」（D10）。見出しの下に今日の日付。一覧はシートの中で縦に送る */
+.tk-startup .sh-bar h2{display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.tk-startup .sh-bar h2 small{font-size:12px;font-weight:500;color:var(--label-2)}
+.tk-st-list{padding-top:12px}
+.sheet .tk-grp{padding:0 16px 2px;margin-top:0}
+.sheet .tk-grp+.tk-grp{margin-top:12px}
+.tk-grp .tg-h{padding-top:10px;margin:0}
+.tk-st-foot{flex:none;display:flex;flex-direction:column;gap:6px;padding:4px 16px 14px}
+.tk-all{width:100%}
+.tk-hide{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 4px;font-size:15px;color:var(--label-2)}
+.tk-hide label{flex:1;cursor:pointer}
+
+/* ホームの四角（2×2 の1つ）。.s-tile の display:flex は、あとに書かれた .s-panel{display:block}（app.css）に負けるので、強くする */
+.s-panel.home-tasks{display:flex;flex-direction:column}
+.home-tasks .s-tv{font-variant-numeric:tabular-nums}
+}
+@media (prefers-reduced-motion:reduce){
+.t-box.open .t-opts{animation:none}
+.fold .i,.tr .circ,.chip{transition:none}
 }
