@@ -1,18 +1,51 @@
-<div id="sec-home" class="sec active">
-<div class="page-title">ホーム</div>
-<div class="mascot" id="home-mascot">
-<div class="mascot-stage">
-<button type="button" class="mascot-btn" id="home-mascot-btn" aria-label="棒人間の動きを選ぶ" aria-haspopup="dialog">
-<svg class="mascot-fig" viewBox="0 0 64 70" width="64" height="70" aria-hidden="true" focusable="false">
-<ellipse id="mf-shadow" cx="32.84" cy="66.8" rx="11" ry="2.2" style="opacity: 0.14;">
-</ellipse>
-<g id="mf-body" transform="translate(32.84 0) scale(1 1) translate(-32.84 0)">
-<path id="mf-lines" class="mf-line" d="M32.84 43.25L32.32 28.26L32.16 26.26M32.32 28.26L26.97 35.49L20.23 41.46M32.32 28.26L38.16 35.1L45.29 40.58M32.84 43.25L31.49 54.67L29.54 66M32.84 43.25L34.79 54.58L36.14 66">
+<section id="sec-home" class="sec active">
+<header class="nav">
+<div class="nav-l">
+</div>
+<p class="nav-title" aria-hidden="true">ホーム</p>
+<div class="nav-r">
+</div>
+</header>
+<div class="scroll home-scroll">
+<div class="home-c">
+<div class="l-sky stars">
+<section class="s-hero" aria-labelledby="home-spendable-label">
+<h2 class="s-loc" id="home-spendable-label">使えるお金</h2>
+<p class="s-big num">
+<span class="num " id="home-spendable" aria-label="142,511円">
+<span class="yen" aria-hidden="true">¥</span>
+<number-flow-react aria-hidden="true">
+</number-flow-react>
+</span>
+</p>
+<p class="s-cond" id="home-cond">余裕あり</p>
+<p class="s-sub" id="home-spendable-sub">口座 <span class="num" id="home-balance">
+<span class="yen">¥</span>185,700</span>・いちばん低い日 1/10</p>
+</section>
+<div class="l-land" data-land="true">
+<svg class="l-hills" aria-hidden="true" viewBox="0 0 390 150" style="height: 150px;">
+<path class="l-h1" d="M0 69.3C4.0 69.8 16.0 72.0 24.0 72.3C32.0 72.5 40.0 71.9 48.0 71.0C56.0 70.2 64.0 68.4 72.0 67.1C80.0 65.8 88.0 64.1 96.0 63.1C104.0 62.1 112.0 61.4 120.0 61.1C128.0 60.7 136.0 61.0 144.0 61.1C152.0 61.2 160.0 61.8 168.0 61.8C176.0 61.7 184.0 61.6 192.0 60.9C200.0 60.2 208.0 58.9 216.0 57.4C224.0 56.0 232.0 53.8 240.0 52.2C248.0 50.6 256.0 48.7 264.0 47.8C272.0 46.9 280.0 46.3 288.0 46.7C296.0 47.0 304.0 48.3 312.0 49.9C320.0 51.6 328.0 54.2 336.0 56.4C344.0 58.6 352.0 61.4 360.0 63.3C368.0 65.2 376.0 66.9 384.0 67.8C392.0 68.7 404.0 68.5 408.0 68.6V150H0Z">
 </path>
-<circle id="mf-head" class="mf-line" r="6.5" cx="31.67" cy="19.78">
+<path class="l-h2" d="M0 88.4C4.0 87.6 16.0 84.7 24.0 83.6C32.0 82.5 40.0 82.0 48.0 81.8C56.0 81.6 64.0 82.3 72.0 82.3C80.0 82.4 88.0 82.6 96.0 82.1C104.0 81.6 112.0 80.4 120.0 79.4C128.0 78.4 136.0 76.7 144.0 76.1C152.0 75.6 160.0 75.2 168.0 76.0C176.0 76.8 184.0 78.8 192.0 80.9C200.0 83.0 208.0 86.2 216.0 88.3C224.0 90.5 232.0 92.7 240.0 93.5C248.0 94.4 256.0 94.1 264.0 93.4C272.0 92.6 280.0 90.5 288.0 89.0C296.0 87.5 304.0 85.5 312.0 84.5C320.0 83.4 328.0 83.0 336.0 82.7C344.0 82.5 352.0 83.2 360.0 83.2C368.0 83.2 376.0 83.3 384.0 82.7C392.0 82.1 404.0 80.2 408.0 79.7V150H0Z">
+</path>
+<path class="l-h3" d="M0 113.0C3.6 112.0 14.3 108.5 21.5 107.0C28.7 105.5 37.5 104.5 43.0 104.0C48.5 103.5 50.7 104.0 54.6 104.0C58.4 104.0 62.3 104.2 66.1 104.0C70.0 103.8 73.8 103.0 77.7 102.7C81.6 102.4 85.4 101.9 89.3 102.2C93.1 102.5 97.0 103.5 100.8 104.6C104.7 105.6 108.5 107.3 112.4 108.3C116.3 109.3 120.1 110.2 124.0 110.5C127.8 110.8 131.7 110.5 135.5 110.2C139.4 109.8 143.2 109.3 147.1 108.6C151.0 107.9 154.8 106.7 158.7 106.0C162.5 105.3 166.4 104.7 170.2 104.4C174.1 104.0 177.9 104.2 181.8 103.9C185.7 103.6 189.5 102.7 193.4 102.6C197.2 102.4 201.1 102.2 204.9 103.2C208.8 104.2 212.6 106.6 216.5 108.6C220.4 110.5 224.2 113.4 228.1 115.0C231.9 116.6 235.8 117.9 239.6 118.4C243.5 119.0 247.3 118.5 251.2 118.3C255.1 118.1 258.9 117.7 262.8 117.0C266.6 116.4 270.5 115.2 274.3 114.4C278.2 113.6 282.0 112.7 285.9 112.2C289.8 111.7 293.6 112.0 297.5 111.3C301.3 110.6 305.2 110.3 309.0 107.8C312.9 105.3 316.7 100.8 320.6 96.2C324.5 91.6 328.3 83.9 332.2 80.0C336.0 76.2 339.9 74.3 343.7 73.2C347.6 72.1 351.4 73.2 355.3 73.3C359.2 73.3 363.0 73.6 366.9 73.7C370.7 73.7 374.6 73.7 378.4 73.8C382.3 73.8 388.1 73.9 390.0 73.9C391.9 73.9 390.0 73.9 390.0 73.9V150H0Z">
+</path>
+<path class="l-pole" d="M270.5 115.4V95.4">
+</path>
+<path class="l-flagc" d="M270.5 95.4l11 4l-11 4z">
+</path>
+</svg>
+<button type="button" class="mascot-btn wd hop" id="home-mascot-btn" data-mode="stand" aria-label="棒人間に話しかける" data-talk="" style="transform: translate(4px, 56.6px) rotate(0deg) scaleX(1);">
+<svg class="fig rig" viewBox="0 0 64 70" aria-hidden="true" focusable="false">
+<g class="m m-fig">
+<ellipse class="sh" data-sh="true" cx="32.89" cy="66.8" rx="11" ry="2.2">
+</ellipse>
+<g class="body">
+<path class="l" data-lines="true" d="M32.89 43.24L32.68 28.25L32.61 26.25M32.68 28.25L27.04 35.26L20.07 40.96M32.68 28.25L38.51 35.1L45.64 40.59M32.89 43.24L31.57 54.67L29.61 66M32.89 43.24L34.85 54.58L36.18 66">
+</path>
+<circle class="l" data-head="true" r="6.5" cx="32.37" cy="19.75">
 </circle>
-<g id="mf-head-grp" transform="translate(31.67 19.78) rotate(-4.33)">
-<g id="home-mascot-crown" hidden="">
+<g data-crown="true" hidden="" transform="translate(32.37 19.75) rotate(-2.12)">
 <g transform="translate(-9 -17.4) scale(.56)">
 <path d="M3 20 1.5 6 9 12.5 16 2.5l7 10L30.5 6 29 20Z" fill="#F5B82E" stroke="#C98A12" stroke-width="1.8" stroke-linejoin="round">
 </path>
@@ -26,102 +59,469 @@
 </g>
 </g>
 </g>
+<g>
+<g class="m m-skate">
+<path class="board" d="M15 62.6H49Q51 62.6 51.6 60.8M15 62.6Q13 62.6 12.4 60.8">
+</path>
+<circle class="wheel" cx="20" cy="65" r="1.9">
+</circle>
+<circle class="wheel" cx="44" cy="65" r="1.9">
+</circle>
+</g>
+<g class="m m-bike">
+<ellipse class="sh" cx="32" cy="66.8" rx="23" ry="2.2">
+</ellipse>
+<circle class="bk" cx="14" cy="58" r="8">
+</circle>
+<circle class="bk" cx="50" cy="58" r="8">
+</circle>
+<path class="bk thin" data-sp="b0" d="M14 51.5V64.5M7.5 58H20.5">
+</path>
+<path class="bk thin" data-sp="b1" d="M50 51.5V64.5M43.5 58H56.5">
+</path>
+<path class="bk" d="M14 58H30L25.5 43.5ZM25.5 43.5H44.5L30 58M44.5 43.5L50 58M44.5 43.5L43 38L47.5 37">
+</path>
+<path class="l" d="M22.5 42.2H29">
+</path>
+<path class="l" data-pedal="" d="">
+</path>
+<path class="l" d="M26.5 41L35 26.6L40.5 32L45.5 37.4">
+</path>
+<circle class="l" cx="38.6" cy="19.6" r="6.2">
+</circle>
+</g>
+<g class="m m-scooter">
+<g transform="matrix(-1 0 0 1 64 0)">
+<ellipse class="sh" cx="32" cy="66.8" rx="24" ry="2.2">
+</ellipse>
+<path class="moto" d="M19 58.5H37L41 50.5H52.5C55.5 50.5 57 52.5 56 55L54.5 58.5">
+</path>
+<path class="moto-seat" d="M38.5 47.5H51.5">
+</path>
+<path class="moto" d="M19 58.5L16.5 36.5M13 35.5H20.5">
+</path>
+<circle class="tire" cx="15" cy="61" r="5">
+</circle>
+<circle class="tire" cx="50" cy="61" r="5">
+</circle>
+<path class="spk" data-sp="s0" d="M15 58V64M12 61H18">
+</path>
+<path class="spk" data-sp="s1" d="M50 58V64M47 61H53">
+</path>
+<path class="l" d="M44 46.5L39.5 30.5M40.4 33.5L30 38L19.5 36M44 46.5L31.5 50L26.5 57.5">
+</path>
+<circle class="l" cx="38.4" cy="24.2" r="6.2">
+</circle>
+<path class="helmet" d="M32.2 23.4A6.3 6.3 0 0 1 44.6 23.4Z">
+</path>
+</g>
+</g>
+<g class="m m-car">
+<ellipse class="sh" cx="32" cy="66.8" rx="27" ry="2.4">
+</ellipse>
+<circle class="l" cx="29.5" cy="33" r="5.8">
+</circle>
+<path class="l" d="M29.5 39V48M30 41.6L36.5 45.4L40.2 42.2">
+</path>
+<path class="car" d="M5 60.5V53.5C5 50.5 7 48.7 10 48.4L41 47.5L44.6 40.4L47.4 41.4L45.4 47.6L54 48.2C57.5 48.5 59 50.5 59 53.5V60.5Z">
+</path>
+<circle class="tire" cx="17" cy="60.5" r="5.5">
+</circle>
+<circle class="tire" cx="47" cy="60.5" r="5.5">
+</circle>
+<path class="spk" data-sp="c0" d="M17 57.5V63.5M14 60.5H20">
+</path>
+<path class="spk" data-sp="c1" d="M47 57.5V63.5M44 60.5H50">
+</path>
+</g>
+<g class="m m-balloon">
+<ellipse class="sh" data-bsh="" cx="32" cy="66.8" rx="12" ry="2.2">
+</ellipse>
+<g data-bal="">
+<path class="env" d="M32 -22C46 -22 52 -11 52 -1C52 10 41 18 37 26H27C23 18 12 10 12 -1C12 -11 18 -22 32 -22Z">
+</path>
+<path class="env-s" d="M32 -22C25 -14 24 8 29 26M32 -22C39 -14 40 8 35 26">
+</path>
+<path class="rope" d="M27 26L25.5 52M37 26L38.5 52">
+</path>
+<circle class="l" cx="32" cy="46" r="4.8">
+</circle>
+<path class="l" data-wave="" d="M35 49.5L39.5 44">
+</path>
+<rect class="basket" x="24" y="51" width="16" height="14.5" rx="2">
+</rect>
+</g>
+</g>
+</g>
 </svg>
-<span class="mascot-zzz" id="home-mascot-zzz" aria-hidden="true" hidden="">
+<span class="wd-zzz" aria-hidden="true">
 <i>z</i>
 <i>z</i>
 <i>Z</i>
 </span>
-</button>
-<div class="mascot-coins" id="home-mascot-coins" aria-hidden="true">
-</div>
-</div>
-<div class="mascot-bubble" id="home-mascot-text" role="status" data-text="今日は19時から「飲み会」だよ">
-<span class="sr-only">今日は19時から「飲み会」だよ</span>
-<span class="mascot-line" aria-hidden="true" style="--step: 40ms;">
-<span class="mascot-ch" style="--i: 0;">今</span>
-<span class="mascot-ch" style="--i: 1;">日</span>
-<span class="mascot-ch" style="--i: 2;">は</span>
-<span class="mascot-ch" style="--i: 3;">1</span>
-<span class="mascot-ch" style="--i: 4;">9</span>
-<span class="mascot-ch" style="--i: 5;">時</span>
-<span class="mascot-ch" style="--i: 6;">か</span>
-<span class="mascot-ch" style="--i: 7;">ら</span>
-<span class="mascot-ch" style="--i: 8;">「</span>
-<span class="mascot-ch" style="--i: 9;">飲</span>
-<span class="mascot-ch" style="--i: 10;">み</span>
-<span class="mascot-ch" style="--i: 11;">会</span>
-<span class="mascot-ch" style="--i: 12;">」</span>
-<span class="mascot-ch" style="--i: 13;">だ</span>
-<span class="mascot-ch" style="--i: 14;">よ</span>
+<span class="wd-coins" aria-hidden="true">
 </span>
-</div>
-</div>
-<section class="home-main" aria-labelledby="home-spendable-label">
-<h2 class="home-main-label" id="home-spendable-label">使えるお金</h2>
-<p class="home-main-amount" id="home-spendable">
-<span class="home-yen">¥</span>142,511</p>
-<p class="home-main-sub" id="home-spendable-sub">いちばん低くなるのは <span class="circled">1/10</span>（59日後）<small>90日先まで</small>
+</button>
+<div class="wd-say on" id="home-mascot-say">
+<p class="bubble" role="status" id="home-mascot-text">
+<span data-line="true">こんにちは！今日の支出を記録しようね</span>
+<button type="button" class="bub-btn" id="home-mascot-see" hidden="">見る</button>
 </p>
-<p class="home-main-balance">
-<span>口座の残高（推定）</span>
-<span class="home-leader" aria-hidden="true">
-</span>
-<span id="home-balance">¥185,700</span>
-</p>
-<p class="home-main-note">現金の支出は、ATM で引き出したときに口座から引いています</p>
-</section>
-<button type="button" class="btn home-tasks" id="home-tasks" aria-label="タスク: 今日 1件、期限切れ 1件。一覧を開く">
-<span class="home-tasks-label">タスク</span>
-<span class="home-tasks-counts">
-<span>今日 1件</span>
-<span class="overdue">期限切れ 1件</span>
-</span>
-<span class="home-tasks-more" aria-hidden="true">›</span>
+</div>
+<span class="l-flag" aria-hidden="true" style="left: 268.5px; top: 93.4px;">1/10</span>
+</div>
+</div>
+<div class="l-ground">
+<div class="s-acts">
+<button type="button" class="s-btn s-rec" id="home-add-ledger">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+<span>支出を記録</span>
 </button>
-<div class="home-actions">
-<button class="btn primary quick-ledger" id="home-add-ledger">
-<span class="home-plus" aria-hidden="true">＋</span>支出を記録</button>
-<button class="btn quick-plan" id="home-add-plan">予定を追加</button>
-<button class="btn sumi quick-wd" id="home-open-atm">ATM</button>
-</div>
-<aside class="fusen home-proposals" id="home-proposals" aria-labelledby="home-proposals-title" hidden="">
-<h2 class="fusen-title" id="home-proposals-title">Muse からの提案</h2>
-<p class="home-proposals-text" id="home-proposals-text">承認待ちが 0 件あります</p>
-<button type="button" class="btn sm home-proposals-open" id="home-proposals-open" aria-haspopup="dialog">見て承認する</button>
-</aside>
-<div id="alerts-home">
-<aside class="fusen home-alerts" aria-labelledby="home-alerts-title">
-<h2 class="fusen-title" id="home-alerts-title">今日のお知らせ</h2>
-<ul>
-<li class="abar plan" style="--dot: #E09030;">
-<strong>飲み会</strong> 予算 ¥4,000</li>
-</ul>
-</aside>
-</div>
-<section class="card home-upcoming" aria-labelledby="home-upcoming-title">
-<h2 class="st" id="home-upcoming-title">これからのお金の動き <span class="home-st-note">（2週間）</span>
-</h2>
-<ul class="up-list" id="home-upcoming">
-<li class="up-row">
-<span class="up-date">11/25(水)</span>
-<span class="up-label">
-<small class="up-kind">入金</small>仕送り</span>
-<span class="up-amount in">+¥30,000</span>
-</li>
-<li class="up-row">
-<span class="up-date">11/25(水)</span>
-<span class="up-label">
-<small class="up-kind">給料</small>カフェの給料</span>
-<span class="up-amount in">+¥6,900</span>
-</li>
-</ul>
-</section>
-<button type="button" class="btn home-tasks home-more-btn" id="home-more-btn" aria-haspopup="dialog">
-<span class="home-more-copy">
-<span class="home-more-title">くわしく見る</span>
-<span class="home-more-hint">残高の推移・90日のお金の動き・予算</span>
-</span>
-<span class="home-tasks-more" aria-hidden="true">›</span>
+<button type="button" class="s-btn s-pill" id="home-add-plan">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3.5" y="5" width="17" height="15" rx="2">
+</rect>
+<path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5">
+</path>
+</svg>
+<span>予定</span>
+</button>
+<button type="button" class="s-btn s-pill" id="home-open-atm">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M7 4.5l5 6.5 5-6.5M12 11v8.5M8 13h8M8 16.5h8">
+</path>
+</svg>
+<span>ATM</span>
 </button>
 </div>
+<section class="s-panel s-flow" id="home-upcoming">
+<div class="s-phr">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M4 8h13l-3-3M20 16H7l3 3">
+</path>
+</svg>これからのお金</h2>
+<div class="s-tg" role="radiogroup" aria-label="見せ方" data-view="list">
+<span class="s-tg-hl" aria-hidden="true">
+</span>
+<button type="button" role="radio" aria-checked="true">予定</button>
+<button type="button" role="radio" aria-checked="false">グラフ</button>
+</div>
+</div>
+<p class="s-say">11/27 の家賃で減り、<b>1/10</b> がいちばん低くなります。</p>
+<div class="s-views" data-view="list">
+<div class="s-view s-v-list">
+<div class="s-strip" role="list" aria-label="これからの口座の残高">
+<div class="s-col" role="listitem">
+<span class="s-d">今日</span>
+<span class="ek-now">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3.5" y="6.5" width="17" height="13" rx="3">
+</rect>
+<path d="M3.5 10.5h17M15.5 15h2">
+</path>
+</svg>
+</span>
+<span class="s-v num">18.6万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="11/25 入金 残高 222,600円">
+<span class="s-d">11/25</span>
+<span class="ek-in">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>
+</span>
+<span class="s-v num">22.3万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="11/27 引き落とし 残高 168,620円">
+<span class="s-d">11/27</span>
+<span class="ek-bill">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="7" y="3" width="10" height="18" rx="2.5">
+</rect>
+<path d="M11 18h2">
+</path>
+</svg>
+</span>
+<span class="s-v num">16.9万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="12/10 カード 残高 165,920円">
+<span class="s-d">12/10</span>
+<span class="ek-card">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3" y="6" width="18" height="12.5" rx="2.5">
+</rect>
+<path d="M3 10h18M6.5 15h4">
+</path>
+</svg>
+</span>
+<span class="s-v num">16.6万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="12/11 入金 残高 185,920円">
+<span class="s-d">12/11</span>
+<span class="ek-in">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>
+</span>
+<span class="s-v num">18.6万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="12/25 入金 残高 228,691円">
+<span class="s-d">12/25</span>
+<span class="ek-in">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>
+</span>
+<span class="s-v num">22.9万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="12/27 引き落とし 残高 147,711円">
+<span class="s-d">12/27</span>
+<span class="ek-bill">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="7" y="3" width="10" height="18" rx="2.5">
+</rect>
+<path d="M11 18h2">
+</path>
+</svg>
+</span>
+<span class="s-v num">14.8万</span>
+</div>
+<div class="s-col low" role="listitem" aria-label="1/10 カード 残高 146,511円（いちばん低い）">
+<span class="s-d">1/10</span>
+<span class="ek-card">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3" y="6" width="18" height="12.5" rx="2.5">
+</rect>
+<path d="M3 10h18M6.5 15h4">
+</path>
+</svg>
+</span>
+<span class="s-v num">14.7万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="1/11 入金 残高 166,511円">
+<span class="s-d">1/11</span>
+<span class="ek-in">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>
+</span>
+<span class="s-v num">16.7万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="1/25 入金 残高 316,511円">
+<span class="s-d">1/25</span>
+<span class="ek-in">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>
+</span>
+<span class="s-v num">31.7万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="1/27 引き落とし 残高 265,531円">
+<span class="s-d">1/27</span>
+<span class="ek-bill">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="7" y="3" width="10" height="18" rx="2.5">
+</rect>
+<path d="M11 18h2">
+</path>
+</svg>
+</span>
+<span class="s-v num">26.6万</span>
+</div>
+<div class="s-col" role="listitem" aria-label="2/10 カード 残高 264,331円">
+<span class="s-d">2/10</span>
+<span class="ek-card">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3" y="6" width="18" height="12.5" rx="2.5">
+</rect>
+<path d="M3 10h18M6.5 15h4">
+</path>
+</svg>
+</span>
+<span class="s-v num">26.4万</span>
+</div>
+</div>
+</div>
+<div class="s-view s-v-chart" inert="">
+</div>
+</div>
+</section>
+<section class="s-panel s-months" id="home-months">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3.5" y="5" width="17" height="15" rx="2">
+</rect>
+<path d="M3.5 10h17M8 3v4M16 3v4">
+</path>
+</svg>月ごとの残高（低い〜高い）</h2>
+<div class="s-mrow" aria-label="11月 低いとき 168,620円、高いとき 222,600円">
+<span class="s-m">11月</span>
+<span class="ek-bill">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="7" y="3" width="10" height="18" rx="2.5">
+</rect>
+<path d="M11 18h2">
+</path>
+</svg>
+</span>
+<span class="s-lo num">16.9万</span>
+<span class="s-track" aria-hidden="true">
+<span class="s-fill" style="left: 13%; right: 55.2%; background-size: 314.9% 100%; background-position: 19.1% 0px;">
+</span>
+<span class="s-now" style="left: 23.1%;">
+</span>
+</span>
+<span class="num">22.3万</span>
+</div>
+<div class="s-mrow" aria-label="12月 低いとき 147,711円、高いとき 228,691円">
+<span class="s-m">12月</span>
+<span class="ek-bill">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="7" y="3" width="10" height="18" rx="2.5">
+</rect>
+<path d="M11 18h2">
+</path>
+</svg>
+</span>
+<span class="s-lo num">14.8万</span>
+<span class="s-track" aria-hidden="true">
+<span class="s-fill" style="left: 0.7%; right: 51.7%; background-size: 209.9% 100%; background-position: 1.3% 0px;">
+</span>
+</span>
+<span class="num">22.9万</span>
+</div>
+<div class="s-mrow" aria-label="1月 低いとき 146,511円、高いとき 316,511円">
+<span class="s-m">1月</span>
+<span class="ek-in">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>
+</span>
+<span class="s-lo num">14.7万</span>
+<span class="s-track" aria-hidden="true">
+<span class="s-fill" style="left: 0%; right: 0%; background-size: 100% 100%; background-position: 0% 0px;">
+</span>
+</span>
+<span class="num">31.7万</span>
+</div>
+<div class="s-mrow" aria-label="2月 低いとき 264,331円、高いとき 265,531円">
+<span class="s-m">2月</span>
+<span class="ek-card">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3" y="6" width="18" height="12.5" rx="2.5">
+</rect>
+<path d="M3 10h18M6.5 15h4">
+</path>
+</svg>
+</span>
+<span class="s-lo num">26.4万</span>
+<span class="s-track" aria-hidden="true">
+<span class="s-fill" style="left: 69.3%; right: 27.7%; background-size: 3333.3% 100%; background-position: 71.4% 0px;">
+</span>
+</span>
+<span class="num">26.6万</span>
+</div>
+</section>
+<div class="s-tiles">
+<button type="button" class="s-panel s-tile home-tasks" id="home-tasks" aria-label="タスク: 今日 1件、期限切れ 1件。一覧を開く">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="4" y="4" width="16" height="16" rx="2">
+</rect>
+<path d="M8 12.5l3 3 5-6">
+</path>
+</svg>タスク</h2>
+<span class="s-tv">1<small>件</small>
+</span>
+<span class="s-tt">今日のタスク</span>
+<span class="s-tf red">期限切れ 1件</span>
+</button>
+<div class="s-panel s-tile" id="home-payday">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="8.5">
+</circle>
+<path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5">
+</path>
+</svg>給料日まで</h2>
+<span class="s-tv">13<small>日</small>
+</span>
+<svg class="s-arc" viewBox="0 0 160 50" aria-hidden="true">
+<defs>
+<clipPath id="s-clip">
+<rect width="93.1" height="50">
+</rect>
+</clipPath>
+</defs>
+<line class="s-hz" x1="0" x2="160" y1="30" y2="30">
+</line>
+<path class="s-arc-bg" d="M0 44C40 44 50 6 80 6C110 6 120 44 160 44">
+</path>
+<path class="s-arc-fg" clip-path="url(#s-clip)" d="M0 44C40 44 50 6 80 6C110 6 120 44 160 44">
+</path>
+<circle class="s-arc-dot" cx="93.1" cy="8.6" r="5">
+</circle>
+</svg>
+<span class="s-tf">11/25（水） 仕送りと給料</span>
+</div>
+<div class="s-panel s-tile" id="home-plan-tile">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z">
+</path>
+<path d="M10 20.5a2 2 0 0 0 4 0">
+</path>
+</svg>今日の予定</h2>
+<span class="s-tv s-tv2">飲み会</span>
+<span class="s-tt">19:00から</span>
+<span class="s-tf">予算 ¥4,000</span>
+</div>
+<div class="s-panel s-tile">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3.5" y="6.5" width="17" height="13" rx="3">
+</rect>
+<path d="M3.5 10.5h17M15.5 15h2">
+</path>
+</svg>口座の残高</h2>
+<span class="s-tv s-tv2 num">
+<span class="yen">¥</span>185,700</span>
+<span class="s-tf">現金の支出は、ATM で引き出したときに口座から引きます</span>
+</div>
+</div>
+<button type="button" class="s-panel s-more" id="home-more-btn" aria-haspopup="dialog">
+<span class="grow">
+<b>くわしく見る</b>
+<small>90日のお金の動き・今月の予算・月末の予想</small>
+</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
+</div>
+</div>
+</div>
+</section>
