@@ -176,7 +176,7 @@
 ### チェックの箱
 
 ```html
-<div class="check-row">            <!-- src/ui.ts の checkRow が作る -->
+<div class="check-row">            <!-- src/react/parts.tsx の CheckRow が作る -->
   <label class="check"><input type="checkbox"><span class="check-box" aria-hidden="true"></span></label>
   <div class="check-body"><div class="check-title">レポートを出す</div><div class="check-sub">11/10（火）まで</div></div>
 </div>
@@ -188,14 +188,14 @@
 ### シート・ダイアログ
 
 - 下からせり上がる、方眼紙の1枚。上の角は丸く、上に墨の線
-- `<dialog class="sheet">`（新しく作るときはこちら。後ろを触れない・Esc で閉じる）。中の上に `.sheet-head`（`h2` と閉じる `.icon-btn`。下に青インクの線）
-- `.mbg` > `.modal`（前からの作り）。上の真ん中の `.modal-handle` はマステの切れはし。見出しは `h3`
+- `<dialog class="sheet">`（新しく作るときはこちら。後ろを触れない・Esc で閉じる。`src/react/parts.tsx` の `Sheet`）。中の上に `.sheet-head`（`h2` と閉じる `.icon-btn`。下に青インクの線）
+- `.mbg` > `.modal`（前からの作り。`src/react/parts.tsx` の `Modal`）。上の真ん中の `.modal-handle` はマステの切れはし。見出しは `h3`
 - 後ろの幕は `--scrim`
 - 下の並び（キャンセル・保存）は、右に `.btn` と `.btn.primary`。消すは左に `.btn.danger`
 
 ### 短い知らせ・同期の知らせ
 
-- `.toast`: 画面の下に数秒だけ出す、小さな付箋（`src/ui.ts` の toast）。中のボタンは `.ui-btn`
+- `.toast`: 画面の下に数秒だけ出す、小さな付箋（出すのは `src/ui.ts` の toast、描くのは `src/react/parts.tsx` の `ToastView`）。中のボタンは `.ui-btn`
 - `.sync-banner`: 保存の失敗・競合。赤ペンのふちの紙。`.sync-pill`: 送信待ちの件数（左上の付箋の切れはし）
 
 ## グラフ

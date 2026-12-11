@@ -3,7 +3,7 @@
 今のアプリ（`index.html`）で、どこを押すとどの画面に行くかをまとめた「今の地図」。画面を作り直すとき（タスクを足す・タブを組み替える）の出発点にする。
 
 - 図は今の動きを書いたもので、こうあるべきという案ではない。問題点は [design-review/audit-claude.md](design-review/audit-claude.md) と [design-review/audit-codex.md](design-review/audit-codex.md)
-- 画面の HTML は `index.html`、動きは `src/screens/<機能>.ts`、ナビと起動は `src/navigation.ts`・`src/bootstrap.ts`。D20 で `js/` の実行ファイルをすべて `src/` に移した。**この文書の `js/app.js:行番号` は、分ける前の `js/app.js` の行**。今の場所は次の表で探す。画面を変えたら、この図も直す
+- 画面はすべて React（D50。2026-12-11）。全体は `src/app.tsx`、画面ごとの見た目と動きは `src/screens/<機能>.tsx`、ナビと起動は `src/navigation.ts`・`src/bootstrap.ts`。下の表の `.ts` は、React にする前の名前（今は同じ名前の `.tsx`）。D20 で `js/` の実行ファイルをすべて `src/` に移した。**この文書の `js/app.js:行番号` は、分ける前の `js/app.js` の行**。今の場所は次の表で探す。画面を変えたら、この図も直す
 
   | 分ける前の行 | 今の場所（2026-11-03 時点） |
   |---|---|

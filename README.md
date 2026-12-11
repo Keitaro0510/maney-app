@@ -3,7 +3,7 @@
 予定・お金・タスクを1つにまとめた、自分用の生活管理アプリ（PWA）。
 iPhoneのホーム画面から毎日使っている。
 
-**開発の現在地**: 基本のタスク管理、DB のテーブル分割、TypeScript への移行、イベント登録、Service Worker のビルド連動は完了（2026-11-03）。残作業は [ROADMAP](docs/ROADMAP.md) の未チェック項目と [GitHub の Issues](https://github.com/Keitaro0510/maney-app/issues)。
+**開発の現在地**: 基本のタスク管理、DB のテーブル分割、TypeScript への移行、イベント登録、Service Worker のビルド連動は完了（2026-11-03）。画面はすべて React で書き直した（D50。2026-12-11）。残作業は [ROADMAP](docs/ROADMAP.md) の未チェック項目と [GitHub の Issues](https://github.com/Keitaro0510/maney-app/issues)。
 
 **公開URL**: https://keitaro0510.github.io/maney-app/
 
@@ -56,6 +56,7 @@ flowchart LR
 | Git のブランチ・PR・コンフリクトの解決・タグ・revert | すべての改修 | 本番を壊さずに変更を届けられる |
 | ESモジュール / Vite | 1ファイルを機能ごとのファイルに分ける（2026-11-01 に Vite を入れた。D4） | 既存のコードを安全に分割できる |
 | TypeScript（段階的に導入） | 計算ロジックから型を付ける | 既存のJSを少しずつTypeScriptに移せる |
+| React | すべての画面（`src/app.tsx`・`src/screens/*.tsx`。D50） | 状態の入れ物と部品で、画面を組み立てられる |
 | Node.js のテストランナー（`node --test`） | 残高・締め日・給与の計算のテスト | テストで守りながら改修できる |
 | Supabase（PostgreSQL・RLS・マイグレーション） | JSONB からテーブルへの移行（済み）、タスクのテーブル | 使いながらデータの構造を移せる |
 | GitHub Actions | PRごとのテスト、Pagesへのデプロイ、キャッシュ名の自動更新 | 手作業による更新ミスをなくす |
