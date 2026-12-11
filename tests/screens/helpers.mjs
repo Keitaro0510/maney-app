@@ -83,9 +83,13 @@ export async function dom(page, selector) {
     copy.querySelectorAll('canvas').forEach(c => { for (const a of [...c.attributes]) if (a.name !== 'id') c.removeAttribute(a.name); });
     for (const e of [copy, ...copy.querySelectorAll('[style]')]) {
       if (!e.hasAttribute('style')) continue;
+      // Base UI の Drawer が書く値（--drawer-frontmost-height など）は、字の幅で OS ごとに変わるので外す
+      for (const name of [...e.style]) if (name.startsWith('--drawer-')) e.style.removeProperty(name);
       const css = e.style.cssText;
       if (css) e.setAttribute('style', css); else e.removeAttribute('style');
     }
+    // ホームの棒人間のふきだしの位置は、ふきだしの大きさ（OS の書体）で変わるので外す
+    copy.querySelectorAll('.wd-say').forEach(e => e.removeAttribute('style'));
     // 出る・消える動きの途中の印（Base UI の data-starting-style など）は、撮る時刻で変わるので外す
     for (const e of [copy, ...copy.querySelectorAll('[data-starting-style],[data-ending-style]')]) { e.removeAttribute('data-starting-style'); e.removeAttribute('data-ending-style'); }
     // 共有コード（D39）は毎回変わるので、固定の文字にそろえる。行の id の頭は c0000000 にそろえる（constants.mjs の ID_HEAD）。
