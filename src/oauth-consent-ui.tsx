@@ -8,6 +8,7 @@ import { getSupa } from './supa.ts';
 import { appUi } from './navigation.ts';
 import { createStore } from './store.ts';
 import { useStore } from './react/store.ts';
+import { Fig } from './react/parts.tsx';
 import {
   authorizationIdFromSearch, rememberAuthorizationId, runConsent, type ConsentAsk, type ConsentUi,
 } from './oauth-consent.ts';
@@ -47,13 +48,13 @@ export function OAuthConsent() {
     : `「${q.clientName}」（${where}）が、あなたのアカウントでこのアプリにつなぎます。つなぐと、Claude の会話から、予定・タスク・バイトのシフトを、読んだり、追加・変更・削除したりできます。家計簿・お金・ジムの記録は、読むだけです（書けません）。`;
   return (
     // Esc で黙って閉じないようにする（押したのは「つなぐ／つながない」だけにする）
-    <dialog ref={ref} id="oauth-consent" aria-labelledby="oauth-consent-title" onCancel={e => e.preventDefault()}>
+    <dialog ref={ref} id="oauth-consent" className="login consent" aria-labelledby="oauth-consent-title" onCancel={e => e.preventDefault()}>
       <div className="login-box">
-        <div className="login-icon" aria-hidden="true">🔑</div>
+        <Fig className="fig login-fig" />
         <div className="login-title" id="oauth-consent-title">{q ? `「${q.clientName}」につなぎますか？` : 'Claude につなぎますか？'}</div>
         <div className="login-sub" id="oauth-consent-text">{text}</div>
-        <button type="button" className="btn primary oauth-consent-btn" id="oauth-consent-approve" onClick={() => s?.answer('approve')}>つなぐ（許可する）</button>
-        <button type="button" className="btn oauth-consent-btn" id="oauth-consent-deny" onClick={() => s?.answer('deny')}>つながない</button>
+        <button type="button" className="s-btn s-rec login-google oauth-consent-btn" id="oauth-consent-approve" onClick={() => s?.answer('approve')}>つなぐ（許可する）</button>
+        <button type="button" className="s-btn s-pill login-google oauth-consent-btn" id="oauth-consent-deny" onClick={() => s?.answer('deny')}>つながない</button>
       </div>
     </dialog>
   );

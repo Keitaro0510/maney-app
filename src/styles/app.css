@@ -393,6 +393,11 @@ input::placeholder,textarea::placeholder{color:var(--label-3)}
 .login-title{font-size:34px;font-weight:700;color:var(--hero);margin:0}
 .login-sub{font-size:15px;line-height:1.55;color:var(--hero-2);margin:0 0 28px}
 .login-google{width:100%;height:54px;border-radius:27px;font-size:17px;gap:10px}
+/* Claude などをつなぐときの同意（D46）。ログインと同じ空と丘の画面に出す */
+dialog.consent[open]{max-width:none;max-height:none;width:100%;height:100%;margin:0;border:0}
+dialog.consent::backdrop{background:transparent}
+.consent .login-title{font-size:24px;line-height:1.3}
+.consent .login-sub{text-align:left;margin-bottom:16px}
 .login-note{font-size:13px;line-height:1.5;color:var(--label-2);margin:4px 0 0}
 }
 
