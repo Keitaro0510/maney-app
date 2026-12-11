@@ -114,6 +114,18 @@ test('棒人間: 丘の上をぶらぶら動く。押すと止まってしゃべ
   await expect(page.locator('#home-mascot-text')).not.toHaveText('');
 });
 
+test('棒人間: ホームから家計簿を記録すると、コインを跳ねさせて喜ぶ', async ({ page }) => {
+  await open(page, '/', { motion: true });
+  await closeAll(page);
+  await page.locator('#home-add-ledger').click();
+  for (const d of '480') await page.locator(`#ldg-mbg .k-key[data-key="${d}"]`).click();
+  await page.locator('#ldg-mbg [data-ledger-action="save-add"]').click();
+  await expect(page.locator('#ldg-mbg')).toHaveCount(0);
+  // シートが閉じてホームに戻ると、コインが跳ね、喜ぶひとことを言う
+  await expect(page.locator('#home-mascot-btn .wd-coin').first()).toBeAttached({ timeout: 5000 });
+  await expect(page.locator('#home-mascot-text')).toContainText(/記録できたね|コツコツ|ナイス記録|その調子/);
+});
+
 test('棒人間: 動きを減らす設定では、動かずに立ったまま。ふきだしは出したまま', async ({ page }) => {
   await open(page); // ふだんの open が、動きを減らす設定
   await closeAll(page);

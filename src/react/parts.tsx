@@ -251,7 +251,7 @@ export function BottomSheet({ open, onClose, title, right, left, children, id, c
       <Drawer.Portal>
         <Drawer.Backdrop className="sheet-backdrop" />
         <Drawer.Viewport className="sheet-viewport">
-          <Drawer.Popup className={'sheet ' + className} id={id} aria-labelledby={tid}>
+          <Drawer.Popup className={className ? 'sheet ' + className : 'sheet'} id={id} aria-labelledby={tid}>
             <div className="grab" aria-hidden="true" />
             <header className="sh-bar">
               {left ?? <Drawer.Close className="gcirc" aria-label="閉じる"><Icon name="x" /></Drawer.Close>}
