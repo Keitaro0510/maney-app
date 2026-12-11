@@ -1,56 +1,116 @@
-<div class="mbg open" id="ldg-edit-mbg">
-<div class="modal">
-<div class="modal-handle">
+<div data-open="" data-starting-style="" data-swipe-direction="down" id="ldg-edit-mbg" aria-labelledby="ldg-edit-mbg-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet ldg-sheet" style="--drawer-swipe-movement-x: 0px; --drawer-swipe-movement-y: 0px; --drawer-swipe-progress: 0; --nested-drawers: 0; --drawer-snap-point-offset: 0px; --drawer-swipe-strength: 1; --drawer-frontmost-height: 758px;">
+<div class="grab" aria-hidden="true">
 </div>
-<h3>記録を編集</h3>
-<div class="pay-chips ldg-type" id="lde-type-chips" role="group" aria-label="種類">
-<button type="button" class="pay-chip sel" data-ledger-action="edit-type-expense" aria-pressed="true">支出</button>
-<button type="button" class="pay-chip" data-ledger-action="edit-type-income" aria-pressed="false">収入</button>
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
+</path>
+</svg>
+</button>
+<h2 id="ldg-edit-mbg-title">記録を直す</h2>
+<span>
+</span>
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="k-body ldg-k">
+<div class="s-tg ldg-type" role="radiogroup" aria-label="種類" data-v="expense">
+<span class="s-tg-hl" aria-hidden="true">
+</span>
+<button type="button" role="radio" aria-checked="true" data-ledger-action="edit-type-expense">支出</button>
+<button type="button" role="radio" aria-checked="false" data-ledger-action="edit-type-income">収入</button>
 </div>
-<div class="fg ldg-amount-fg">
-<label for="lde-amount">金額（円）</label>
-<input inputmode="numeric" id="lde-amount" type="number" value="800">
+<p class="k-amt num" aria-live="polite">
+<span class="yen">¥</span>
+<span id="lde-amount">800</span>
+</p>
+<div class="k-cats" role="radiogroup" aria-label="カテゴリ" id="lde-cats">
+<button type="button" class="k-cat" role="radio" aria-checked="true" data-value="食費" style="--c: #FF9500;">
+<span class="cc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z">
+</path>
+<path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16">
+</path>
+<path d="M8 3.5v2.5M11.5 3.5v2.5">
+</path>
+</svg>
+</span>食費</button>
+<button type="button" class="k-cat" role="radio" aria-checked="false" data-value="交通費" style="--c: #007AFF;">
+<span class="cc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="6" y="3.5" width="12" height="13" rx="3">
+</rect>
+<path d="M6 10.5h12M9.5 20.5l1-4M14.5 20.5l-1-4">
+</path>
+</svg>
+</span>交通費</button>
+<button type="button" class="k-cat" role="radio" aria-checked="false" data-value="その他" style="--c: #8E8E93;">
+<span class="cc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="6" cy="12" r="1.2">
+</circle>
+<circle cx="12" cy="12" r="1.2">
+</circle>
+<circle cx="18" cy="12" r="1.2">
+</circle>
+</svg>
+</span>その他</button>
 </div>
-<div class="fg">
-<label>カテゴリ</label>
-<div class="cat-chips" id="lde-cat-chips" role="group" aria-label="カテゴリ">
-<button type="button" class="chip sel" data-ledger-action="select-edit-cat" data-value="食費" aria-pressed="true">食費</button>
-<button type="button" class="chip" data-ledger-action="select-edit-cat" data-value="交通費" aria-pressed="false">交通費</button>
-<button type="button" class="chip" data-ledger-action="select-edit-cat" data-value="その他" aria-pressed="false">その他</button>
+<div class="k-opts ldg-seg">
+<div class="seg" role="radiogroup" aria-label="支払い方法" id="lde-pay" style="--n: 4;">
+<button type="button" role="radio" aria-checked="true">現金</button>
+<button type="button" role="radio" aria-checked="false">口座</button>
+<button type="button" role="radio" aria-checked="false">Aカード</button>
+<button type="button" role="radio" aria-checked="false">Bカード</button>
 </div>
 </div>
-<div class="fg" id="lde-pay-wrap" style="display: block;">
-<label>支払い方法</label>
-<div class="pay-chips" id="lde-pay-chips" role="group" aria-label="支払い方法">
-<button type="button" class="pay-chip sel" data-ledger-action="select-edit-pay" data-index="0" aria-pressed="true">現金</button>
-<button type="button" class="pay-chip" data-ledger-action="select-edit-pay" data-index="1" aria-pressed="false">口座</button>
-<button type="button" class="pay-chip" data-ledger-action="select-edit-pay" data-index="2" aria-pressed="false">Aカード</button>
-<button type="button" class="pay-chip" data-ledger-action="select-edit-pay" data-index="3" aria-pressed="false">Bカード</button>
+<p class="foot k-note ldg-hint" id="lde-pay-hint">現金は、ATM で引き出したときに口座から引いています</p>
+<div class="ldg-chips">
+<label class="chip ldg-chip">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3.5" y="5" width="17" height="15" rx="2">
+</rect>
+<path d="M3.5 10h17M8 3v4M16 3v4">
+</path>
+</svg>
+<span>今日</span>
+<input id="lde-date" aria-label="日付" required="" type="date" value="2026-11-12">
+</label>
+<button type="button" class="chip ldg-chip" aria-expanded="false" aria-controls="lde-fields">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 3.5h11l3 3V20.5H5z">
+</path>
+<path d="M8.5 10h7M8.5 13.5h7M8.5 17h4">
+</path>
+</svg>
+<span>コンビニ</span>
+</button>
 </div>
-<div class="hint" id="lde-pay-hint">現金は、ATM で引き出したときに口座から引いています</div>
+<p class="foot k-note ldg-err" id="lde-name-err" role="alert" hidden="">毎月のお金には名前を入れてください（家賃・動画のサブスクなど）</p>
+<div class="k-pad">
+<button type="button" class="k-key" data-key="1">1</button>
+<button type="button" class="k-key" data-key="2">2</button>
+<button type="button" class="k-key" data-key="3">3</button>
+<button type="button" class="k-key" data-key="4">4</button>
+<button type="button" class="k-key" data-key="5">5</button>
+<button type="button" class="k-key" data-key="6">6</button>
+<button type="button" class="k-key" data-key="7">7</button>
+<button type="button" class="k-key" data-key="8">8</button>
+<button type="button" class="k-key" data-key="9">9</button>
+<button type="button" class="k-key" data-key="00">00</button>
+<button type="button" class="k-key" data-key="0">0</button>
+<button type="button" class="k-key" data-key="del" aria-label="1文字消す">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9L3.5 12z">
+</path>
+<path d="M12 9.5l5 5M17 9.5l-5 5">
+</path>
+</svg>
+</button>
 </div>
-<div class="fg" id="lde-receive-wrap" style="display: none;">
-<label>受取方法</label>
-<div class="pay-chips" id="lde-receive-chips" role="group" aria-label="受取方法">
-</div>
-<div class="hint" id="lde-receive-hint">現金受取は口座残高に影響しません</div>
-</div>
-<div class="fg">
-<label for="lde-name">名前</label>
-<input id="lde-name" value="コンビニ">
-</div>
-<div class="fg">
-<label for="lde-date">日付</label>
-<input id="lde-date" type="date" value="2026-11-12">
-</div>
-<div class="fg">
-<label for="lde-memo">メモ</label>
-<textarea id="lde-memo" placeholder="任意">
-</textarea>
-</div>
-<div class="ldg-sheet-actions">
-<button type="button" class="btn" data-ledger-action="close-edit">キャンセル</button>
-<button type="button" class="btn primary" data-ledger-action="save-edit">保存</button>
+<button type="button" class="btn filled k-go" data-ledger-action="save-edit">直す</button>
+<button type="button" class="btn ldg-del" data-ledger-action="delete-edit">この記録を消す</button>
 </div>
 </div>
 </div>
