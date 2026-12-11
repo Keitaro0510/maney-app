@@ -27,6 +27,99 @@
 .cb-n small{color:var(--label-2);font-size:13px;margin-left:6px}
 .cb-v{font-size:15px;font-weight:600;text-align:right}
 .cb-t{grid-column:2/4;position:relative;height:6px;border-radius:3px;background:var(--track)}
-.cb-t i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c)}
+.cb-t i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c);transition:width .45s var(--ease)}
 
+/* ---------- 記録の一覧 ---------- */
+.ldg-row{--inset:62px}
+.ldg-row .grow{min-width:0}
+.ldg-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar i{transition:width .45s var(--ease)}
+.bar i.over{background:var(--low)}
+.ldg-st3{border:0;margin:0;padding-top:0}
+
+/* ---------- 分析の棒（見本の .mb を、細い棒・積み上げ・2本並べにも使う。dataviz: 24px まで・データの端だけ 4px の丸み） ---------- */
+.mb-plot .mb i{width:var(--bw,22px);transition:height .45s var(--ease),opacity .2s}
+.mb{position:relative;outline:none}
+.mb:focus-visible::after{content:"";position:absolute;inset:-2px 1px;border-radius:8px;box-shadow:inset 0 0 0 2px var(--label-2)}
+.mb.hi i{background:var(--low)}
+.mb.mb-close i{background:var(--c-card)}
+.mb.mb-pay i{background:var(--c-in)}
+.mb:is(.mb-pay,.mb-close,.hi):not([aria-pressed=true]) i{opacity:.8}
+.mb-pair{display:flex;align-items:flex-end;gap:2px;height:100%}
+.mb-pair i.a{background:var(--c-in)}
+.mb-stk{display:flex;flex-direction:column-reverse;gap:2px;width:var(--bw,22px);transition:height .45s var(--ease)}
+.mb-plot .mb-stk i{width:100%;flex-basis:0;min-height:0;border-radius:0;background:var(--c);opacity:.72}
+.mb-plot .mb-stk i:last-child{border-radius:4px 4px 0 0}
+.mb[aria-pressed=true] .mb-stk i{opacity:1}
+.mb-x span{white-space:nowrap}
+.ldg-legend{padding:0 0 12px}
+.ldg-legend i.part{background:repeating-linear-gradient(135deg,var(--label) 0 2px,transparent 2px 4px)}
+.ldg-range{margin-top:-2px}
+.ldg-gap{height:6px}
+.ldg-say{margin-top:2px;padding-bottom:12px}
+.ldg-unit{font-size:.5em;font-weight:600;margin-left:4px;color:var(--label-2)}
+.ldg-hours{display:block;font-size:12px;font-weight:500;color:var(--label-2)}
+.ldg-lead{--inset:0px}
+.ldg-lead.strong .grow>span,.ldg-lead.strong .num{font-weight:700}
+.ldg-more-h{font-size:22px;font-weight:700;margin:22px 4px 10px}
+/* 支出カレンダー（白の濃さ＝その月の多さ。明るいマスの字は濃い緑） */
+.ldg-heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 -4px}
+.hc{display:grid;place-items:center;aspect-ratio:1;max-height:44px;border-radius:10px;font-size:14px;font-weight:600;color:var(--label);background:var(--hl);transition:transform .14s var(--out)}
+.hc.l1{background:rgba(255,255,255,.22)}
+.hc.l2{background:rgba(255,255,255,.4)}
+.hc.l3{background:rgba(255,255,255,.62);color:var(--pri-fg)}
+.hc.l4{background:rgba(255,255,255,.9);color:var(--pri-fg)}
+button.hc:active{transform:scale(.92)}
+.hc[aria-pressed=true]{box-shadow:0 0 0 2px var(--ground2),0 0 0 4px var(--label)}
+.ldg-heat-key{align-items:center;gap:4px;padding-top:10px}
+.ldg-heat-key i.hc{width:14px;height:14px;border-radius:4px;margin:0}
+
+/* ---------- 毎月のお金 ---------- */
+.ldg-fold{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;font-size:17px;font-weight:600;color:var(--label);text-align:left}
+.ldg-fold .i{width:16px;height:16px;stroke-width:2.6;color:var(--label-2);transition:transform .3s var(--ease)}
+.ldg-fold[aria-expanded=true] .i{transform:rotate(90deg)}
+.ldg-fold-n{font-size:13px;font-weight:400;color:var(--label-2)}
+.ldg-ended-note{padding-top:0}
+.ldg-ended .grow>span,.ldg-ended .num{color:var(--label-2)}
+.ldg-msheet{padding-top:0}
+.ldg-mamt{margin:6px 0 4px}
+.ldg-mamt.plus{color:var(--green)}
+.ldg-msheet .k-note{margin-top:0}
+.sheet .row[disabled]{opacity:.35;cursor:default}
+
+/* ---------- 記録のシート（数字キー・カテゴリ・支払い・日付・名前とメモ・毎月くり返す） ---------- */
+.ldg-type{align-self:center;width:168px;margin:2px 0 2px;flex:none}
+.ldg-type[data-v=income] .s-tg-hl{transform:translateX(100%)}
+.ldg-k>*{flex-shrink:0} /* 背の低い画面では、縮めずにシートの中を送る（カテゴリの列がつぶれないように） */
+.ldg-k .k-amt{margin:6px 0 8px}
+.ldg-seg .seg{width:min(100%,calc(var(--n,3) * 84px))}
+.ldg-seg .seg button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.ldg-k .k-opts{margin:10px 0 0}
+.ldg-hint{text-align:center;margin:6px 0 0;font-size:12px;min-height:1.4em}
+.ldg-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 0}
+.ldg-chip{position:relative;display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:0 13px;font-size:14px}
+.ldg-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9em}
+.ldg-chip .i{width:16px;height:16px;stroke-width:2.2;margin:0}
+.ldg-chip input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer;color-scheme:dark}
+.ldg-chip:has(input:focus-visible){outline:2px solid var(--tint);outline-offset:2px}
+.ldg-chip[aria-expanded=true]{background:var(--tg-on)}
+.ldg-fields{margin-top:10px;flex:none}
+.ldg-l{flex:none;width:3.2em;color:var(--label-2);font-size:15px}
+.ldg-fields .plain{font-size:16px;padding:11px 0}
+.ldg-memo{resize:none;line-height:1.4;field-sizing:content;max-height:6.5em}
+.ldg-err{color:var(--red);text-align:center}
+.ldg-k .k-pad{padding-top:8px}
+.ldg-del{width:100%;flex:none;margin-top:8px;height:44px;font-size:16px;font-weight:600;color:var(--red)}
+/* 背の低い iPhone（SE など）では、数字キーを低くして、記録するボタンまで1画面に入れる */
+@media (max-height:740px){
+  .ldg-sheet .k-key{height:42px}
+  .ldg-sheet .k-amt{font-size:42px;margin:0 0 4px}
+  .ldg-sheet .k-amt .yen{font-size:24px}
+  .ldg-sheet .k-cat .cc{width:40px;height:40px}
+  .ldg-sheet .k-go{height:50px;margin-top:8px}
+  .ldg-sheet .ldg-chips{margin-top:8px}
+}
+}
+@media (prefers-reduced-motion:reduce){
+  .mb-plot .mb i,.mb-stk,.cb-t i,.bar i,.ldg-fold .i{transition:none}
 }

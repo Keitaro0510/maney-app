@@ -1,269 +1,167 @@
-<div id="sec-ledger" class="sec active">
-<div class="page-title">家計簿</div>
-<div class="tab2" id="ldg-main-tabs" role="group" aria-label="家計簿の表示">
-<button type="button" class="tb2" aria-pressed="false">記録一覧</button>
-<button type="button" class="tb2" aria-pressed="false">分析</button>
-<button type="button" class="tb2 active" aria-pressed="true">毎月のお金</button>
+<section id="sec-ledger" class="sec active">
+<header class="nav">
+<div class="nav-l">
 </div>
-<div class="month-nav ldg-nav" id="ldg-month-nav" style="display: none;">
-<button type="button" class="btn sm" aria-label="前の月">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M15 5l-7 7 7 7">
-</path>
-</svg>
-</button>
-<div class="month-nav-label" id="ldg-month-label">2026年11月</div>
-<button type="button" class="btn sm" aria-label="次の月">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 5l7 7-7 7">
-</path>
-</svg>
-</button>
+<p class="nav-title" aria-hidden="true">家計簿</p>
+<div class="nav-r">
 </div>
-<div class="month-nav ldg-nav" id="ldg-year-nav" style="display: none;">
-<button type="button" class="btn sm" aria-label="前の年">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M15 5l-7 7 7 7">
-</path>
-</svg>
-</button>
-<div class="month-nav-label" id="ldg-year-label">2026年</div>
-<button type="button" class="btn sm" aria-label="次の年">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M9 5l7 7-7 7">
-</path>
-</svg>
-</button>
+</header>
+<div class="scroll ">
+<div class="lt-row">
+<h1 class="lt">家計簿</h1>
 </div>
-<div id="ldg-list-sec" style="display: none;">
-<div class="metrics ldg-metrics">
-<div class="met">
-<div class="met-l">支出</div>
-<div class="met-v ldg-out" id="ldg-exp">¥8,300</div>
-</div>
-<div class="met">
-<div class="met-l">収入</div>
-<div class="met-v ldg-in" id="ldg-inc">¥5,000</div>
-</div>
-<div class="met">
-<div class="met-l">収支</div>
-<div class="met-v ldg-net minus" id="ldg-bal">-¥3,300</div>
-</div>
-</div>
-<button type="button" class="btn primary full ldg-add" data-ledger-action="open-add">
-<span aria-hidden="true">＋</span> 支出・収入を記録</button>
-<div id="ldg-list">
-<div class="ldg-day-group">
-<div class="ldg-day-header" id="ldg-group-2026-11-12-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-12" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-12">
-<span class="ldg-day-date">11/12<small>(木)</small>
+<div class="gseg" role="radiogroup" aria-label="家計簿の表示" id="ldg-main-tabs" style="--n: 3; --i: 2;">
+<span class="gseg-hl" aria-hidden="true">
 </span>
-<span class="ldg-day-summary">1件</span>
-<span class="ldg-day-total">
-<span class="ldg-amt out">−¥800</span>
-</span>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-12-arrow" aria-hidden="true">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M6 9l6 6 6-6">
-</path>
-</svg>
-</span>
+<button type="button" role="radio" aria-checked="false">記録</button>
+<button type="button" role="radio" aria-checked="false">分析</button>
+<button type="button" role="radio" aria-checked="true">毎月のお金</button>
 </div>
-<div class="ldg-day-detail" id="ldg-group-2026-11-12" role="region" aria-labelledby="ldg-group-2026-11-12-header">
-<div class="ri ldg-item">
-<div class="ldg-item-body">
-<div class="ldg-item-name">
-<small class="ldg-cat">食費</small>コンビニ</div>
-<div class="ldg-item-sub">現金</div>
-</div>
-<span class="ldg-amt out">−¥800</span>
-<div class="ldg-item-ops">
-<button class="btn sm edit" data-ledger-action="list-edit" data-id="c0000000-0000-4000-8000-000000000108">編集</button>
-<button class="btn sm del" data-ledger-action="list-delete" data-id="c0000000-0000-4000-8000-000000000108">削除</button>
-</div>
-</div>
-</div>
-</div>
-<div class="ldg-day-group">
-<div class="ldg-day-header" id="ldg-group-2026-11-08-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-08" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-08">
-<span class="ldg-day-date">11/8<small>(日)</small>
-</span>
-<span class="ldg-day-summary">1件</span>
-<span class="ldg-day-total">
-<span class="ldg-amt out">−¥6,000</span>
-</span>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-08-arrow" aria-hidden="true">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M6 9l6 6 6-6">
-</path>
-</svg>
-</span>
-</div>
-<div class="ldg-day-detail" id="ldg-group-2026-11-08" role="region" aria-labelledby="ldg-group-2026-11-08-header">
-<div class="ri ldg-item">
-<div class="ldg-item-body">
-<div class="ldg-item-name">
-<small class="ldg-cat">その他</small>振込</div>
-<div class="ldg-item-sub">口座<span class="ldg-memo">口座から</span>
-</div>
-</div>
-<span class="ldg-amt out">−¥6,000</span>
-<div class="ldg-item-ops">
-<button class="btn sm edit" data-ledger-action="list-edit" data-id="c0000000-0000-4000-8000-000000000107">編集</button>
-<button class="btn sm del" data-ledger-action="list-delete" data-id="c0000000-0000-4000-8000-000000000107">削除</button>
-</div>
-</div>
-</div>
-</div>
-<div class="ldg-day-group">
-<div class="ldg-day-header" id="ldg-group-2026-11-04-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-04" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-04">
-<span class="ldg-day-date">11/4<small>(水)</small>
-</span>
-<span class="ldg-day-summary">1件</span>
-<span class="ldg-day-total">
-<span class="ldg-amt out">−¥1,500</span>
-</span>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-04-arrow" aria-hidden="true">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M6 9l6 6 6-6">
-</path>
-</svg>
-</span>
-</div>
-<div class="ldg-day-detail" id="ldg-group-2026-11-04" role="region" aria-labelledby="ldg-group-2026-11-04-header">
-<div class="ri ldg-item">
-<div class="ldg-item-body">
-<div class="ldg-item-name">
-<small class="ldg-cat">食費</small>ランチ</div>
-<div class="ldg-item-sub">Bカード</div>
-</div>
-<span class="ldg-amt out">−¥1,500</span>
-<div class="ldg-item-ops">
-<button class="btn sm edit" data-ledger-action="list-edit" data-id="c0000000-0000-4000-8000-000000000106">編集</button>
-<button class="btn sm del" data-ledger-action="list-delete" data-id="c0000000-0000-4000-8000-000000000106">削除</button>
-</div>
-</div>
-</div>
-</div>
-<div class="ldg-day-group">
-<div class="ldg-day-header" id="ldg-group-2026-11-01-header" role="button" tabindex="0" aria-expanded="false" aria-controls="ldg-group-2026-11-01" data-ledger-action="toggle-group" data-group-id="ldg-group-2026-11-01">
-<span class="ldg-day-date">11/1<small>(日)</small>
-</span>
-<span class="ldg-day-summary">1件</span>
-<span class="ldg-day-total">
-<span class="ldg-amt in">+¥5,000</span>
-</span>
-<span class="ldg-day-arrow" id="ldg-group-2026-11-01-arrow" aria-hidden="true">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M6 9l6 6 6-6">
-</path>
-</svg>
-</span>
-</div>
-<div class="ldg-day-detail" id="ldg-group-2026-11-01" role="region" aria-labelledby="ldg-group-2026-11-01-header">
-<div class="ri ldg-item">
-<div class="ldg-item-body">
-<div class="ldg-item-name">
-<small class="ldg-cat">その他</small>お祝い</div>
-<div class="ldg-item-sub">現金</div>
-</div>
-<span class="ldg-amt in">+¥5,000</span>
-<div class="ldg-item-ops">
-<button class="btn sm edit" data-ledger-action="list-edit" data-id="c0000000-0000-4000-8000-000000000105">編集</button>
-<button class="btn sm del" data-ledger-action="list-delete" data-id="c0000000-0000-4000-8000-000000000105">削除</button>
-</div>
-</div>
-</div>
-</div>
-</div>
-</div>
-<div id="ldg-graph-sec" style="display: none;">
-<div class="tab2 small" id="ldg-graph-mode-tabs" role="group" aria-label="グラフの期間">
-<button type="button" class="tb2 active" aria-pressed="true">月</button>
-<button type="button" class="tb2" aria-pressed="false">年</button>
-</div>
-<div id="analysis-root">
-</div>
-<section class="card ana-card">
-<h2 class="tape-label bleed" id="cat-chart-title">カテゴリ別支出</h2>
-<div class="chart-wrap">
-<canvas id="cat-chart">
-</canvas>
-</div>
-</section>
-<section class="card ana-card">
-<h2 class="tape-label bleed" id="day-chart-title">日ごとの支出</h2>
-<div class="chart-wrap">
-<canvas id="day-chart">
-</canvas>
-</div>
-</section>
-</div>
-<div id="ldg-monthly-sec" style="display: block;">
-<p class="monthly-lead">家賃・サブスク・仕送りなど、毎月同じ日に動くお金です。残高の見込みに入ります（家計簿の記録には1件ずつは出ません）。</p>
-<button type="button" class="btn primary full ldg-add" data-ledger-action="open-monthly-add">
-<span aria-hidden="true">＋</span> 毎月のお金を入れる</button>
+<div class="scr-in anim" id="ldg-monthly-sec">
 <div id="monthly-list">
-<section class="card monthly-section">
-<h2 class="tape-label bleed monthly-section-title">続いているもの</h2>
-<button type="button" class="monthly-row">
-<span class="monthly-body">
-<span class="monthly-name">音楽</span>
-<span class="monthly-sub">毎月2日・Aカードで払う</span>
+<section class="s-panel " id="monthly-sum">
+<h2 class="s-ph">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3.5" y="5" width="17" height="15" rx="2">
+</rect>
+<path d="M3.5 10h17M8 3v4M16 3v4">
+</path>
+</svg>毎月のお金（11月）</h2>
+<div class="st3 ldg-st3">
+<span>
+<small>入ってくる</small>
+<b class="num plus">+¥50,000</b>
 </span>
-<span class="monthly-amount out">-¥980</span>
-<span class="row-go" aria-hidden="true">
+<span>
+<small>出ていく</small>
+<b class="num">−¥52,180</b>
 </span>
+<span>
+<small>差し引き</small>
+<b class="num">−¥2,180</b>
+</span>
+</div>
+</section>
+<section class="s-panel" id="monthly-in">
+<div class="p-h">
+<h2>入ってくるお金</h2>
+<span>2件</span>
+</div>
+<button type="button" class="rowline monthly-row" aria-label="奨学金、入ってくる ¥20,000、毎月11日・口座に入金。押すと変えられる">
+<span class="grow">
+<span>奨学金</span>
+<small>毎月11日・口座に入金</small>
+</span>
+<span class="num plus">+¥20,000</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
 </button>
-<button type="button" class="monthly-row">
-<span class="monthly-body">
-<span class="monthly-name">新しい固定費</span>
-<span class="monthly-sub">毎月5日・Bカードで払う</span>
+<button type="button" class="rowline monthly-row" aria-label="仕送り、入ってくる ¥30,000、毎月25日・口座に入金・2026年11月から。押すと変えられる">
+<span class="grow">
+<span>仕送り</span>
+<small>毎月25日・口座に入金・2026年11月から</small>
 </span>
-<span class="monthly-amount out">-¥1,200</span>
-<span class="row-go" aria-hidden="true">
-</span>
-</button>
-<button type="button" class="monthly-row">
-<span class="monthly-body">
-<span class="monthly-name">奨学金</span>
-<span class="monthly-sub">毎月11日・口座に入金</span>
-</span>
-<span class="monthly-amount in">+¥20,000</span>
-<span class="row-go" aria-hidden="true">
-</span>
-</button>
-<button type="button" class="monthly-row">
-<span class="monthly-body">
-<span class="monthly-name">仕送り</span>
-<span class="monthly-sub">毎月25日・口座に入金・2026年11月から</span>
-</span>
-<span class="monthly-amount in">+¥30,000</span>
-<span class="row-go" aria-hidden="true">
-</span>
-</button>
-<button type="button" class="monthly-row">
-<span class="monthly-body">
-<span class="monthly-name">家賃</span>
-<span class="monthly-sub">毎月27日・口座から引き落とし</span>
-</span>
-<span class="monthly-amount out">-¥50,000</span>
-<span class="row-go" aria-hidden="true">
-</span>
+<span class="num plus">+¥30,000</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
 </button>
 </section>
-<details class="card monthly-section monthly-ended">
-<summary>やめたもの（1件）</summary>
-<div class="monthly-note">やめる前の月の分は、残高の計算に入ったままです</div>
-<button type="button" class="monthly-row">
-<span class="monthly-body">
-<span class="monthly-name">ジム</span>
-<span class="monthly-sub">毎月13日・現金で払う・2026年9月〜2026年10月</span>
+<section class="s-panel" id="monthly-out">
+<div class="p-h">
+<h2>出ていくお金</h2>
+<span>3件</span>
+</div>
+<button type="button" class="rowline monthly-row" aria-label="音楽、出ていく ¥980、毎月2日・Aカードで払う。押すと変えられる">
+<span class="grow">
+<span>音楽</span>
+<small>毎月2日・Aカードで払う</small>
 </span>
-<span class="monthly-amount out">-¥7,700</span>
-<span class="row-go" aria-hidden="true">
-</span>
+<span class="num">¥980</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
 </button>
-</details>
+<button type="button" class="rowline monthly-row" aria-label="新しい固定費、出ていく ¥1,200、毎月5日・Bカードで払う。押すと変えられる">
+<span class="grow">
+<span>新しい固定費</span>
+<small>毎月5日・Bカードで払う</small>
+</span>
+<span class="num">¥1,200</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
+<button type="button" class="rowline monthly-row" aria-label="家賃、出ていく ¥50,000、毎月27日・口座から引き落とし。押すと変えられる">
+<span class="grow">
+<span>家賃</span>
+<small>毎月27日・口座から引き落とし</small>
+</span>
+<span class="num">¥50,000</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
+</section>
+<section class="s-panel" id="monthly-ended">
+<button type="button" class="fold ldg-fold" aria-expanded="false" aria-controls="monthly-ended-list">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+<span class="grow">やめたもの</span>
+<span class="ldg-fold-n">1件</span>
+</button>
+<div id="monthly-ended-list" hidden="">
+<p class="p-foot ldg-ended-note">やめる前の月の分は、残高の計算に入ったままです</p>
+<button type="button" class="rowline monthly-row ldg-ended" aria-label="ジム、出ていく ¥7,700、毎月13日・現金で払う・2026年9月〜2026年10月。押すと変えられる">
+<span class="grow">
+<span>ジム</span>
+<small>毎月13日・現金で払う・2026年9月〜2026年10月</small>
+</span>
+<span class="num">¥7,700</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
+</div>
+</section>
+<button type="button" class="s-btn s-pill full nb" id="ldg-monthly-add">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+<span>毎月のお金を追加</span>
+</button>
+<p class="p-foot">家賃・サブスク・仕送りなど、毎月同じ日に動くお金です。口座の残高の見通しに入ります（家計簿の記録には1件ずつは出ません）。やめた月より前の分は、計算に残ります。</p>
 </div>
 </div>
 </div>
+<div class="subpage" id="ldg-more-page" inert="">
+<header class="nav on">
+<div class="nav-l">
+<button type="button" class="gcirc" id="ldg-more-page-back" aria-label="戻る">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 4.5 7.5 12l7.5 7.5">
+</path>
+</svg>
+</button>
+</div>
+<p class="nav-title" aria-hidden="true">
+</p>
+<div class="nav-r">
+</div>
+</header>
+<div class="scroll">
+<h1 class="lt">
+</h1>
+</div>
+</div>
+</section>
