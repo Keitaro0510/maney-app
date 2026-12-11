@@ -19,7 +19,8 @@ export interface JobRow {
   pay_day?: number | null; position?: number | null; deleted_at?: string | null;
 }
 export interface LedgerRow { id: string; date: string; kind: string; amount: number; name: string; payment_method: string; card_id?: string | null }
-export interface ShiftRow { date: string; job_id: string; start_time: string; end_time: string; rest_minutes?: number | null }
+// commute: その日に交通費が出るか（DB では not null・既定 true。列を足す前の端末の写しには無いことがあり、無ければ true として数える）
+export interface ShiftRow { date: string; job_id: string; start_time: string; end_time: string; rest_minutes?: number | null; commute?: boolean | null }
 export interface PlanRow {
   id: string; title: string; start_date: string; end_date: string; budget?: number | null; done?: boolean | null; card_id?: string | null;
 }
@@ -104,13 +105,14 @@ export function activeInMonth(fc: Pick<FixedCostRow, 'start_month' | 'end_month'
 }
 
 // ---------- 給料 ----------
-/** 1回のシフトの時刻（'HH:MM' か 'HH:MM:SS'）と休憩（分） */
-export interface ShiftTimes { start: string; end: string; rest?: number | string | null }
+/** 1回のシフトの時刻（'HH:MM' か 'HH:MM:SS'）と休憩（分）。commute が false の日は交通費が出ない（shifts.commute。省くと出る） */
+export interface ShiftTimes { start: string; end: string; rest?: number | string | null; commute?: boolean | null }
 /** 給料の計算に使うバイト先の値（数が文字のこともある） */
 export interface JobRates { wage: number; nightStart?: string | null; nightRate?: number | string | null; transport?: number | string | null }
 export interface ShiftIncome { wage: number; nightWage: number; transport: number; total: number; nightH: number; restMin: number }
 
-// 1回のシフトの給料。深夜の割増（nightStart から。なければ 22:00）、休憩は時間の割合で引く、交通費は往復
+// 1回のシフトの給料。深夜の割増（nightStart から。なければ 22:00）、休憩は時間の割合で引く、交通費は往復。
+// 交通費の額はバイト先の値（jobs.transport。片道）で、シフトは「その日に出るか」（commute）だけを持つ。false の日は 0
 // parseInt(String(x)) は parseInt(x) と同じ（parseInt は中で文字に直す）
 export function shiftIncome(shift: ShiftTimes, job: JobRates | null | undefined): ShiftIncome {
   if (!job) return { wage: 0, nightWage: 0, transport: 0, total: 0, nightH: 0, restMin: 0 };
@@ -132,18 +134,18 @@ export function shiftIncome(shift: ShiftTimes, job: JobRates | null | undefined)
   const normalH = normalMin / 60, nightH = nightMin / 60;
   const wage = Math.round(normalH * job.wage);
   const nightWage = Math.round(nightH * (job.wage * (1 + nightRate)));
-  const transport = (parseInt(String(job.transport)) || 0) * 2;
+  const transport = shift.commute === false ? 0 : (parseInt(String(job.transport)) || 0) * 2;
   return { wage, nightWage, transport, total: wage + nightWage + transport, nightH, restMin };
 }
 const jobForCalc = (j: JobRow): JobRates => ({ wage: j.wage, nightStart: j.night_start, nightRate: j.night_rate, transport: j.transport });
 
-// そのバイト先の、その月のシフトの給料の合計（交通費も入れる）
+// そのバイト先の、その月のシフトの給料の合計（交通費も入れる。交通費の出ない日（commute が false）の分は入れない）
 export function monthJobIncome(rows: Rows | Model, job: JobRow, y: number, m: number): number {
   const mdl = asModel(rows);
   const prefix = ym(y, m);
   return mdl.shifts
     .filter(s => s.job_id === job.id && s.date.startsWith(prefix))
-    .reduce((sum, s) => sum + shiftIncome({ start: s.start_time, end: s.end_time, rest: s.rest_minutes }, jobForCalc(job)).total, 0);
+    .reduce((sum, s) => sum + shiftIncome({ start: s.start_time, end: s.end_time, rest: s.rest_minutes, commute: s.commute }, jobForCalc(job)).total, 0);
 }
 
 // 給料日（バイト先にあればそれ、なければ設定の給料日、なければ10日）

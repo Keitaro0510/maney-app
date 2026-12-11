@@ -106,6 +106,7 @@ try {
   const newShiftId = idOf(sadd.text); created.shifts.push(newShiftId);
   const { data: srow } = await supa.from('shifts').select('*').eq('id', newShiftId).single();
   assert.equal(srow.wage, 1200); assert.equal(srow.rest_minutes, 30); assert.equal(srow.start_time, '09:00:00'); // 時給は、バイト先の時給のコピー
+  assert.equal(srow.commute, true); // 交通費が出るか（D51）。省くと出る日
   step('add_shift（同じシフト → 入れずに知らせる）', await call('add_shift', { job: jobName, date: '2026-12-18', start_time: '09:00', end_time: '13:00' }));
   const overnight = await call('add_shift', { job: jobName, date: '2026-12-19', start_time: '22:00', end_time: '05:00' });
   step('add_shift（日をまたぐ → 誤り）', overnight);
@@ -119,6 +120,13 @@ try {
   const { data: srow3 } = await supa.from('shifts').select('job_id,wage').eq('id', newShiftId).single();
   assert.deepEqual([srow3.job_id, srow3.wage], [job2Id, 1500]);
   step('update_shift（日付を変える）', await call('update_shift', { id: newShiftId, date: '2026-12-21' }));
+  const noCommute = await call('update_shift', { id: newShiftId, commute: false });
+  step('update_shift（交通費の出ない日にする → 確認の文に「交通費なし」）', noCommute);
+  assert.match(noCommute.text, /交通費なし/);
+  const { data: srow4 } = await supa.from('shifts').select('commute,start_time').eq('id', newShiftId).single();
+  assert.deepEqual([srow4.commute, srow4.start_time], [false, '10:00:00']);
+  step('update_shift（ほかを変えても、交通費の出ない日のまま）', await call('update_shift', { id: newShiftId, rest_minutes: 15 }));
+  assert.equal((await supa.from('shifts').select('commute').eq('id', newShiftId).single()).data.commute, false);
   step('update_shift（終わりを開始より前に → 誤り）', await call('update_shift', { id: newShiftId, end_time: '09:00' }));
   step('delete_shift', await call('delete_shift', { id: newShiftId }));
   created.shifts = created.shifts.filter(x => x !== newShiftId);

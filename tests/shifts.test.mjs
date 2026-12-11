@@ -50,11 +50,31 @@ test('給料日はバイト先にあればそれ、なければ設定の給料�
 test('選んだ日ごとにシフトを足す。時給は今のバイト先の時給を写し、並びは続きの番号', () => {
   const changes = insertShifts(cafe(), ['2026-11-01', '2026-11-02'], { start: '10:00', end: '15:30', rest: 30 }, newId);
   const max = Math.max(...fixture.rows.shifts.map(s => s.position));
-  assert.deepStrictEqual(changes.map(c => [c.action, c.row.date, c.row.start_time, c.row.end_time, c.row.wage, c.row.rest_minutes, c.row.position]),
-    [['insert', '2026-11-01', '10:00:00', '15:30:00', 1300, 30, max + 1], ['insert', '2026-11-02', '10:00:00', '15:30:00', 1300, 30, max + 2]]);
+  assert.deepStrictEqual(changes.map(c => [c.action, c.row.date, c.row.start_time, c.row.end_time, c.row.wage, c.row.rest_minutes, c.row.commute, c.row.position]),
+    [['insert', '2026-11-01', '10:00:00', '15:30:00', 1300, 30, true, max + 1], ['insert', '2026-11-02', '10:00:00', '15:30:00', 1300, 30, true, max + 2]]);
   assert.doesNotThrow(() => checkDirectChanges(changes));
   const s = fixture.rows.shifts[0];
-  assert.deepStrictEqual(Object.keys(shiftContent(s)).sort(), ['date', 'end_time', 'job_id', 'position', 'rest_minutes', 'start_time', 'wage'], '元に戻すときに入れ直す中身');
+  assert.deepStrictEqual(Object.keys(shiftContent(s)).sort(), ['commute', 'date', 'end_time', 'job_id', 'position', 'rest_minutes', 'start_time', 'wage'], '元に戻すときに入れ直す中身');
+});
+
+test('交通費の出ない日（D51）: 選んだ日すべてに同じ値で入れ、その日は交通費を数えない。金額はシフトに写さない', () => {
+  const changes = insertShifts(cafe(), ['2026-10-03', '2026-10-04'], { start: '10:00', end: '15:00', rest: 0, commute: false }, newId);
+  assert.deepStrictEqual(changes.map(c => c.row.commute), [false, false]);
+  assert.ok(changes.every(c => !('transport' in c.row)), '交通費の額はバイト先にだけ持つ');
+  state.outbox = [{ id: 'op1', epoch: 1, changes }];
+  const [r] = monthShifts(2026, 9).map(calcShiftInc); // 10:00〜15:00、時給1300、交通費の出ない日
+  assert.deepStrictEqual([r.wage, r.transport, r.total], [6500, 0, 6500]);
+  assert.equal(totalShiftIncNoTransportForJob(cafe().id, 2026, 9), 13000, '交通費を含めない合計は、今までと同じ');
+  // 元に戻すときの中身にも、そのまま入る
+  assert.equal(shiftContent(monthShifts(2026, 9)[0]).commute, false);
+});
+
+test('列を足す前の写しの行（commute がない）は、交通費が出る日として数え、送るときは true にする', () => {
+  const s = fixture.rows.shifts[0];
+  assert.ok(!('commute' in s), 'テストのデータは、列を足す前に作った行');
+  assert.equal(calcShiftInc(s).transport, 400);
+  assert.equal(shiftContent(s).commute, true);
+  assert.equal(calcShiftInc({ ...s, commute: false }).transport, 0);
 });
 
 test('バイト先を足す。削除済みのバイト先と同じ名前なら、その行を戻す（新しい行を作らない）', () => {

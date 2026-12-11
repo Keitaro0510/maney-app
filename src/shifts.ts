@@ -36,9 +36,9 @@ export const getActualSalary = (jobId: string, shiftY: number, shiftM: number): 
 /** 給料の計算に使うバイト先の値 */
 export const jobRates = (job: JobRow | undefined): JobRates | undefined =>
   job && { wage: job.wage, nightStart: job.night_start, nightRate: job.night_rate, transport: job.transport };
-/** 1回のシフトの給料（時給は、今のバイト先の時給で数える） */
-export function calcShiftInc(shift: Pick<ShiftRow, 'job_id' | 'start_time' | 'end_time' | 'rest_minutes'>): ShiftIncome {
-  return shiftIncome({ start: shift.start_time ?? '', end: shift.end_time ?? '', rest: shift.rest_minutes }, jobRates(jobById(shift.job_id)));
+/** 1回のシフトの給料（時給は、今のバイト先の時給で数える）。交通費は、その日に出るとき（commute）だけ、バイト先の交通費の往復分 */
+export function calcShiftInc(shift: Pick<ShiftRow, 'job_id' | 'start_time' | 'end_time' | 'rest_minutes' | 'commute'>): ShiftIncome {
+  return shiftIncome({ start: shift.start_time ?? '', end: shift.end_time ?? '', rest: shift.rest_minutes, commute: shift.commute }, jobRates(jobById(shift.job_id)));
 }
 export const totalShiftIncNoTransport = (y: number, m: number): number => monthShifts(y, m).reduce((a, s) => { const r = calcShiftInc(s); return a + r.wage + r.nightWage; }, 0);
 export const jobMonthShifts = (jobId: string, y: number, m: number): ShiftRow[] => monthShifts(y, m).filter(s => s.job_id === jobId);
@@ -50,16 +50,22 @@ export const totalShiftIncNoTransportForJob = (jobId: string, y: number, m: numb
 const toDbTime = (t: string): string => (t.length === 5 ? `${t}:00` : t);
 const nextPosition = (rows: readonly { position?: number }[]): number => rows.reduce((max, r) => Math.max(max, r.position || 0), -1) + 1;
 
-/** シフトの行の中身（作り直せるように、すべて送る） */
-export const shiftContent = ({ date, job_id, start_time, end_time, wage, rest_minutes, position }: ShiftRow) =>
-  ({ date, job_id, start_time, end_time, wage, rest_minutes, position });
+/** シフトの行の中身（作り直せるように、すべて送る）。交通費が出るか（commute）は、列を足す前の写しで無ければ true（DB の既定と同じ） */
+export const shiftContent = ({ date, job_id, start_time, end_time, wage, rest_minutes, commute, position }: ShiftRow) =>
+  ({ date, job_id, start_time, end_time, wage, rest_minutes, commute: commute !== false, position });
 
-/** 選んだ日それぞれにシフトを足す変更。時給は今のバイト先の時給を写す */
-export function insertShifts(job: JobRow, days: Iterable<string>, t: { start: string; end: string; rest: number }, newId: () => string) {
+/**
+ * 選んだ日それぞれにシフトを足す変更。時給は今のバイト先の時給を写す。
+ * commute: その日に交通費が出るか（選んだ日すべてに同じ値。省くと出る）。金額はバイト先にだけ持ち、シフトには写さない
+ */
+export function insertShifts(job: JobRow, days: Iterable<string>, t: { start: string; end: string; rest: number; commute?: boolean }, newId: () => string) {
   let position = nextPosition(rowsOf('shifts'));
   return [...days].map(date => ({
     table: 'shifts', action: 'insert' as const, id: newId(),
-    row: { date, job_id: job.id, start_time: toDbTime(t.start), end_time: toDbTime(t.end), wage: job.wage, rest_minutes: Math.max(0, t.rest), position: position++ },
+    row: {
+      date, job_id: job.id, start_time: toDbTime(t.start), end_time: toDbTime(t.end), wage: job.wage, rest_minutes: Math.max(0, t.rest),
+      commute: t.commute !== false, position: position++,
+    },
   }));
 }
 

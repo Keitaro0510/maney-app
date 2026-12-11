@@ -23,7 +23,7 @@ import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
 import {
-  Page, LargeTitle, SubPage, Panel, PanelHeading, ActionButton, GlassButton, SmallSeg, Yen, BottomSheet, DatePicker, Icon,
+  Page, LargeTitle, SubPage, Panel, PanelHeading, ActionButton, GlassButton, SmallSeg, Switch, Yen, BottomSheet, DatePicker, Icon,
   pickedText, cssVars, fmt, useCommit,
 } from '../react/parts.tsx';
 
@@ -481,7 +481,8 @@ function JobPick({ jobs, value, onChange, id }: { jobs: JobRow[]; value: string;
 }
 
 const REST = [{ value: '0', label: 'なし' }, { value: '30', label: '30分' }, { value: '60', label: '60分' }, { value: 'other', label: 'ほか' }] as const;
-type ShiftFields = { jobId: string; start: string; end: string; rest: string; other: boolean };
+/** commute: その日に交通費が出るか（shifts.commute。D51） */
+type ShiftFields = { jobId: string; start: string; end: string; rest: string; other: boolean; commute: boolean };
 
 /** 始まり・終わり・休憩の欄。休憩は「なし・30分・60分」から選び、「ほか」で分を入れる */
 function TimeRest({ p, f, set, timeOk, children }: { p: string; f: ShiftFields; set: (v: Partial<ShiftFields>) => void; timeOk: boolean; children?: ReactNode }) {
@@ -508,11 +509,28 @@ function TimeRest({ p, f, set, timeOk, children }: { p: string; f: ShiftFields; 
   </>;
 }
 
+/** バイト先の交通費の往復分（入れていなければ 0） */
+const roundTrip = (job: JobRow | undefined): number => (parseInt(String(job?.transport)) || 0) * 2;
+
+/**
+ * 交通費の行（見本の「交通費を足す」のスイッチ）。バイト先に交通費があれば、この日に足すかを選ぶ（在宅・送ってもらった日などは切る）。
+ * バイト先に交通費がなければ、今までどおり「なし」とだけ出す（スイッチは出さない。直すときは、その行の値をそのまま残す）
+ */
+function CommuteRow({ p, job, on, set }: { p: string; job: JobRow | undefined; on: boolean; set: (v: Partial<ShiftFields>) => void }) {
+  const fare = roundTrip(job);
+  if (!fare) return <div className="row"><span className="grow">交通費</span><span className="val" id={`${p}-transport`}>なし</span></div>;
+  return (
+    <div className="row"><span className="grow">交通費<small id={`${p}-transport`}>{`¥${fmt(fare)}（往復）`}</small></span>
+      <Switch checked={on} onChange={v => set({ commute: v })} label="交通費を足す" id={`${p}-commute`} />
+    </div>
+  );
+}
+
 /** 入力から、1日の給料の見込み */
 function shiftPreview(f: ShiftFields) {
   const job = jobById(f.jobId), rest = digits(f.rest);
   const timeOk = !f.start || !f.end || endsAfterStart(f.start, f.end);
-  const r = job && f.start && f.end && timeOk ? calcShiftInc({ job_id: job.id, start_time: f.start, end_time: f.end, rest_minutes: rest }) : null;
+  const r = job && f.start && f.end && timeOk ? calcShiftInc({ job_id: job.id, start_time: f.start, end_time: f.end, rest_minutes: rest, commute: f.commute }) : null;
   const hours = f.start && f.end && timeOk ? calcH(f.start, f.end, rest) : 0;
   return { job, rest, timeOk, r, hours };
 }
@@ -533,7 +551,7 @@ function addInit(ds?: string): AddState {
   const jobs = activeJobs(), sel = listStore.get();
   const d = ds ? ds2d(ds) : null;
   return {
-    jobId: jobs[0]?.id || '', start: '09:00', end: '17:00', rest: '0', other: false,
+    jobId: jobs[0]?.id || '', start: '09:00', end: '17:00', rest: '0', other: false, commute: true,
     days: new Set(ds ? [ds] : []), cal: d ? { y: d.getFullYear(), m: d.getMonth() + 1 } : { y: sel.y, m: sel.m + 1 },
   };
 }
@@ -555,7 +573,9 @@ function ShiftAddSheet() {
   const save = (): void => {
     if (!ok || !job) return;
     const ks = [...f.days].sort();
-    if (!saveRows(insertShifts(job, ks, { start: f.start, end: f.end, rest }, newId))) return;
+    // 交通費が出るかは、選んだ日すべてに同じ値。スイッチを出していない（バイト先に交通費がない）ときは、既定の「出る」で入れる
+    // （ほかのバイト先で切ったあとに選び直しても、見えない値を残さない）
+    if (!saveRows(insertShifts(job, ks, { start: f.start, end: f.end, rest, commute: f.commute || !roundTrip(job) }, newId))) return;
     closeShiftModal();
     const d0 = ds2d(ks[0]);
     listStore.set({ y: d0.getFullYear(), m: d0.getMonth() });
@@ -577,15 +597,15 @@ function ShiftAddSheet() {
           onToggle={k => setF(c => { const days = new Set(c.days); if (days.has(k)) days.delete(k); else days.add(k); return { ...c, days }; })} />
         <p className="foot" id="sf-days">{pickedText([...f.days])}</p>
         <TimeRest p="sf" f={{ ...f, jobId }} set={set} timeOk={timeOk}>
-          <div className="row"><span className="grow">交通費</span><span className="val" id="sf-transport">{r && r.transport ? `¥${fmt(r.transport)}（往復）` : 'なし'}</span></div>
+          <CommuteRow p="sf" job={job} on={f.commute} set={set} />
         </TimeRest>
-        <p className="foot">{`給料の見込みは、バイト先の時給と、${clock(hhmm(job?.night_start) || '22:00')}からの深夜の割り増しで出しています。交通費は、バイト先に入れた額です。`}</p>
+        <p className="foot">{`給料の見込みは、バイト先の時給と、${clock(hhmm(job?.night_start) || '22:00')}からの深夜の割り増しで出しています。交通費は、バイト先に入れた額です。${roundTrip(job) ? '在宅や送ってもらった日など、交通費の出ない日は切ってください。' : ''}`}</p>
       </div>
     </BottomSheet>
   );
 }
 
-// ---------- シフトを直す（一覧の行を押す。日付・時刻・休憩・バイト先を直す、消す） ----------
+// ---------- シフトを直す（一覧の行を押す。日付・時刻・休憩・交通費・バイト先を直す、消す） ----------
 const editStore = createStore<SheetState<{ id: string | null }>>({ open: false, seq: 0, params: { id: null } });
 function openShiftEdit(id: string): void { editStore.set(s => ({ open: true, seq: s.seq + 1, params: { id } })); }
 const closeShiftEdit = (): void => editStore.set(s => (s.open ? { ...s, open: false } : s));
@@ -595,7 +615,7 @@ function editInit(sh: ShiftRow | undefined): EditState {
   const rest = sh?.rest_minutes || 0;
   return {
     jobId: sh?.job_id || '', start: hhmm(sh?.start_time) || '09:00', end: hhmm(sh?.end_time) || '17:00',
-    rest: String(rest), other: ![0, 30, 60].includes(rest), date: sh?.date || '',
+    rest: String(rest), other: ![0, 30, 60].includes(rest), commute: sh?.commute !== false, date: sh?.date || '',
   };
 }
 
@@ -618,6 +638,7 @@ function ShiftEditSheet() {
     if (!ok || !shift || !job) return;
     const row = {
       ...shiftContent(shift), date: f.date, job_id: job.id, start_time: toDbTime(f.start), end_time: toDbTime(f.end), rest_minutes: Math.max(0, rest),
+      commute: f.commute,
       // 時給は、バイト先を変えたときだけ、新しいバイト先の時給を写す
       wage: job.id === shift.job_id ? shift.wage : job.wage,
     };
@@ -635,7 +656,9 @@ function ShiftEditSheet() {
           <JobPick jobs={options} value={f.jobId} onChange={v => set({ jobId: v })} id="se-job" />
           <label className="row" htmlFor="se-date"><span className="grow">日付</span><input id="se-date" type="date" value={f.date} onChange={e => set({ date: e.currentTarget.value })} /></label>
         </div>
-        <TimeRest p="se" f={f} set={set} timeOk={timeOk} />
+        <TimeRest p="se" f={f} set={set} timeOk={timeOk}>
+          <CommuteRow p="se" job={job} on={f.commute} set={set} />
+        </TimeRest>
         <button type="button" className="btn sf-del" id="se-del" onClick={remove}>このシフトを消す</button>
       </div>
     </BottomSheet>

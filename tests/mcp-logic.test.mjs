@@ -196,18 +196,22 @@ test('shiftHours: 休憩を引く。日をまたぐシフトは翌日の終わ�
 
 test('formatShift: バイト先の名前・曜日・実働。時給は出さない。日をまたぐシフトの印', () => {
   const f = formatShift(SHIFT, JOBS);
-  assert.deepEqual(f, { id: 's1', date: '2026-11-20', weekday: '金', job: 'カフェ', start_time: '17:00', end_time: '22:00', overnight: false, rest_minutes: 30, hours: 4.5 });
+  assert.deepEqual(f, { id: 's1', date: '2026-11-20', weekday: '金', job: 'カフェ', start_time: '17:00', end_time: '22:00', overnight: false, rest_minutes: 30, hours: 4.5, commute: true });
   assert.ok(!('wage' in f));
   const night = formatShift({ ...SHIFT, start_time: '22:00:00', end_time: '05:00:00', rest_minutes: 0 }, JOBS);
   assert.equal(night.overnight, true);
   assert.equal(night.hours, 7);
   assert.equal(formatShift({ ...SHIFT, job_id: 'ない' }, JOBS).job, null); // 削除済みのバイト先でも、落ちない
+  // 交通費が出る日か（D51）。列のない行は true（SHIFT は列を足す前の形）
+  assert.equal(formatShift({ ...SHIFT, commute: false }, JOBS).commute, false);
+  assert.equal(formatShift({ ...SHIFT, commute: true }, JOBS).commute, true);
 });
 
 test('describeShift: 確認用の1行', () => {
   assert.equal(describeShift(formatShift(SHIFT, JOBS)), '2026-11-20（金）カフェ 17時〜22時（休憩30分・実働4.5時間）');
   assert.equal(describeShift(formatShift({ ...SHIFT, rest_minutes: 0, start_time: '22:00', end_time: '05:30' }, JOBS)), '2026-11-20（金）カフェ 22時〜（翌日）5時30分（実働7.5時間）');
   assert.match(describeShift(formatShift({ ...SHIFT, job_id: 'ない' }, JOBS)), /バイト先不明/);
+  assert.equal(describeShift(formatShift({ ...SHIFT, commute: false }, JOBS)), '2026-11-20（金）カフェ 17時〜22時（休憩30分・実働4.5時間・交通費なし）');
 });
 
 // ---------------- シフト（追加・変更・削除） ----------------
@@ -226,9 +230,17 @@ test('resolveJob: バイト先の名前から選ぶ。無い・複数のとき�
 
 test('buildNewShift: 時給はバイト先の今の時給をコピー（Claude からは指定しない）。休憩は省くと0', () => {
   const row = ok(buildNewShift({ job: 'カフェ', date: '2026-12-15', start_time: '17:00', end_time: '22:00', rest_minutes: 30 }, JOBS_W, 4));
-  assert.deepEqual(row, { date: '2026-12-15', start_time: '17:00', end_time: '22:00', rest_minutes: 30, job_id: 'j1', wage: 1200, position: 4 });
+  assert.deepEqual(row, { date: '2026-12-15', start_time: '17:00', end_time: '22:00', rest_minutes: 30, job_id: 'j1', wage: 1200, commute: true, position: 4 });
   assert.equal(ok(buildNewShift({ job: '居酒屋', date: '2026-12-15', start_time: '10:00', end_time: '14:00' }, JOBS_W, 0)).rest_minutes, 0);
   assert.equal(ok(buildNewShift({ job: '居酒屋', date: '2026-12-15', start_time: '10:00', end_time: '14:00' }, JOBS_W, 0)).wage, 1500);
+});
+
+test('buildNewShift: 交通費の出ない日は commute を false で入れる。省くと出る日（true）。金額はシフトに入れない（D51）', () => {
+  const base = { job: 'カフェ', date: '2026-12-15', start_time: '17:00', end_time: '22:00' };
+  assert.equal(ok(buildNewShift({ ...base, commute: false }, JOBS_W, 0)).commute, false);
+  assert.equal(ok(buildNewShift({ ...base, commute: true }, JOBS_W, 0)).commute, true);
+  assert.equal(ok(buildNewShift(base, JOBS_W, 0)).commute, true);
+  assert.ok(!('transport' in ok(buildNewShift(base, JOBS_W, 0))));
 });
 
 test('buildNewShift: アプリと同じく、退勤は出勤より後だけ（日をまたぐ・同じ時刻は誤り）。休憩・日付・時刻・バイト先の検査', () => {
@@ -254,6 +266,15 @@ test('buildShiftUpdate: 変えた列だけ。バイト先を変えたときだ�
   // 過去のシフトの時給は、時給が変わったバイト先でも、そのままにする
   const raised = [{ id: 'j1', name: 'カフェ', wage: 1400 }];
   assert.deepEqual(ok(buildShiftUpdate(CUR_SHIFT, { start_time: '18:00' }, raised)).changes, { start_time: '18:00' });
+});
+
+test('buildShiftUpdate: 交通費が出るかは、渡したときだけ変える（省くと今のまま。D51）', () => {
+  assert.deepEqual(ok(buildShiftUpdate(CUR_SHIFT, { commute: false }, JOBS_W)).changes, { commute: false });
+  assert.deepEqual(ok(buildShiftUpdate(CUR_SHIFT, { commute: true }, JOBS_W)).changes, {}); // 列のない行は true とみなす
+  const off = { ...CUR_SHIFT, commute: false };
+  assert.deepEqual(ok(buildShiftUpdate(off, { start_time: '18:00' }, JOBS_W)).changes, { start_time: '18:00' });
+  assert.equal(ok(buildShiftUpdate(off, { start_time: '18:00' }, JOBS_W)).merged.commute, false);
+  assert.deepEqual(ok(buildShiftUpdate(off, { commute: true }, JOBS_W)).changes, { commute: true });
 });
 
 test('buildShiftUpdate: 変えたあとの形も検査する（日をまたぐ・休憩が長い・存在しないバイト先）', () => {

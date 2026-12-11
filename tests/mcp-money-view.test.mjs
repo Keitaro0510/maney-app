@@ -83,6 +83,13 @@ test('salaries: 実額を入れた月は実額、ほかはシフトからの見�
   assert.equal(j.months[1].amount, 5200);
 });
 
+test('salaries: 交通費の出ない日（commute が false）の分は、見込みに交通費を入れない。アプリと同じ（D51）', () => {
+  const rows = { ...ROWS, shifts: ROWS.shifts.map(s => (s.date === '2026-11-10' ? { ...s, commute: false } : s)) };
+  const [j] = salaries(rows, TODAY, 1, 1);
+  assert.equal(j.months[1].amount, Money.salary(rows, rows.jobs[0], 2026, 11).amount);
+  assert.equal(j.months[1].amount, 4800); // 4時間 × 1,200。交通費 400 は入れない
+});
+
 test('formatLedger・formatFixedCost: カテゴリ・カードは名前、払い方は言葉で', () => {
   assert.deepEqual(formatLedger(ROWS.ledger_entries[0], ROWS.categories, ROWS.cards),
     { date: '2026-12-02', weekday: '水', kind: '支出', amount: 800, name: 'コンビニ', category: '食費', payment: 'カード', card: '楽天カード', memo: '' });

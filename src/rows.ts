@@ -20,7 +20,8 @@ export type LedgerEntryRow = Listed & {
   date: string; kind: string; amount: number; name: string; memo: string;
   category_id: string; payment_method: string; card_id: string | null;
 };
-export type ShiftRow = Listed & { date: string; job_id: string; start_time: string; end_time: string; wage: number; rest_minutes: number };
+/** commute: その日に交通費（バイト先の交通費の往復分）が出るか。DB では not null・既定 true（D51）。列を足す前の端末の写しには無いことがあり、無ければ true として扱う */
+export type ShiftRow = Listed & { date: string; job_id: string; start_time: string; end_time: string; wage: number; rest_minutes: number; commute?: boolean };
 export type PlanRow = Listed & {
   title: string; start_date: string; end_date: string; start_time: string | null; end_time: string | null;
   budget: number; done: boolean; memo: string; color: string; card_id: string | null; legacy_id: number | null;
