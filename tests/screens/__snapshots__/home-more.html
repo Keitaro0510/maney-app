@@ -1,240 +1,22 @@
-<dialog class="sheet home-more" id="home-more" aria-labelledby="home-more-title" open="">
-<div class="sheet-head">
-<h2 id="home-more-title">くわしく見る</h2>
-<button type="button" class="icon-btn" id="home-more-close" aria-label="閉じる">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M6 6l12 12M18 6L6 18">
+<div data-open="" data-swipe-direction="down" id="home-more" aria-labelledby="home-more-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet" style="--nested-drawers: 0;">
+<div class="grab" aria-hidden="true">
+</div>
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
 </path>
 </svg>
 </button>
-</div>
-<section class="home-more-sec" aria-labelledby="home-chart-title">
-<h3 class="tape-label bleed" id="home-chart-title">残高の推移（今後90日）</h3>
-<p class="home-more-note">給料・カード・毎月のお金・予定（カード払い以外）を入れた見込み</p>
-<p class="home-more-note">線を押すと、その日の残高とお金の動きが出ます</p>
-<div class="chart-wrap home-chart">
-<canvas id="balance-chart">
-</canvas>
-</div>
-<div id="balance-warn">
-</div>
-</section>
-<section class="home-more-sec" aria-labelledby="home-forecast-title">
-<div class="home-more-head">
-<h3 class="tape-label bleed" id="home-forecast-title">これから90日のお金の動き</h3>
-<span class="home-count" id="forecast-count">18件</span>
-</div>
-<ul class="cash" id="forecast-content">
-<li class="cash-cols" aria-hidden="true">
-<span>日付</span>
-<span>内容</span>
-<span>金額</span>
-<span>残高</span>
-</li>
-<li class="cash-start">
-<span class="d">11/12</span>
-<span class="what">口座の残高（推定）</span>
+<h2 id="home-more-title">くわしく</h2>
 <span>
 </span>
-<span class="bal strong">
-<span class="sr-only">残高 </span>185,700</span>
-</li>
-<li class="cash-month">
-<span class="tape-label">11月</span>
-</li>
-<li>
-<span class="d">11/25</span>
-<span class="what">
-<small>入金</small>仕送り</span>
-<span class="amt in">+30,000</span>
-<span class="bal">
-</span>
-</li>
-<li>
-<span class="d same">
-<span aria-hidden="true">〃</span>
-<span class="sr-only">11/25</span>
-</span>
-<span class="what">
-<small>給料</small>カフェの給料</span>
-<span class="amt in">+6,900</span>
-<span class="bal">
-<span class="sr-only">残高 </span>222,600</span>
-</li>
-<li>
-<span class="d">11/27</span>
-<span class="what">
-<small>引き落とし</small>家賃</span>
-<span class="amt out">−50,000</span>
-<span class="bal">
-</span>
-</li>
-<li>
-<span class="d same">
-<span aria-hidden="true">〃</span>
-<span class="sr-only">11/27</span>
-</span>
-<span class="what">
-<small>カード</small>Aカード</span>
-<span class="amt out">−3,980</span>
-<span class="bal">
-<span class="sr-only">残高 </span>168,620</span>
-</li>
-<li class="cash-month">
-<span class="tape-label">12月</span>
-</li>
-<li>
-<span class="d">12/10</span>
-<span class="what">
-<small>カード</small>Bカード</span>
-<span class="amt out">−2,700</span>
-<span class="bal">
-<span class="sr-only">残高 </span>165,920</span>
-</li>
-<li>
-<span class="d">12/11</span>
-<span class="what">
-<small>入金</small>奨学金</span>
-<span class="amt in">+20,000</span>
-<span class="bal">
-<span class="sr-only">残高 </span>185,920</span>
-</li>
-<li>
-<span class="d">12/25</span>
-<span class="what">
-<small>入金</small>仕送り</span>
-<span class="amt in">+30,000</span>
-<span class="bal">
-</span>
-</li>
-<li>
-<span class="d same">
-<span aria-hidden="true">〃</span>
-<span class="sr-only">12/25</span>
-</span>
-<span class="what">
-<small>給料</small>カフェの給料</span>
-<span class="amt in">+12,771</span>
-<span class="bal">
-<span class="sr-only">残高 </span>228,691</span>
-</li>
-<li>
-<span class="d">12/27</span>
-<span class="what">
-<small>引き落とし</small>家賃</span>
-<span class="amt out">−50,000</span>
-<span class="bal">
-</span>
-</li>
-<li>
-<span class="d same">
-<span aria-hidden="true">〃</span>
-<span class="sr-only">12/27</span>
-</span>
-<span class="what">
-<small>カード</small>Aカード</span>
-<span class="amt out">−980</span>
-<span class="bal">
-</span>
-</li>
-<li>
-<span class="d same">
-<span aria-hidden="true">〃</span>
-<span class="sr-only">12/27</span>
-</span>
-<span class="what">
-<small>カード</small>Cカード</span>
-<span class="amt out">−30,000</span>
-<span class="bal">
-<span class="sr-only">残高 </span>147,711</span>
-</li>
-<li class="cash-month">
-<span class="tape-label">1月</span>
-</li>
-<li>
-<span class="d">1/10</span>
-<span class="what">
-<small>カード</small>Bカード</span>
-<span class="amt out">−1,200</span>
-<span class="bal lowest">
-<span class="sr-only">残高 </span>
-<span class="circled">146,511</span>
-<span class="sr-only">（いちばん低い）</span>
-</span>
-</li>
-<li>
-<span class="d">1/11</span>
-<span class="what">
-<small>入金</small>奨学金</span>
-<span class="amt in">+20,000</span>
-<span class="bal">
-<span class="sr-only">残高 </span>166,511</span>
-</li>
-<li>
-<span class="d">1/25</span>
-<span class="what">
-<small>入金</small>仕送り</span>
-<span class="amt in">+30,000</span>
-<span class="bal">
-</span>
-</li>
-<li>
-<span class="d same">
-<span aria-hidden="true">〃</span>
-<span class="sr-only">1/25</span>
-</span>
-<span class="what">
-<small>給料</small>塾の給料</span>
-<span class="amt in">+120,000</span>
-<span class="bal">
-<span class="sr-only">残高 </span>316,511</span>
-</li>
-<li>
-<span class="d">1/27</span>
-<span class="what">
-<small>引き落とし</small>家賃</span>
-<span class="amt out">−50,000</span>
-<span class="bal">
-</span>
-</li>
-<li>
-<span class="d same">
-<span aria-hidden="true">〃</span>
-<span class="sr-only">1/27</span>
-</span>
-<span class="what">
-<small>カード</small>Aカード</span>
-<span class="amt out">−980</span>
-<span class="bal">
-<span class="sr-only">残高 </span>265,531</span>
-</li>
-<li class="cash-month">
-<span class="tape-label">2月</span>
-</li>
-<li>
-<span class="d">2/10</span>
-<span class="what">
-<small>カード</small>Bカード</span>
-<span class="amt out">−1,200</span>
-<span class="bal">
-<span class="sr-only">残高 </span>264,331</span>
-</li>
-</ul>
-</section>
-<section class="home-more-sec" aria-labelledby="home-budget-title">
-<h3 class="tape-label bleed" id="home-budget-title">今月の予算の進み</h3>
-<p class="home-bud">
-<span id="h-budused">支出 ¥8,300</span>
-<span id="h-budlbl">予算 ¥80,000</span>
-</p>
-<div class="pwrap home-bud-bar">
-<div class="pbar" id="h-prog" style="width: 10%;">
-</div>
-</div>
-</section>
-<section class="home-more-sec" aria-labelledby="home-landing-title">
-<h3 class="tape-label bleed" id="home-landing-title">今月の着地の予想</h3>
-<div id="h-landing">
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="sh-body">
+<section class="more-sec" aria-labelledby="home-landing-title">
+<h3 class="wk-h" id="home-landing-title">今月の着地の予想</h3>
+<div class="group landing" id="h-landing">
 <p class="landing-line">
 <span>いま ¥8,300</span>
 <span class="landing-arrow" aria-hidden="true">→</span>
@@ -257,7 +39,185 @@
 <span class="k budget">予算 ¥80,000</span>
 </p>
 <p class="landing-verdict">予算に 約¥6.9万 余りそう</p>
-<p class="home-more-note">過去1か月の、13日〜月末の支出の平均（¥3,000）を足した見込み</p>
+<p class="foot">過去1か月の、13日〜月末の支出の平均（¥3,000）を足した見込み</p>
 </div>
 </section>
-</dialog>
+<section class="more-sec" aria-labelledby="home-budget-title">
+<h3 class="wk-h" id="home-budget-title">今月の予算の進み<span>10%</span>
+</h3>
+<div class="group bud">
+<p class="bud-line">
+<span id="h-budused">支出 ¥8,300</span>
+<span id="h-budlbl">予算 ¥80,000</span>
+</p>
+<div class="bud-track" role="progressbar" aria-label="今月の予算の進み" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10">
+<div class="bud-fill" id="h-prog" style="width: 10%;">
+</div>
+</div>
+</div>
+</section>
+<section class="more-sec" aria-labelledby="home-forecast-title">
+<h3 class="wk-h" id="home-forecast-title">これから90日のお金の動き<span id="forecast-count">18件</span>
+</h3>
+<div class="group tl" id="forecast-content">
+<div class="tl-row start">
+<span class="tl-d">11/12</span>
+<span class="tl-what">口座の残高（推定）</span>
+<span>
+</span>
+<span class="tl-bal num">185,700</span>
+</div>
+<h4 class="tl-month">11月</h4>
+<div class="tl-row">
+<span class="tl-d">11/25</span>
+<span class="tl-what">
+<small>入金</small>仕送り</span>
+<span class="tl-amt num in">+30,000</span>
+<span class="tl-bal num">
+</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">11/25</span>
+<span class="tl-what">
+<small>給料</small>カフェの給料</span>
+<span class="tl-amt num in">+6,900</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>222,600</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">11/27</span>
+<span class="tl-what">
+<small>引き落とし</small>家賃</span>
+<span class="tl-amt num out">−50,000</span>
+<span class="tl-bal num">
+</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">11/27</span>
+<span class="tl-what">
+<small>カード</small>Aカード</span>
+<span class="tl-amt num out">−3,980</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>168,620</span>
+</div>
+<h4 class="tl-month">12月</h4>
+<div class="tl-row">
+<span class="tl-d">12/10</span>
+<span class="tl-what">
+<small>カード</small>Bカード</span>
+<span class="tl-amt num out">−2,700</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>165,920</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">12/11</span>
+<span class="tl-what">
+<small>入金</small>奨学金</span>
+<span class="tl-amt num in">+20,000</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>185,920</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">12/25</span>
+<span class="tl-what">
+<small>入金</small>仕送り</span>
+<span class="tl-amt num in">+30,000</span>
+<span class="tl-bal num">
+</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">12/25</span>
+<span class="tl-what">
+<small>給料</small>カフェの給料</span>
+<span class="tl-amt num in">+12,771</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>228,691</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">12/27</span>
+<span class="tl-what">
+<small>引き落とし</small>家賃</span>
+<span class="tl-amt num out">−50,000</span>
+<span class="tl-bal num">
+</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">12/27</span>
+<span class="tl-what">
+<small>カード</small>Aカード</span>
+<span class="tl-amt num out">−980</span>
+<span class="tl-bal num">
+</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">12/27</span>
+<span class="tl-what">
+<small>カード</small>Cカード</span>
+<span class="tl-amt num out">−30,000</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>147,711</span>
+</div>
+<h4 class="tl-month">1月</h4>
+<div class="tl-row low">
+<span class="tl-d">1/10</span>
+<span class="tl-what">
+<small>カード</small>Bカード</span>
+<span class="tl-amt num out">−1,200</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>146,511<span class="sr-only">（いちばん低い）</span>
+</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">1/11</span>
+<span class="tl-what">
+<small>入金</small>奨学金</span>
+<span class="tl-amt num in">+20,000</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>166,511</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">1/25</span>
+<span class="tl-what">
+<small>入金</small>仕送り</span>
+<span class="tl-amt num in">+30,000</span>
+<span class="tl-bal num">
+</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">1/25</span>
+<span class="tl-what">
+<small>給料</small>塾の給料</span>
+<span class="tl-amt num in">+120,000</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>316,511</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">1/27</span>
+<span class="tl-what">
+<small>引き落とし</small>家賃</span>
+<span class="tl-amt num out">−50,000</span>
+<span class="tl-bal num">
+</span>
+</div>
+<div class="tl-row">
+<span class="tl-d">1/27</span>
+<span class="tl-what">
+<small>カード</small>Aカード</span>
+<span class="tl-amt num out">−980</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>265,531</span>
+</div>
+<h4 class="tl-month">2月</h4>
+<div class="tl-row">
+<span class="tl-d">2/10</span>
+<span class="tl-what">
+<small>カード</small>Bカード</span>
+<span class="tl-amt num out">−1,200</span>
+<span class="tl-bal num">
+<span class="sr-only">残高 </span>264,331</span>
+</div>
+</div>
+</section>
+</div>
+</div>
+</div>

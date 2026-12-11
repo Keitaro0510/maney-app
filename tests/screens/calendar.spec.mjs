@@ -109,7 +109,7 @@ test('カレンダーのボタンとキーボード操作', async ({ page }) => 
   await expect(sheet).toBeHidden();
   // 家計簿の記録を押すと、記録を直す画面
   await detail.locator('[data-cal-action="edit-ledger"]').click();
-  await expect(page.locator('#ldg-edit-mbg')).toHaveClass(/open/);
+  await expect(page.locator('#ldg-edit-mbg')).toHaveAttribute('data-open', '');
   await closeSheets(page);
 
   // 予定の「済み」（D2）

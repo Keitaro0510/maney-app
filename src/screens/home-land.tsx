@@ -166,7 +166,8 @@ class Engine {
     }
     this.lut = out; this.W = width;
     this.x = Math.max(18, Math.min(width - 30, this.x));
-    this.place(); this.drawFrame(performance.now());
+    // 動きを減らす設定では、いつも同じ立ち姿（時刻で息づかいを変えない）
+    if (reduced()) this.drawStatic(); else { this.place(); this.drawFrame(performance.now()); }
     if (!this.greeted) { this.greeted = true; this.update(); if (!this.talking) this.say(this.props().line, 5000); }
   }
 

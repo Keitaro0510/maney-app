@@ -73,6 +73,8 @@ test('ホームの操作ボタン・くわしく・ログアウト', async ({ pa
   await expect(more).toHaveCount(0);
   await expect(page.locator('#home-more-btn')).toBeFocused(); // 閉じたら、開いたボタンに戻る
   await page.locator('#settings-btn').click();
+  // ログアウトは設定のいちばん下。浮かぶタブバーの下に隠れないよう、真ん中まで送ってから押す
+  await page.locator('#logout-btn').evaluate(e => e.scrollIntoView({ block: 'center' }));
   await page.locator('#logout-btn').click();
   await expect(page.locator('#login-screen')).toBeVisible();
   // ログアウトは signOut のあとに画面を読み込み直す。ログイン画面が見えた直後は、まだ読み込み直しの途中のことがあり、
@@ -112,6 +114,18 @@ test('棒人間: 丘の上をぶらぶら動く。押すと止まってしゃべ
   await btn.click();
   await expect(page.locator('#home-mascot-say')).toHaveClass(/on/);
   await expect(page.locator('#home-mascot-text')).not.toHaveText('');
+});
+
+test('棒人間: ホームから家計簿を記録すると、コインを跳ねさせて喜ぶ', async ({ page }) => {
+  await open(page, '/', { motion: true });
+  await closeAll(page);
+  await page.locator('#home-add-ledger').click();
+  for (const d of '480') await page.locator(`#ldg-mbg .k-key[data-key="${d}"]`).click();
+  await page.locator('#ldg-mbg [data-ledger-action="save-add"]').click();
+  await expect(page.locator('#ldg-mbg')).toHaveCount(0);
+  // シートが閉じてホームに戻ると、コインが跳ね、喜ぶひとことを言う
+  await expect(page.locator('#home-mascot-btn .wd-coin').first()).toBeAttached({ timeout: 5000 });
+  await expect(page.locator('#home-mascot-text')).toContainText(/記録できたね|コツコツ|ナイス記録|その調子/);
 });
 
 test('棒人間: 動きを減らす設定では、動かずに立ったまま。ふきだしは出したまま', async ({ page }) => {

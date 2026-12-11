@@ -7,7 +7,7 @@
 // - 入力: BottomSheet（Base UI の Drawer。下に浮かぶガラスのシート）、Keypad（数字キー）、DatePicker（日付をいくつでも選ぶ）
 // - 数字: Money（NumberFlow で数えながら変わる金額）、Yen
 // 古い部品（Sheet・Modal・CheckRow など。D45 の見た目）は、このファイルの下の方。画面をすべて作り直したら消す
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
 import { Switch as BaseSwitch } from '@base-ui/react/switch';
 import NumberFlow from '@number-flow/react';
@@ -68,16 +68,29 @@ export function Page({ title, children, left, scrollRef, className = '', onScrol
  * 閉じている間は、触れない・読み上げない（inert）。中身は開いている間だけ描く
  */
 export function SubPage({ open, onBack, title, children, id, right }: { open: boolean; onBack: () => void; title: string; children: ReactNode; id?: string; right?: ReactNode }) {
+  // 閉じるときは、右へすべり出る間（0.5秒）も中身と題を残す（空のページがすべっていかないように）
+  const [leaving, setLeaving] = useState(false);
+  const last = useRef({ title, children, right });
+  const was = useRef(open);
+  if (open) last.current = { title, children, right };
+  useEffect(() => {
+    const opened = was.current; was.current = open;
+    if (open || !opened) { setLeaving(false); return; } // 開いていなかったページ（起動したとき）は残さない
+    setLeaving(true);
+    const t = setTimeout(() => setLeaving(false), 520);
+    return () => clearTimeout(t);
+  }, [open]);
+  const shown = open ? { title, children, right } : last.current;
   return (
     <div className={'subpage' + (open ? ' open' : '')} id={id} inert={!open}>
       <header className="nav on">
         <div className="nav-l"><GlassButton icon="back" label="戻る" onClick={onBack} id={id ? id + '-back' : undefined} /></div>
-        <p className="nav-title" aria-hidden="true">{title}</p>
-        <div className="nav-r">{right}</div>
+        <p className="nav-title" aria-hidden="true">{shown.title}</p>
+        <div className="nav-r">{shown.right}</div>
       </header>
       <div className="scroll">
-        <h1 className="lt">{title}</h1>
-        {open && children}
+        <h1 className="lt">{shown.title}</h1>
+        {(open || leaving) && shown.children}
       </div>
     </div>
   );
@@ -251,7 +264,7 @@ export function BottomSheet({ open, onClose, title, right, left, children, id, c
       <Drawer.Portal>
         <Drawer.Backdrop className="sheet-backdrop" />
         <Drawer.Viewport className="sheet-viewport">
-          <Drawer.Popup className={'sheet ' + className} id={id} aria-labelledby={tid}>
+          <Drawer.Popup className={className ? 'sheet ' + className : 'sheet'} id={id} aria-labelledby={tid}>
             <div className="grab" aria-hidden="true" />
             <header className="sh-bar">
               {left ?? <Drawer.Close className="gcirc" aria-label="閉じる"><Icon name="x" /></Drawer.Close>}
@@ -377,72 +390,7 @@ export function ToastView() {
   return <Toaster position="bottom-center" offset={{ bottom: 'calc(var(--sab) + 84px)' }} mobileOffset={{ bottom: 'calc(var(--sab) + 84px)', left: '12px', right: '12px' }} />;
 }
 
-// ====================== ここから下は古い部品（D45 の見た目）。画面をすべて作り直したら消す ======================
-
-
-/** 閉じる（×）の絵 */
-export function CloseIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
-}
-
-/** 右向きの山かっこ（押すと開く・次へ） */
-export function ChevronRight() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
-}
-
-/** 開いているかと、開いたボタン。シートの入れ物（store）に持たせる */
-export interface SheetOpen {
-  open: boolean;
-  /** 閉じたらフォーカスを戻す所。iPhone の Safari はボタンを押してもフォーカスを移さないので、押したボタンを渡す */
-  opener?: HTMLElement | null;
-}
-
-/**
- * <dialog> の画面（シートと中央のお知らせの両方で使う）。open が true の間 showModal で開く。
- * Esc・閉じるボタン・ほかの所から閉じられたら（close の合図）、onClose で入れ物の状態を合わせる
- */
-export function Sheet({ open, opener, onClose, onCancel, children, dialogRef, ...attrs }: {
-  open: boolean;
-  opener?: HTMLElement | null;
-  onClose: () => void;
-  onCancel?: (event: SyntheticEvent<HTMLDialogElement>) => void;
-  children: ReactNode;
-  dialogRef?: RefObject<HTMLDialogElement | null>;
-  className: string;
-  id: string;
-  'aria-labelledby': string;
-  'aria-describedby'?: string;
-}) {
-  const own = useRef<HTMLDialogElement>(null);
-  const ref = dialogRef ?? own;
-  const back = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) {
-      back.current = opener ?? (document.activeElement as HTMLElement | null);
-      d.showModal();
-    } else if (!open && d.open) d.close();
-  }, [open, opener, ref]);
-  const closed = (): void => {
-    const to = back.current;
-    back.current = null;
-    if (to && typeof to.focus === 'function' && document.contains(to)) to.focus();
-    onClose();
-  };
-  return <dialog ref={ref} {...attrs} onClose={closed} onCancel={onCancel}>{children}</dialog>;
-}
-
-/**
- * 入力画面（.mbg > .modal）。open の間 .open を付ける。
- * .open は、開くたび（seq が変わるたび）に付け直す（画面比較の道具が、外から .open を外して閉じるため）
- */
-export function Modal({ id, open, seq, children }: { id: string; open: boolean; seq: number; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { ref.current?.classList.toggle('open', open); }, [open, seq]);
-  return <div className="mbg" id={id} ref={ref}><div className="modal"><div className="modal-handle"></div>{children}</div></div>;
-}
-
+// ---------- 入れ物と入力の小さな道具 ----------
 /** 入力画面の入れ物の形（開くたびに seq を1つ上げ、中身を作り直す） */
 export interface ModalOpen<P> { open: boolean; seq: number; params: P }
 
@@ -463,28 +411,3 @@ export function useCommit<T extends HTMLInputElement | HTMLSelectElement>(fn: (e
   }, []);
   return ref;
 }
-
-/**
- * チェックのある行（タスクの一覧の1行）。完了すると横線で薄くなる（D3）。
- * label: チェックの読み上げ用の名前、onChange(checked): チェックを変えたとき。end: 行の右に置く部品（ボタンなど）。children: 名前と補足の下に足すもの
- */
-export function CheckRow({ title, sub, done = false, label, onChange, onBodyClick, end, className = '', children }: {
-  title: string; sub?: string; done?: boolean; label?: string; onChange: (checked: boolean) => void;
-  onBodyClick?: () => void; end?: ReactNode; className?: string; children?: ReactNode;
-}) {
-  return (
-    <div className={'check-row' + (done ? ' done' : '') + (className ? ' ' + className : '')}>
-      <label className="check">
-        <input type="checkbox" aria-label={label || `「${title}」を完了にする`} checked={done} onChange={e => onChange(e.currentTarget.checked)} />
-        <span className="check-box" aria-hidden="true"></span>
-      </label>
-      <div className="check-body" onClick={onBodyClick}>
-        <div className="check-title">{title}</div>
-        {sub ? <div className="check-sub">{sub}</div> : null}
-        {children}
-      </div>
-      {end}
-    </div>
-  );
-}
-

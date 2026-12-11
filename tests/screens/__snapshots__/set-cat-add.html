@@ -1,0 +1,35 @@
+<div data-open="" data-swipe-direction="down" id="cat-sheet" aria-labelledby="cat-sheet-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet" style="--nested-drawers: 0;">
+<div class="grab" aria-hidden="true">
+</div>
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
+</path>
+</svg>
+</button>
+<h2 id="cat-sheet-title">カテゴリを足す</h2>
+<button type="button" class="gcirc tintc" id="cat-save" aria-label="追加" disabled="">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 12.5l4.5 4.5L19 7.5">
+</path>
+</svg>
+</button>
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="sh-body">
+<div class="set-kind">
+<div class="seg" role="radiogroup" aria-label="支出か収入か" id="cat-kind" style="--n: 2;">
+<button type="button" role="radio" aria-checked="true">支出</button>
+<button type="button" role="radio" aria-checked="false">収入</button>
+</div>
+</div>
+<div class="group">
+<label class="row">
+<input id="new-cat-name" class="plain" placeholder="カテゴリの名前" aria-label="新しい支出のカテゴリ名" autocomplete="off" enterkeyhint="done" maxlength="20" value="">
+</label>
+</div>
+<p class="foot">前に消したカテゴリと同じ名前にすると、そのカテゴリを戻します。</p>
+</div>
+</div>
+</div>

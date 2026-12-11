@@ -1,12 +1,13 @@
-// カード設定の画面（D20 の 4・D50）。請求の計算は src/cards.ts。
+// カードの設定（D20 の 4・D50・D51）。設定の「クレジットカード」のページと、カードを足す・直すシート。請求の計算は src/cards.ts。
 // カードと引き落としの実績は、行を直接読み書きする。行の ID で扱う（D47 の手順5）
-import { useState } from 'react';
+// 見た目は見本 docs/design/ios-mock.html の cardPage（カードごとのガラスの四角と、実績を入れる一覧）
+import { useEffect, useRef, useState, type InputHTMLAttributes, type Ref, type RefObject } from 'react';
 import { saveRows, currentRows } from '../sync.ts';
 import { viaOf } from '../proposals.ts';
-import { gY, gM, gD, addM, monthDate, fmtMD } from '../dates.ts';
+import { gY, gM, gD, addM, monthDate, fmtMD, DAYS } from '../dates.ts';
 import { toast } from '../ui.ts';
 import {
-  allCards, cardById, cycle, cardCycleForBillMonth, getActualCard, cardBillChanges, cardNameTaken,
+  activeCards, cardById, cycle, cardCycleForBillMonth, getActualCard, cardBillChanges, cardNameTaken,
   addCardChange, updateCardChange, deleteCardChange, type CardInput,
 } from '../cards.ts';
 import type { CardRow } from '../rows.ts';
@@ -14,95 +15,85 @@ import { monthlyOffCardChanges } from './monthly.tsx';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
-import { Modal, useCommit, type ModalOpen } from '../react/parts.tsx';
+import { ActionButton, BottomSheet, GlassButton, GlassPill, Group, Icon, Panel, Yen, fmt } from '../react/parts.tsx';
 
 const newId = (): string => crypto.randomUUID();
 
-/** 締め日の欄と「末日」のチェック（追加と編集で同じ）。末日にすると、締め日の欄は使えなくする */
-function CloseField({ p, close, eom, setClose, setEom }: { p: string; close: string; eom: boolean; setClose: (v: string) => void; setEom: (v: boolean) => void }) {
+// ---------- 設定の中で使う小さな部品（ほかの設定のページからも使う） ----------
+/** 「11/27（金）」 */
+export const mdw = (d: Date): string => `${d.getMonth() + 1}/${d.getDate()}（${DAYS[d.getDay()]}）`;
+/** 金額の文字から数字だけを取り出す（「12,000」→「12000」） */
+export const digitsOf = (s: string): string => s.replace(/\D/g, '');
+/** 金額の欄の値（1,234 の形。0 や空は空） */
+const amountText = (n: number | null | undefined): string => (n ? fmt(n) : '');
+
+/**
+ * 金額の入力欄（キーボードは数字）。「12,000」と区切って出し、書き終えたら（ほかの所を押したら）区切り直す。
+ * 値は、書き終えたとき（change の合図）に、呼ぶ側が digitsOf で読む
+ */
+export function AmountInput({ inputRef, value, ...attrs }: { inputRef?: Ref<HTMLInputElement>; value: number | null | undefined } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'type'>) {
   return (
-    <div className="fg"><label htmlFor={`${p}-close`}>締め日</label>
-      <div className="set-close-row">
-        <input id={`${p}-close`} type="number" inputMode="numeric" min="1" max="31" placeholder={p === 'cn' ? '15' : undefined} disabled={eom} value={close} onChange={e => setClose(e.currentTarget.value)} />
-        <label className="set-eom"><input type="checkbox" id={`${p}-close-eom`} checked={eom} onChange={e => { const on = e.currentTarget.checked; setEom(on); setClose(on ? '31' : ''); }} /> 末日</label>
-      </div></div>
+    <input ref={inputRef} type="text" inputMode="numeric" autoComplete="off" enterKeyHint="done" defaultValue={amountText(value)} {...attrs}
+      onBlur={e => { e.currentTarget.value = amountText(Number(digitsOf(e.currentTarget.value))); }} />
   );
 }
 
-/** 設定の「クレジットカード」 */
+/**
+ * 書き終えたとき（change の合図。Enter・ほかの所を押したときなど）に fn を呼ぶ。
+ * React の onChange は1文字ごとに呼ばれるので、そのつど保存する欄（設定・実績）はこれを使う
+ */
+export function useCommit<T extends HTMLInputElement | HTMLSelectElement>(fn: (el: T) => void): RefObject<T | null> {
+  const ref = useRef<T>(null);
+  const latest = useRef(fn);
+  latest.current = fn;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const handler = (): void => latest.current(el);
+    el.addEventListener('change', handler);
+    return () => el.removeEventListener('change', handler);
+  }, []);
+  return ref;
+}
+
+// ---------- 設定の「クレジットカード」のページ ----------
+/** 締め日と引き落とし日（「月末・翌月27日」）。引き落としは、いつも締めた月の翌月 */
+const daysLabel = (c: Pick<CardRow, 'close_day' | 'bill_day'>): string => `${c.close_day >= 28 ? '月末' : `${c.close_day}日`}・翌月${c.bill_day}日`;
+
+/** 設定の「クレジットカード」（カードごとの四角と、引き落としの実績を入れる一覧。下にカードを足すボタン） */
 export function CardSection() {
   useAppState();
-  const [name, setName] = useState('');
-  const [close, setClose] = useState('');
-  const [eom, setEom] = useState(false);
-  const [bill, setBill] = useState('');
-  const cl = eom ? 31 : parseInt(close), billDay = parseInt(bill);
-  const preview = cl && billDay ? { f: cycle({ close_day: cl, bill_day: billDay }, 0), c: cycle({ close_day: cl, bill_day: billDay }, 1) } : null;
-  const add = (): void => {
-    const n = name.trim(), closeText = eom ? '31' : close;
-    if (!n || !closeText || !bill) return;
-    if (cardNameTaken(n, null)) { toast(`「${n}」はもうあります`); return; }
-    if (!saveRows([addCardChange({ name: n, closeDay: parseInt(closeText), billDay: parseInt(bill) }, newId)])) return;
-    setName(''); setClose(''); setEom(false); setBill('');
-  };
-  return (
-    <section className="card set-part"><h2 className="tape-label bleed">クレジットカード</h2>
-      <div className="fg"><label htmlFor="cn-name">カード名</label><input id="cn-name" placeholder="楽天カード、エポスカードなど" value={name} onChange={e => setName(e.currentTarget.value)} /></div>
-      <div className="fgr">
-        <CloseField p="cn" close={close} eom={eom} setClose={setClose} setEom={setEom} />
-        <div className="fg"><label htmlFor="cn-bill">引き落とし日</label><input id="cn-bill" type="number" inputMode="numeric" min="1" max="31" placeholder="27" value={bill} onChange={e => setBill(e.currentTarget.value)} /></div>
-      </div>
-      <div id="cn-cycle-preview" className="cycle-box" style={{ display: preview ? 'block' : 'none' }}>
-        {preview && <>
-          <span className="badge bfixed">確定</span> {`${fmtMD(preview.f.cs)}〜${fmtMD(preview.f.ce)} → `}<strong>{`${preview.f.billY}年${preview.f.billM + 1}月${preview.f.billD}日`}</strong><br />
-          <span className="badge bpending">集計中</span> {`${fmtMD(preview.c.cs)}〜${fmtMD(preview.c.ce)} → `}<strong>{`${preview.c.billY}年${preview.c.billM + 1}月${preview.c.billD}日`}</strong>
-        </>}
-      </div>
-      <button className="btn" id="add-card" onClick={add}>カードを追加</button>
-      <CardList />
-    </section>
-  );
+  const cards = activeCards();
+  return <>
+    <div id="card-list-sec" className="set-cards">
+      {cards.map(card => <CardBlock key={card.id} card={card} />)}
+    </div>
+    {cards.length
+      ? <p className="foot">実際に引き落とされた額を入れると、推定の代わりにその額で残高を計算します。</p>
+      : <p className="empty">まだカードはありません。カードを足すと、引き落としの額を残高の見通しに入れます。</p>}
+    <ActionButton icon="plus" className="full" id="card-add" onClick={() => openCardEdit(null)}>カードを追加</ActionButton>
+  </>;
 }
 
-// カードを削除済みにする（行は消さない。記録・予定・実績が参照しているため）。そのカードで払う毎月のお金は、来月から口座からの引き落としにする。
-// どちらも同じ1回の保存にする（片方だけにはならない）
-function delCard(id: string): void {
-  const card = cardById(id);
-  if (card && !card.deleted_at) saveRows([deleteCardChange(card, new Date().toISOString()), ...monthlyOffCardChanges(card.id)]);
-}
-
-function CardList() {
-  const cards = allCards().filter(c => !c.deleted_at);
-  const rows = currentRows();
+function CardBlock({ card }: { card: CardRow }) {
+  const f = cycle(card, 0), c = cycle(card, 1), aF = getActualCard(card.id, f.billY, f.billM);
+  const fAmt = aF ? aF.actual_amount : f.amount;
+  const via = aF ? viaOf(currentRows(), 'card_bill_actuals', aF.id) : '';
   return (
-    <div id="card-list-sec" className="card-list">
-      {cards.map(card => {
-        const f = cycle(card, 0), c = cycle(card, 1), aF = getActualCard(card.id, f.billY, f.billM), fAmt = aF ? aF.actual_amount : f.amount;
-        const closeDayLabel = card.close_day >= 28 ? '末日' : `${card.close_day}日`;
-        const via = aF ? viaOf(rows, 'card_bill_actuals', aF.id) : '';
-        return (
-          <div key={card.id} className="card-item">
-            <div className="card-item-head"><span className="card-item-name">{card.name}</span>
-              <div className="card-item-btns">
-                <button className="btn sm edit" data-card-action="edit" data-id={card.id} onClick={() => openCardEdit(card.id)}>編集</button>
-                <button className="btn sm del" data-card-action="delete" data-id={card.id} onClick={() => delCard(card.id)}>削除</button>
-              </div></div>
-            <div className="card-days">
-              <div><div className="card-days-l">締め日</div><div className="card-days-v">{`毎月${closeDayLabel}`}</div></div>
-              <div><div className="card-days-l">引き落とし日</div><div className="card-days-v">{`毎月${card.bill_day}日`}</div></div>
-            </div>
-            <div className="bill-row">
-              <div><span className="badge bfixed">確定</span>{aF && <span className="act-badge">実額入力済</span>}{via && <span className="bill-hist-via">{via}</span>}
-                <div className="bill-label">{`${f.billY}年${f.billM + 1}月${f.billD}日 口座引き落とし`}</div><div className="bill-label">{`${fmtMD(f.cs)}〜${fmtMD(f.ce)} の利用分`}</div></div>
-              <div className="bill-amount">{'¥' + fAmt.toLocaleString()}</div></div>
-            <div className="bill-row pending">
-              <div><span className="badge bpending">集計中</span>
-                <div className="bill-label">{`${c.billY}年${c.billM + 1}月${c.billD}日 引き落とし予定`}</div><div className="bill-label">{`${fmtMD(c.cs)}〜${fmtMD(c.ce)} の利用分`}</div></div>
-              <div className="bill-amount">{'¥' + c.amount.toLocaleString()}</div></div>
-            <div className="bill-hist"><h4 className="st">引き落とし実績の入力</h4><BillHistory card={card} /></div>
-          </div>
-        );
-      })}
+    <div className="set-card" data-card-id={card.id}>
+      <Panel icon="card" title={card.name} right={<GlassPill label={`「${card.name}」を編集`} onClick={() => openCardEdit(card.id)}>編集</GlassPill>}>
+        <p className="st-big num"><Yen value={fAmt} /></p>
+        <p className="st-sub">
+          {`${mdw(new Date(f.billY, f.billM, f.billD))}に口座から引き落とし・`}<b>{aF ? '実額' : '確定'}</b>{`（${fmtMD(f.cs)}〜${fmtMD(f.ce)}の利用）`}
+          {via && <small className="set-via">{via}</small>}
+        </p>
+        <div className="st3 set-st2">
+          <span><small>{`その次（${mdw(new Date(c.billY, c.billM, c.billD))}）`}</small><b className="num"><Yen value={c.amount} /></b></span>
+          <span><small>締め日・引き落とし</small><b>{daysLabel(card)}</b></span>
+        </div>
+        <p className="p-foot">{`その次の額は集計中です（${fmtMD(c.cs)}〜${fmtMD(c.ce)}の利用と、カードで払う予定を足した額）。`}</p>
+      </Panel>
+      <Group head={`${card.name}の引き落としの実績`}><BillHistory card={card} /></Group>
     </div>
   );
 }
@@ -112,18 +103,18 @@ function BillInput({ card, y, m, estimated, value }: { card: CardRow; y: number;
   const ref = useCommit<HTMLInputElement>(el => {
     const current = cardById(card.id);
     if (!current) return; // 一覧が古かった（別の端末などで消えた）
-    const changes = cardBillChanges(current, y, m, parseInt(el.value) || 0, estimated, newId);
+    const changes = cardBillChanges(current, y, m, Number(digitsOf(el.value)) || 0, estimated, newId);
     if (changes.length) saveRows(changes);
   });
-  return <input ref={ref} className="write" type="number" inputMode="numeric" placeholder="実績額" aria-label={`${y}年${m + 1}月の引き落としの実績額`}
-    defaultValue={value || ''} data-card-action="bill-change" data-card-id={card.id} data-year={y} data-month={m} data-estimated={estimated} />;
+  return <AmountInput inputRef={ref} className="in-amt num" placeholder="実績額" aria-label={`${y}年${m + 1}月の引き落としの実績額`}
+    value={value} data-card-action="bill-change" data-card-id={card.id} data-year={y} data-month={m} data-estimated={estimated} />;
 }
 
-// 引き落とし実績の入力欄。引き落とし日を過ぎた月に加えて、締め日を過ぎて額が確定した月（引き落とし前）も出す
+// 引き落とし実績の入力欄。引き落とし日を過ぎた月に加えて、締め日を過ぎて額が確定した月（引き落とし前）も出す。新しい月を上に
 function BillHistory({ card }: { card: CardRow }) {
   const billDay = card.bill_day, today = new Date(gY(), gM(), gD()), confirmed = cycle(card, 0);
   const rows = [];
-  for (let i = 5; i >= -1; i--) {
+  for (let i = -1; i <= 5; i++) {
     const bm = addM(gY(), gM(), -i), billDate = monthDate(bm.y, bm.m, billDay);
     const isConfirmed = bm.y === confirmed.billY && bm.m === confirmed.billM;
     const upcoming = billDate > today;
@@ -132,51 +123,106 @@ function BillHistory({ card }: { card: CardRow }) {
     const diff = dispActual ? dispActual - estimated : 0;
     const via = actual ? viaOf(currentRows(), 'card_bill_actuals', actual.id) : ''; // Muse の提案で確定したなど（D46）
     rows.push(
-      <div key={`${bm.y}-${bm.m}`} className="bill-hist-row"><span className="bill-hist-month">{`${bm.y}/${bm.m + 1}月`}</span>
-        <span className="bill-hist-est">{`推定 ¥${estimated.toLocaleString()}`}<span className="bill-hist-sub">{`${bm.m + 1}月${billDay}日引き落とし${upcoming ? '（確定待ち）' : ''}`}</span>
-          {dispActual && diff !== 0 ? <span className="bill-hist-diff">{`家計簿との差 ${diff > 0 ? '+' : '-'}¥${Math.abs(diff).toLocaleString()}`}</span> : null}</span>
-        <span className="bill-hist-input"><BillInput key={String(dispActual)} card={card} y={bm.y} m={bm.m} estimated={estimated} value={dispActual} />
-          {dispActual ? <span className="act-badge">入力済</span> : null}{via && <span className="bill-hist-via">{via}</span>}</span></div>);
+      <label key={`${bm.y}-${bm.m}`} className="row two bill-hist-row">
+        <span className="grow">
+          <span>{mdw(billDate)}</span>
+          <small>{`推定 ¥${fmt(estimated)}${upcoming ? '・確定待ち' : ''}`}
+            {/* 実額と、家計簿から数えた推定との差 */}
+            {dispActual && diff !== 0 ? <span className="bill-hist-diff">{`・差 ${diff > 0 ? '+' : '−'}¥${fmt(Math.abs(diff))}`}</span> : null}</small>
+          {via && <small className="set-via">{via}</small>}
+        </span>
+        {/* 入れたしるし（幅をとらないよう、絵だけを見せる） */}
+        {dispActual ? <span className="ok"><Icon name="check" /><span className="sr-only">入力済み</span></span> : null}
+        <BillInput key={String(dispActual)} card={card} y={bm.y} m={bm.m} estimated={estimated} value={dispActual} />
+      </label>);
   }
-  return rows.length ? <>{rows}</> : <div className="empty">まだ引き落としの実績はありません</div>;
+  return rows.length ? <>{rows}</> : <div className="row"><span className="grow empty-in">まだ引き落としの実績はありません</span></div>;
 }
 
-// ---------- カードを編集 ----------
-const editStore = createStore<ModalOpen<{ id: string | null }>>({ open: false, seq: 0, params: { id: null } });
-function openCardEdit(id: string): void {
-  const card = cardById(id);
-  if (!card || card.deleted_at) return;
-  editStore.set(s => ({ open: true, seq: s.seq + 1, params: { id } }));
+// ---------- カードを足す・直すシート ----------
+// 開いているか・どのカードか（null は足す）・入力の途中の値
+type CardSheet = { open: boolean; seq: number; id: string | null; name: string; close: string; bill: string };
+const editStore = createStore<CardSheet>({ open: false, seq: 0, id: null, name: '', close: '', bill: '' });
+const setField = (patch: Partial<CardSheet>): void => editStore.set(s => ({ ...s, ...patch }));
+/** カードのシートを開く。id が null なら足す。直せるのは、使っているカードだけ。締め日は 28 以上を月末（31）にそろえる（今までと同じ） */
+function openCardEdit(id: string | null): void {
+  const card = id ? cardById(id) : undefined;
+  if (id && (!card || card.deleted_at)) return;
+  editStore.set(s => ({ open: true, seq: s.seq + 1, id, name: card?.name || '', close: card ? String(card.close_day >= 28 ? 31 : card.close_day) : '', bill: card ? String(card.bill_day) : '' }));
 }
 const closeCardEdit = (): void => editStore.set(s => (s.open ? { ...s, open: false } : s));
 
-export function CardEditModal() {
-  const s = useStore(editStore);
-  return <Modal id="card-edit-mbg" open={s.open} seq={s.seq}>{s.params.id && <CardEditForm key={s.seq} id={s.params.id} />}</Modal>;
+function saveCard(): void {
+  const { id, name, close, bill } = editStore.get(), n = name.trim();
+  if (!n || !close || !bill) return;
+  if (cardNameTaken(n, id)) { toast(`「${n}」はもうあります`); return; }
+  const input: CardInput = { name: n, closeDay: parseInt(close), billDay: parseInt(bill) };
+  if (id) {
+    const current = cardById(id);
+    if (!current || !saveRows([updateCardChange(current, input)])) return;
+  } else if (!saveRows([addCardChange(input, newId)])) return;
+  closeCardEdit();
 }
 
-function CardEditForm({ id }: { id: string }) {
-  const [card] = useState(() => cardById(id));
-  const startEom = (card?.close_day || 0) >= 28;
-  const [name, setName] = useState(card?.name || '');
-  const [eom, setEom] = useState(startEom);
-  const [close, setClose] = useState(startEom || !card ? '' : String(card.close_day));
-  const [bill, setBill] = useState(card ? String(card.bill_day) : '');
-  const save = (): void => {
-    const n = name.trim(), cl = eom ? '31' : close, current = cardById(id);
-    if (!n || !cl || !bill || !current) return;
-    if (cardNameTaken(n, current.id)) { toast(`「${n}」はもうあります`); return; }
-    const input: CardInput = { name: n, closeDay: parseInt(cl), billDay: parseInt(bill) };
-    if (!saveRows([updateCardChange(current, input)])) return;
-    closeCardEdit();
+const CLOSE_DAYS = Array.from({ length: 27 }, (_, i) => i + 1);
+const BILL_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+
+/** カードを足す・直すシート（名前・締め日・引き落とし日。直すときは消すボタンも）。保存は右上の ✓ */
+export function CardEditModal() {
+  const s = useStore(editStore);
+  const ok = !!s.name.trim() && !!s.close && !!s.bill;
+  return (
+    <BottomSheet open={s.open} onClose={closeCardEdit} id="card-sheet" title={s.id ? 'カードを編集' : 'カードを追加'}
+      right={<GlassButton icon="check" tint label={s.id ? '保存' : '追加'} id="card-save" disabled={!ok} onClick={saveCard} />}>
+      <CardForm key={s.seq} s={s} />
+    </BottomSheet>
+  );
+}
+
+function CardForm({ s }: { s: CardSheet }) {
+  const { id, name, close, bill } = s;
+  const [armed, setArmed] = useState(false);
+  const armTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(armTimer.current), []);
+  // カードを削除済みにする（行は消さない。記録・予定・実績が参照しているため）。そのカードで払う毎月のお金は、来月から口座からの引き落としにする。
+  // どちらも同じ1回の保存にする（片方だけにはならない）。押し間違いを防ぐため、2回押す
+  const del = (): void => {
+    clearTimeout(armTimer.current);
+    if (!armed) { setArmed(true); armTimer.current = setTimeout(() => setArmed(false), 4000); return; }
+    const current = id ? cardById(id) : undefined;
+    if (current && !current.deleted_at && saveRows([deleteCardChange(current, new Date().toISOString()), ...monthlyOffCardChanges(current.id)])) {
+      toast(`「${current.name}」を消しました`);
+      closeCardEdit();
+    }
   };
-  return <>
-    <h3>カードを編集</h3>
-    <div className="fg"><label htmlFor="ce-name">カード名</label><input id="ce-name" value={name} onChange={e => setName(e.currentTarget.value)} /></div>
-    <div className="fgr">
-      <CloseField p="ce" close={close} eom={eom} setClose={setClose} setEom={setEom} />
-      <div className="fg"><label htmlFor="ce-bill">引き落とし日</label><input id="ce-bill" type="number" inputMode="numeric" min="1" max="31" value={bill} onChange={e => setBill(e.currentTarget.value)} /></div>
+  const days = close && bill ? { close_day: parseInt(close), bill_day: parseInt(bill) } : null;
+  const f = days && cycle(days, 0), c = days && cycle(days, 1);
+  return (
+    <div className="sh-body">
+      <div className="group">
+        <label className="row"><input id="ce-name" className="plain" placeholder="カード名（楽天カードなど）" aria-label="カード名" autoComplete="off" enterKeyHint="done" maxLength={40}
+          value={name} onChange={e => setField({ name: e.currentTarget.value })} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveCard(); } }} /></label>
+      </div>
+      <div className="group">
+        <label className="row" htmlFor="ce-close"><span className="grow">締め日</span>
+          <select id="ce-close" className="plain r" value={close} onChange={e => setField({ close: e.currentTarget.value })}>
+            {!close && <option value="" disabled>選ぶ</option>}
+            {CLOSE_DAYS.map(d => <option key={d} value={String(d)}>{`${d}日`}</option>)}
+            <option value="31">月末</option>
+          </select></label>
+        <label className="row" htmlFor="ce-bill"><span className="grow">引き落とし日</span>
+          <select id="ce-bill" className="plain r" value={bill} onChange={e => setField({ bill: e.currentTarget.value })}>
+            {!bill && <option value="" disabled>選ぶ</option>}
+            {BILL_DAYS.map(d => <option key={d} value={String(d)}>{`翌月${d}日`}</option>)}
+          </select></label>
+      </div>
+      <p className="foot" id="ce-cycle">{f && c
+        ? `${fmtMD(f.cs)}〜${fmtMD(f.ce)} の利用は ${mdw(new Date(f.billY, f.billM, f.billD))}、${fmtMD(c.cs)}〜${fmtMD(c.ce)} の利用は ${mdw(new Date(c.billY, c.billM, c.billD))} に口座から引き落とします。`
+        : 'カードの明細にある締め日と引き落とし日を選びます。'}</p>
+      {id && <>
+        <button type="button" className="btn set-danger" id="card-delete" onClick={del}>{armed ? 'もう一度押すと消す' : 'このカードを消す'}</button>
+        <p className="foot">消しても、これまでの記録は残ります。このカードで払う毎月のお金は、来月から口座からの引き落としにします。</p>
+      </>}
     </div>
-    <div className="set-modal-actions"><button className="btn" data-card-action="close-edit" onClick={closeCardEdit}>キャンセル</button><button className="btn primary" data-card-action="save-edit" onClick={save}>保存</button></div>
-  </>;
+  );
 }
