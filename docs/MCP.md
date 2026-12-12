@@ -62,7 +62,7 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `propose_task` | タスクの追加を提案（`add_task` と同じ入力と検査） |
 | `propose_card_bill` | カードの引き落とし額の確定を提案（カード名・引き落としの月・請求額。見込みはアプリと同じ数え方で添える） |
 | `propose_salary` | 給料の実額の確定を提案（バイト先・振り込まれる月・額・振り込まれた日） |
-| `reconcile_statement` | 銀行・カードの明細（Moneytree などで読んだもの。40行まで）を家計簿と照合して提案する（D52）。同じ日・同じ払い方で、額が同じか差が1割以内の記録があれば「明細で置き換え」、なければ「記録の追加」。照合済み・提案済みの行は出さない。`dry_run` で結果だけ見られる。照合は `statement-logic.ts`（`tests/mcp-statement.test.mjs`） |
+| `reconcile_statement` | 銀行・カードの明細（Moneytree などで読んだもの。40行まで）を家計簿と照合して提案する（D52）。同じ日・同じ払い方で、額が同じか差が1割以内の記録があれば「明細で置き換え」（名前・金額は明細のもの、カテゴリは今の記録のまま）、なければ「記録の追加」。照合済み・提案済みの行は出さない。`dry_run` で結果だけ見られる。照合は `statement-logic.ts`（`tests/mcp-statement.test.mjs`） |
 | `list_proposals` | 出した提案と、その状態（承認待ち・承認済み・却下） |
 
 決まり:

@@ -881,7 +881,7 @@ function registerProposalTools(server: McpServer, db: Db, canWrite: boolean): vo
 
   server.registerTool('reconcile_statement', {
     description: `銀行・カードの明細（Moneytree などで読んだもの）を家計簿と照合して、提案する（D52）。${APPROVE}
-- 同じ日・同じ払い方（カードの明細は同じカード、口座の明細は払い方「口座」）で、金額が同じか差が1割以内の記録があれば「明細で置き換え」（名前・カテゴリ・金額を明細のものにする。ユーザーはアプリで「別に追加」も選べる）、なければ「記録の追加」を提案する
+- 同じ日・同じ払い方（カードの明細は同じカード、口座の明細は払い方「口座」）で、金額が同じか差が1割以内の記録があれば「明細で置き換え」（名前・金額を明細のものにする。カテゴリは今の記録のまま。ユーザーはアプリで「別に追加」も選べる）、なければ「記録の追加」を提案する
 - 照合済みの行・一度提案した行（却下したものも）は、もう提案しない。毎回、数日分を重ねて渡してよい
 - 渡さないもの: 口座からのカードの引き落とし（propose_card_bill を使う）・給料の振り込み（propose_salary）・毎月のお金（list_fixed_costs）にあるもの・自分の口座どうしの移動・ATM
 - Suica などへのチャージは、支出として渡す（D52。カテゴリは交通など）
@@ -896,7 +896,7 @@ function registerProposalTools(server: McpServer, db: Db, canWrite: boolean): vo
     const from = dates[0], to = dates[dates.length - 1]
     if (to > addDays(from, 62)) return problem('明細の期間は62日までにしてください（分けて呼ぶ）')
     const [entries, proposals, cards, categories] = await Promise.all([
-      selectAll(db, 'ledger_entries', 'id, date, kind, amount, name, payment_method, card_id, statement_ref', q => q.gte('date', from).lte('date', to)),
+      selectAll(db, 'ledger_entries', 'id, date, kind, amount, name, category_id, payment_method, card_id, statement_ref', q => q.gte('date', from).lte('date', to)),
       selectAll(db, 'proposals', 'id, kind, status, payload', q => q.in('kind', ['ledger_entry', 'ledger_replace']).gte('payload->>date', from).lte('payload->>date', to)),
       selectAll(db, 'cards', 'id, name, deleted_at'),
       selectAll(db, 'categories', 'id, name, kind, deleted_at'),
