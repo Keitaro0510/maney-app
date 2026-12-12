@@ -1,7 +1,7 @@
 // 提案の言葉と作成元（src/proposals.ts）。Issue #238・D46。実行: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeProposal, viaLabel, viaOf, rowVia, decideProblem, mdw } from '../src/proposals.ts';
+import { describeProposal, viaLabel, viaOf, rowVia, decideProblem, mdw, ledgerMark } from '../src/proposals.ts';
 
 const ROWS = {
   cards: [{ id: 'c1', name: 'PayPayカード' }],
@@ -88,4 +88,39 @@ test('decideProblem・mdw', () => {
   assert.match(decideProblem({ status: 'already' }), /もう承認か却下/);
   assert.match(decideProblem({ status: 'conflict' }), /保存できませんでした/);
   assert.equal(mdw('2026-12-04'), '12/4（金）');
+});
+
+// ---------------- 家計簿の提案（明細の照合。D52） ----------------
+const LROWS = {
+  cards: [{ id: 'c1', name: '楽天カード' }],
+  categories: [{ id: 'k1', name: '食費' }, { id: 'k2', name: '外食' }],
+  ledger_entries: [{ id: 'e1', date: '2026-12-05', kind: 'expense', amount: 1500, name: '昼ごはん', category_id: 'k1', payment_method: 'card', card_id: 'c1' }],
+};
+const LPAY = { date: '2026-12-05', kind: 'expense', amount: 1530, name: 'すき家', category_id: 'k2', payment_method: 'card', card_id: 'c1', statement_text: 'スキヤ' };
+
+test('家計簿の追加の提案: 名前・金額・日付・払い方・カテゴリ・明細の文', () => {
+  const v = describeProposal({ kind: 'ledger_entry', source: 'claude', client_name: 'Claude', payload: LPAY }, LROWS);
+  assert.equal(v.title, '家計簿に追加');
+  assert.deepEqual(v.lines, ['「すき家」¥1,530', '12/5（土）・楽天カード・外食', '明細: スキヤ']);
+  const bank = describeProposal({ kind: 'ledger_entry', payload: { ...LPAY, kind: 'income', payment_method: 'bank', card_id: null, statement_text: '' } }, LROWS);
+  assert.deepEqual(bank.lines, ['「すき家」+¥1,530', '12/5（土）・口座振込・外食'], '収入は + を付け、口座振込');
+});
+
+test('明細で置き換えの提案: 置き換えた後と、今の記録を並べる', () => {
+  const v = describeProposal({ kind: 'ledger_replace', payload: { ...LPAY, entry_id: 'e1' } }, LROWS);
+  assert.equal(v.title, '明細で置き換え');
+  assert.deepEqual(v.lines, ['「すき家」¥1,530', '12/5（土）・楽天カード・外食', '今の記録: 「昼ごはん」食費 ¥1,500', '明細: スキヤ']);
+  const gone = describeProposal({ kind: 'ledger_replace', payload: { ...LPAY, entry_id: 'ないもの' } }, LROWS);
+  assert.match(gone.lines[2], /置き換える記録が見つかりません/);
+});
+
+test('decideProblem: 置き換える記録が消えていたら、別に追加をすすめる', () => {
+  assert.match(decideProblem({ status: 'missing' }), /「別に追加」なら入れられます/);
+});
+
+test('ledgerMark: 明細と照合済みを先に。なければ作成元の印', () => {
+  assert.equal(ledgerMark({ statement_ref: 'x', updated_via: 'claude_proposal' }), '明細と照合済み');
+  assert.equal(ledgerMark({ statement_ref: null, created_via: 'claude_proposal' }), 'Claude の提案');
+  assert.equal(ledgerMark({ statement_ref: null }), '');
+  assert.equal(ledgerMark(undefined), '');
 });

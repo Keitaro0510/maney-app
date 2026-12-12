@@ -62,6 +62,9 @@ erDiagram
     uuid category_id FK
     text payment_method "cash / card / bank"
     uuid card_id FK "カード払いのときだけ"
+    text statement_ref "照合した明細の行（D52）"
+    text created_via "作成元（D46・D52）"
+    text updated_via "最後に変えた人"
   }
   shifts {
     uuid id PK
@@ -250,7 +253,7 @@ flowchart LR
 | `private.calendar_shares` | 見せる人・見る人・承認済みか・見る人が付けた呼び名 | 承認された相手にだけ、予定とシフトを返す（D39） |
 | `public.push_subscriptions` | 通知（Web Push）の購読情報（端末ごとに1行。送り先・暗号の鍵・端末の名前） | 朝の通知を送る（D36）。端末に結び付く情報なので、**毎日の写し・読み込み・行の履歴には入れない**（バックアップに含めない。戻したら、端末で通知を登録し直す）。登録は関数 `register_push_subscription` だけ（同じ端末を別の人が登録したら付け替える）。アプリは自分の行を読む・消すだけ |
 | `public.weekly_reviews` | 週1回のふりかえりの、Claude が書いた文（D49 の段階2）。週の月曜（`week_start`）・文（3000字まで）。1人・1週に1行 | 書けるのは Claude だけ（RLS で `request_client_kind() = 'claude'`。Muse は `guard_client_write` でも止まる）。アプリは読むだけで、ポップアップでこの文を先に出す。数字から作り直せる読むための文なので、**写し・読み込み・行の履歴・`apply_op` には入れない** |
-| `public.proposals` | Muse・Claude からの提案（予定・タスクの追加、カードの引き落とし額・給料の実額の確定）。出どころ・中身（`payload`）・相手のメモ・状態（承認待ち・承認済み・却下）・承認の結果 | Muse の書き込みの代わり（D46）。足すのは関数 `propose` だけ（承認待ちは50件まで）、承認・却下は関数 `decide_proposal` だけ（アプリのログインだけが呼べる）。承認すると、`payload` の決まった項目から変更を作り、アプリと同じ `apply_op` で保存し、同じ取引で「承認済み」にする（二重に保存されない）。一時的なものなので、**毎日の写し・読み込み・行の履歴には入れない** |
+| `public.proposals` | Muse・Claude からの提案（予定・タスクの追加、カードの引き落とし額・給料の実額の確定、家計簿の記録の追加・明細で置き換え〈D52〉）。出どころ・中身（`payload`）・相手のメモ・状態（承認待ち・承認済み・却下）・承認の結果 | Muse の書き込みの代わり（D46）。足すのは関数 `propose` だけ（承認待ちは50件まで）、承認・却下は関数 `decide_proposal` だけ（アプリのログインだけが呼べる）。承認すると、`payload` の決まった項目から変更を作り、アプリと同じ `apply_op` で保存し、同じ取引で「承認済み」にする（二重に保存されない）。一時的なものなので、**毎日の写し・読み込み・行の履歴には入れない**。明細の行（`payload` の `statement_ref`）は1回しか提案できない（却下したものも。一意の索引）。「明細で置き換え」は、承認のときに置き換える（`p_mode` = `replace`）か別に足す（`add`）かを選ぶ（D52） |
 | `private.push_cron` | 朝の通知を呼ぶ設定（1行）。送り先の URL（空なら送らない）と、`push` 関数との合言葉 | `pg_cron` の `push-daily`（毎日 23:00 UTC ＝ 日本時間の朝8:00）が、`pg_net` で関数を呼ぶ（D36）。合言葉は DB ごとにランダムで、アプリは読めない |
 
 カレンダーの共有（D39）の2つの表は、アプリが直接は読み書きできず、関数（`get_my_share_code`・`get_my_share_name`・`set_my_share_name`・`request_calendar_share`・`list_calendar_shares`・`respond_calendar_share`・`revoke_calendar_share`・`shared_calendar` など）だけを通す。`shared_calendar` が返すのは、承認済みの相手の予定（id・タイトル・日付・時刻・色）とシフト（id・日付・時刻・バイト先の名前）だけで、予算・カード・メモ・時給などは返さない。

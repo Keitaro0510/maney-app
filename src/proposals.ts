@@ -22,6 +22,12 @@ const nameOf = (rows: Rows, table: string, id: unknown): string | null => {
 };
 
 /** 作成元のラベル（アプリで作ったものは空）。claude は Claude が直接、claude_proposal は Claude の提案を承認したもの */
+/** 家計簿の記録の印（D52）。明細と照合したものは「明細と照合済み」、ほかは作成元・最後に変えた人の印 */
+export function ledgerMark(row: Row | undefined): string {
+  if (!row) return '';
+  return str(row.statement_ref) ? '明細と照合済み' : rowVia('ledger_entries', row);
+}
+
 export function viaLabel(via: unknown): string {
   return via === 'claude' ? 'Claude が追加' : via === 'muse' ? 'Muse の提案' : via === 'claude_proposal' ? 'Claude の提案' : '';
 }
@@ -112,7 +118,23 @@ export function describeProposal(p: Row, rows: Rows): ProposalView {
       ],
     };
   }
+  if (p.kind === 'ledger_entry' || p.kind === 'ledger_replace') {
+    const after = ledgerLine(v, rows);
+    const statement = str(v.statement_text) ? [`明細: ${str(v.statement_text)}`] : [];
+    if (p.kind === 'ledger_entry') return { title: '家計簿に追加', from, note, lines: [after.main, after.sub, ...statement] };
+    const now = (rows.ledger_entries || []).find(l => l.id === v.entry_id);
+    const before = now ? `今の記録: 「${str(now.name)}」${nameOf(rows, 'categories', now.category_id) ?? ''} ${yen(now.amount)}` : '置き換える記録が見つかりません（「別に追加」なら入れられます）';
+    return { title: '明細で置き換え', from, note, lines: [after.main, after.sub, before, ...statement] };
+  }
   return { title: '知らない種類の提案', from, note, lines: ['この提案は、このアプリでは承認できません（却下してください）'] };
+}
+
+/** 家計簿の提案の中身（承認で入る記録）: 「名前」¥金額 と、日付・払い方・カテゴリ */
+function ledgerLine(v: Row, rows: Rows): { main: string; sub: string } {
+  const pay = v.payment_method === 'card' ? (nameOf(rows, 'cards', v.card_id) ?? '見つからないカード')
+    : v.payment_method === 'bank' ? (v.kind === 'income' ? '口座振込' : '口座') : '現金';
+  const cat = nameOf(rows, 'categories', v.category_id) ?? '見つからないカテゴリ';
+  return { main: `「${str(v.name)}」${v.kind === 'income' ? '+' : ''}${yen(v.amount)}`, sub: `${mdw(str(v.date))}・${pay}・${cat}` };
 }
 
 /** 実額の提案の2行目。今の実額と同じなら、そう書く（承認すると、確定額で確かめた印だけが付く。D46） */
@@ -128,6 +150,7 @@ export function decideProblem(result: unknown): string | null {
   if (!r) return '保存できませんでした';
   if (r.status === 'applied' || r.status === 'rejected') return null;
   if (r.status === 'already') return 'この提案は、もう承認か却下されています';
+  if (r.status === 'missing') return '置き換える記録が見つかりませんでした（消したかもしれません）。「別に追加」なら入れられます';
   if (r.status === 'conflict') return '保存できませんでした（同じものがあるか、ほかで変更されています）。アプリを読み込み直して、もう一度お願いします';
   if (r.status === 'stale_epoch') return 'データの移行があったため保存できませんでした。アプリを開き直してください';
   return `保存できませんでした（${String(r.status)}）`;

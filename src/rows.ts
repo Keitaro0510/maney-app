@@ -16,9 +16,12 @@ export type JobRow = Listed & {
   close_day: number | null; pay_day: number | null; deleted_at: string | null;
 };
 export type CategoryRow = Listed & { kind: string; name: string; deleted_at: string | null };
+/** statement_ref: どの明細の行と照合したか（空＝照合していない。D52）。created_via・updated_via: 作成元・最後に変えた人（D46）。
+ *  どれも、列を足す前の端末の写しには無いことがある */
 export type LedgerEntryRow = Listed & {
   date: string; kind: string; amount: number; name: string; memo: string;
   category_id: string; payment_method: string; card_id: string | null;
+  statement_ref?: string | null; created_via?: string | null; updated_via?: string | null;
 };
 /** commute: その日に交通費（バイト先の交通費の往復分）が出るか。DB では not null・既定 true（D51）。列を足す前の端末の写しには無いことがあり、無ければ true として扱う */
 export type ShiftRow = Listed & { date: string; job_id: string; start_time: string; end_time: string; wage: number; rest_minutes: number; commute?: boolean };

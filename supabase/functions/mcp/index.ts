@@ -1,6 +1,6 @@
 // Claude から予定・タスクを入れる・変える MCP サーバー（Issue #190・D37）。Muse など、Claude 以外のつなぎ先には読むツールだけを出す（Issue #238・D46）。
 // 認証は、Supabase Auth を OAuth 2.1 の認可サーバーにする。この関数は、トークンを確かめて、その人として動く（RLS が効く）。
-// 書けるのは、予定（plans）・タスク（tasks）・シフト（shifts）・毎月のお金（fixed_costs。D48）だけ（Claude だけ）。家計簿・お金・ジムは、読むツールだけ（Claude にも Muse にも出す。D46。money-view.ts）。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録・残高・設定は、読めない・書けない。
+// 書けるのは、予定（plans）・タスク（tasks）・シフト（shifts）・毎月のお金（fixed_costs。D48）だけ（Claude だけ）。家計簿・お金・ジムは、読むツールだけ（Claude にも Muse にも出す。D46。money-view.ts）。時給は、Claude に返さない（シフトを作るとき、バイト先の時給をコピーするだけ）。家計簿の記録は、直接は書けない。明細と照合して「提案」だけできる（reconcile_statement。アプリで承認したものだけ入る。D52）。
 // 書き込みは、アプリと同じ apply_op（履歴・競合の検知・二重保存の防止つき）を通す。削除も履歴に残り、戻せる（docs/db/RESTORE.md）。
 // DB や MCP に触れない部分は logic.ts（Node のテストあり）。
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
@@ -23,6 +23,7 @@ import {
 import { weeklyReview, reviewWeekStart, reviewInputFromRows, gymFromRows, type GymRows } from '../../../src/weekly-review.ts'
 import type { DbRows } from '../../../src/rows.ts'
 import { buildCardBillProposal, buildSalaryProposal, planPayload, taskPayload, formatProposal } from './proposal-logic.ts'
+import { planStatement, describeStatementPlan } from './statement-logic.ts'
 import {
   buildNewFixedCost, buildFixedCostUpdate, buildFixedCostSwitch, findOverlappingFixedCost, isEnded, describeFixedCost,
 } from './fixed-cost-logic.ts'
@@ -683,6 +684,17 @@ function registerMoneyTools(server: McpServer, db: Db): void {
     return text(`${start}〜${end} の家計簿は ${list.length} 件です（支出 ¥${total('支出').toLocaleString()}・収入 ¥${total('収入').toLocaleString()}）。`, list.slice(0, limit))
   })
 
+  server.registerTool('list_categories', {
+    description: '家計簿のカテゴリの一覧（支出・収入）。明細の照合（reconcile_statement）で、カテゴリを名前で選ぶときに使う。',
+    inputSchema: z.object({}),
+    annotations: RO,
+  }, async () => {
+    const rows = await selectAll(db, 'categories', 'id, kind, name, position, deleted_at')
+    const live = rows.filter(c => !c.deleted_at).sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0))
+    const names = (k: string) => live.filter(c => c.kind === k).map(c => String(c.name))
+    return text('家計簿のカテゴリです。', { expense: names('expense'), income: names('income') })
+  })
+
   server.registerTool('list_fixed_costs', {
     description: '毎月のお金（家賃・サブスク・仕送りなど、毎月決まった日に動くお金）の一覧。いつから・いつまで（月）も出す。id は、変える・ある月から変える・消すときに使う。省くと、もう終わったもの（until_month が先月以前）は出さない。終わったものも見るときは include_ended を true にする。',
     inputSchema: z.object({
@@ -854,6 +866,58 @@ function registerProposalTools(server: McpServer, db: Db, canWrite: boolean): vo
     const built = buildSalaryProposal(await moneyRows(db, today), job, month, amount, paid_on)
     if (!built.ok) return problem(built.error)
     return propose('salary_actual', built.value.payload as Row, memo, String(built.value.summary))
+  })
+
+  const statementLine = z.object({
+    source: z.string().trim().min(1).max(100).describe('明細の口座の印。Moneytree なら「institution_entity_key/institution_account_name」（例: rakuten_card/楽天カード(Visa)）。同じ明細の行を見分けるのに使うので、毎回同じ形で渡す'),
+    date: date.describe('明細の日付'),
+    amount: z.number().int().min(1).max(10_000_000).describe('金額（円）。支出も正の数'),
+    direction: z.enum(['expense', 'income']).describe('expense＝支出（明細でマイナス）、income＝入金'),
+    description: z.string().trim().min(1).max(200).describe('明細の文（Moneytree の transaction_description をそのまま）'),
+    name: z.string().trim().min(1).max(100).describe('記録の名前。明細の文を読みやすくした店名など（例: スキヤ → すき家、UBER *EATS → Uber Eats）'),
+    category: z.string().trim().min(1).max(50).describe('maney のカテゴリの名前（list_categories で確かめる）'),
+    card: z.string().trim().min(1).max(100).optional().describe('カードの明細なら、maney のカードの名前（list_cards）。口座の明細なら省く'),
+  })
+
+  server.registerTool('reconcile_statement', {
+    description: `銀行・カードの明細（Moneytree などで読んだもの）を家計簿と照合して、提案する（D52）。${APPROVE}
+- 同じ日・同じ払い方（カードの明細は同じカード、口座の明細は払い方「口座」）で、金額が同じか差が1割以内の記録があれば「明細で置き換え」（名前・カテゴリ・金額を明細のものにする。ユーザーはアプリで「別に追加」も選べる）、なければ「記録の追加」を提案する
+- 照合済みの行・一度提案した行（却下したものも）は、もう提案しない。毎回、数日分を重ねて渡してよい
+- 渡さないもの: 口座からのカードの引き落とし（propose_card_bill を使う）・給料の振り込み（propose_salary）・毎月のお金（list_fixed_costs）にあるもの・自分の口座どうしの移動・ATM
+- Suica などへのチャージは、支出として渡す（D52。カテゴリは交通など）
+- dry_run が true なら、提案せずに、どうなるかだけ返す`,
+    inputSchema: z.object({
+      lines: z.array(statementLine).min(1).max(40).describe('明細の行（40行まで）'),
+      dry_run: z.boolean().default(false),
+      note,
+    }),
+  }, async ({ lines, dry_run, note: memo }) => {
+    const dates = lines.map(l => l.date).sort()
+    const from = dates[0], to = dates[dates.length - 1]
+    if (to > addDays(from, 62)) return problem('明細の期間は62日までにしてください（分けて呼ぶ）')
+    const [entries, proposals, cards, categories] = await Promise.all([
+      selectAll(db, 'ledger_entries', 'id, date, kind, amount, name, payment_method, card_id, statement_ref', q => q.gte('date', from).lte('date', to)),
+      selectAll(db, 'proposals', 'id, kind, status, payload', q => q.in('kind', ['ledger_entry', 'ledger_replace']).gte('payload->>date', from).lte('payload->>date', to)),
+      selectAll(db, 'cards', 'id, name, deleted_at'),
+      selectAll(db, 'categories', 'id, name, kind, deleted_at'),
+    ])
+    const plans = planStatement(lines, { entries, proposals, cards, categories })
+    const sent: string[] = []
+    let stopped: string | null = null
+    for (const p of plans) {
+      if (dry_run || !p.kind || !p.payload) continue
+      if (stopped) { p.action = 'error'; p.error = '前の提案で止まったので、出していません（あとで、もう一度呼ぶ）'; continue }
+      const { data, error } = await db.rpc('propose', { p_kind: p.kind, p_payload: p.payload, p_note: memo })
+      if (!error) { sent.push(String(data)); continue }
+      if (error.code === '23505') { p.action = 'known'; continue }
+      stopped = error.message
+      p.action = 'error'
+      p.error = error.message
+    }
+    const count = (a: string) => plans.filter(p => p.action === a).length
+    const head = dry_run ? '照合しました（dry_run なので、提案はしていません）' : `照合して、${sent.length} 件を提案しました（承認待ち）`
+    const tally = `記録の追加 ${count('new')}・明細で置き換え ${count('replace')}・照合済みか提案済み ${count('known')}・ショートカットの承認待ち ${count('waiting')}・提案できない ${count('error')}`
+    return text(`${head}。${tally}。${stopped ? `途中で止まりました: ${stopped}` : ''}`, plans.map(describeStatementPlan))
   })
 
   server.registerTool('list_proposals', {

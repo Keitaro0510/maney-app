@@ -378,6 +378,49 @@ try {
   const { error: appWrite } = await supa.from('weekly_reviews').upsert({ week_start: week, body: 'アプリが直接' }, { onConflict: 'user_id,week_start' });
   assert.ok(appWrite, 'アプリのログインで、ふりかえりの文を書けてしまった');
   console.log('ふりかえり: Claude は数字を読んで文を入れられ、Muse の形のつなぎ先とアプリは読むだけなことを確かめました');
+
+  // ---- 明細の照合（D52）: 手で入れた記録と合う行は「明細で置き換え」、ない行は「記録の追加」。同じ行は二度と提案しない ----
+  const op = changes => supa.rpc('apply_op', { op: { id: crypto.randomUUID(), epoch: 1, changes } });
+  const catName = `検証の外食 ${Date.now() % 100000}`;
+  const catId = crypto.randomUUID();
+  assert.equal((await op([{ table: 'categories', action: 'insert', id: catId, row: { kind: 'expense', name: catName, position: 99 } }])).data.status, 'applied');
+  created.categories = [catId];
+  const { data: cardRow } = await supa.from('cards').select('id').eq('name', cardName).single();
+  const manualId = crypto.randomUUID();
+  assert.equal((await op([{ table: 'ledger_entries', action: 'insert', id: manualId, row: {
+    date: '2027-01-05', kind: 'expense', amount: 1500, name: '検証の昼ごはん', memo: '手で入れた', category_id: catId, payment_method: 'card', card_id: cardRow.id, position: 999 } }])).data.status, 'applied');
+  created.ledger = [manualId];
+  assert.match((await call('list_categories')).text, new RegExp(catName));
+  const tag = `検証 ${Date.now() % 100000}`;
+  const lines = [
+    { source: 'check/検証カード', date: '2027-01-05', amount: 1530, direction: 'expense', description: `スキヤ ${tag}`, name: 'すき家', category: catName, card: cardName },
+    { source: 'check/検証カード', date: '2027-01-06', amount: 700, direction: 'expense', description: `UBER ${tag}`, name: 'Uber Eats', category: catName, card: cardName },
+  ];
+  const dry = await call('reconcile_statement', { lines, dry_run: true });
+  step('reconcile_statement（dry_run）', dry);
+  assert.ok(!dry.error, dry.text);
+  assert.match(dry.text, /記録の追加 1・明細で置き換え 1/);
+  assert.equal((await supa.from('proposals').select('id').eq('status', 'pending').contains('payload', { statement_text: `スキヤ ${tag}` })).data.length, 0, 'dry_run で提案された');
+  const real = await call('reconcile_statement', { lines, note: '検証の明細' });
+  step('reconcile_statement', real);
+  assert.match(real.text, /2 件を提案しました/);
+  const again = await call('reconcile_statement', { lines });
+  assert.match(again.text, /0 件を提案しました.*照合済みか提案済み 2/s, '同じ行をもう一度提案した');
+  const { data: lp } = await supa.from('proposals').select('id, kind, payload').eq('status', 'pending').in('kind', ['ledger_entry', 'ledger_replace']);
+  const rep = lp.find(p => p.payload.statement_text === `スキヤ ${tag}`), addP = lp.find(p => p.payload.statement_text === `UBER ${tag}`);
+  assert.equal(rep.kind, 'ledger_replace'); assert.equal(rep.payload.entry_id, manualId);
+  assert.equal(addP.kind, 'ledger_entry');
+  // アプリで承認する（置き換え・追加）
+  assert.equal((await supa.rpc('decide_proposal', { p_id: rep.id, p_approve: true, p_mode: 'replace' })).data.status, 'applied');
+  assert.equal((await supa.rpc('decide_proposal', { p_id: addP.id, p_approve: true })).data.status, 'applied');
+  const { data: replaced } = await supa.from('ledger_entries').select('name, amount, memo, statement_ref, updated_via').eq('id', manualId).single();
+  assert.deepEqual([replaced.name, replaced.amount, replaced.memo, replaced.updated_via], ['すき家', 1530, '手で入れた', 'claude_proposal']);
+  assert.ok(replaced.statement_ref.includes(`スキヤ ${tag}`));
+  const { data: addedRows } = await supa.from('ledger_entries').select('id, name, created_via').like('statement_ref', `%UBER ${tag}`);
+  assert.deepEqual(addedRows.map(r => `${r.name}:${r.created_via}`), ['Uber Eats:claude_proposal']);
+  created.ledger.push(addedRows[0].id);
+  assert.ok(roTools.includes('reconcile_statement') && claudeTools.includes('reconcile_statement') && claudeTools.includes('list_categories'));
+  console.log('明細の照合: 置き換え・追加を提案し、同じ行は二度と提案せず、アプリで承認すると記録が明細のものになることを確かめました');
   console.log('すべて確かめました');
 } finally {
   // 片付け（途中で止まったときも）
@@ -387,5 +430,7 @@ try {
   for (const id of created.jobs) await supa.from('jobs').delete().eq('id', id);
   for (const id of created.fixed_costs) await supa.from('fixed_costs').delete().eq('id', id);
   for (const id of created.cards) await supa.from('cards').delete().eq('id', id);
+  for (const id of created.ledger ?? []) await supa.from('ledger_entries').delete().eq('id', id);
+  for (const id of created.categories ?? []) await supa.from('categories').delete().eq('id', id);
   if (created.card) await supa.from('cards').delete().eq('id', created.card);
 }

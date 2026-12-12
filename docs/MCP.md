@@ -34,6 +34,7 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `list_card_bills` | カードごとの締め日・引き落とし日、確定と集計中の額（ユーザーの実額か、記録から数えた見込みか）、過去の実額 |
 | `list_salaries` | バイト先ごとの給料日と月ごとの額（実額か、シフトからの見込みか。見込みの交通費は、出る日（`commute`）の分だけ） |
 | `list_ledger` | 家計簿の記録（期間は366日まで。支出・収入・キーワード） |
+| `list_categories` | 家計簿のカテゴリ（支出・収入の名前。明細の照合でカテゴリを選ぶため。D52） |
 | `list_fixed_costs` | 毎月のお金（いつから・いつまで）。`id` つき（変えるツールで使う）。省くと、もう終わったもの（`until_month` が先月以前）は出さない。`include_ended: true` で出す |
 | `list_gym_workouts` | ジムの記録（種目ごとのセット・時間）と、行った日数・週ごとの回数 |
 | `get_weekly_review` | 週1回のふりかえり（月〜日）の数字（D49）。アプリのポップアップと同じ計算（`src/weekly-review.ts`）。`week_start`（月曜）を省くと、今のふりかえりの週（日本時間の日曜21時までは前の週）。8週より前は読めない。Claude の文がもうあれば `claude_text`、書き方の決まり（`writing_guide`）も返す |
@@ -61,6 +62,7 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `propose_task` | タスクの追加を提案（`add_task` と同じ入力と検査） |
 | `propose_card_bill` | カードの引き落とし額の確定を提案（カード名・引き落としの月・請求額。見込みはアプリと同じ数え方で添える） |
 | `propose_salary` | 給料の実額の確定を提案（バイト先・振り込まれる月・額・振り込まれた日） |
+| `reconcile_statement` | 銀行・カードの明細（Moneytree などで読んだもの。40行まで）を家計簿と照合して提案する（D52）。同じ日・同じ払い方で、額が同じか差が1割以内の記録があれば「明細で置き換え」、なければ「記録の追加」。照合済み・提案済みの行は出さない。`dry_run` で結果だけ見られる。照合は `statement-logic.ts`（`tests/mcp-statement.test.mjs`） |
 | `list_proposals` | 出した提案と、その状態（承認待ち・承認済み・却下） |
 
 決まり:
