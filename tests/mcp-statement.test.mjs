@@ -17,7 +17,7 @@ const CATS = [
 ];
 const RAKUTEN = 'rakuten_card/楽天カード(Visa)';
 const line = (o = {}) => ({ source: RAKUTEN, date: '2026-12-05', amount: 1530, direction: 'expense', description: 'スキヤ', name: 'すき家', category: '外食', card: '楽天カード', ...o });
-const entry = (o = {}) => ({ id: 'e1', date: '2026-12-05', kind: 'expense', amount: 1530, name: '昼ごはん', payment_method: 'card', card_id: 'c1', statement_ref: null, ...o });
+const entry = (o = {}) => ({ id: 'e1', date: '2026-12-05', kind: 'expense', amount: 1530, name: '昼ごはん', category_id: 'k1', payment_method: 'card', card_id: 'c1', statement_ref: null, ...o });
 const run = (lines, { entries = [], proposals = [] } = {}) => planStatement(lines, { entries, proposals, cards: CARDS, categories: CATS });
 
 test('statementRef: 口座・日付・金額・向き・説明。同じ中身の2つ目からは #2', () => {
@@ -45,7 +45,18 @@ test('同じ日・同じカード・同じ額の記録があれば、明細で�
   assert.equal(p.action, 'replace');
   assert.equal(p.kind, 'ledger_replace');
   assert.equal(p.payload.entry_id, 'e1');
-  assert.deepEqual(p.match, { id: 'e1', name: '昼ごはん', amount: 1530 });
+  assert.deepEqual(p.match, { id: 'e1', name: '昼ごはん', amount: 1530, category_id: 'k1' });
+});
+
+test('置き換えでは、カテゴリは今の記録のもの（本人が選んだもの）を残す。名前・金額は明細のもの', () => {
+  const [p] = run([line({ amount: 1530, category: '外食' })], { entries: [entry({ amount: 1500, category_id: 'k1' })] });
+  assert.equal(p.action, 'replace');
+  assert.equal(p.payload.category_id, 'k1', '明細のカテゴリ（外食）ではなく、今の記録の食費');
+  assert.equal(p.payload.name, 'すき家');
+  assert.equal(p.payload.amount, 1530);
+  const [q] = run([line()], { entries: [entry({ category_id: null })] });
+  assert.equal(q.payload.category_id, 'k2', '記録にカテゴリがなければ、明細のカテゴリ');
+  assert.match(describeStatementPlan(p).result, /カテゴリは今の記録のまま/);
 });
 
 test('差が1割以内なら置き換えの候補。1割を超える・日・カード・向きが違うものは合わせない', () => {

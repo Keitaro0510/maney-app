@@ -3,6 +3,7 @@
 // - 合う記録: 同じ日・同じ向き（支出・収入）・同じ払い方（カードの明細は同じカード、口座の明細は「口座」）で、
 //   金額が同じか、差が1割以内。額がぴったりのものを先に、1対1で合わせる
 // - 合う記録があれば「明細で置き換え」（ledger_replace）、なければ「記録の追加」（ledger_entry）
+//   置き換えでは、カテゴリは今の記録のもの（本人が選んだもの）を残す。名前・金額は明細のもの（2026-12-12 にユーザーが決めた）
 // - 照合済みの行（記録に statement_ref がある）・一度提案した行（却下を含む）は、もう提案しない（known）
 // - 承認待ちのショートカットの提案（statement_ref のない ledger_entry）と合う行は、承認されるまで待つ（waiting）
 import { norm, type Result } from './logic.ts';
@@ -35,7 +36,7 @@ export type StatementPlan = {
   action: 'new' | 'replace' | 'known' | 'waiting' | 'error';
   error?: string;
   /** 置き換える記録（replace）・待っているショートカットの提案（waiting） */
-  match?: { id: string; name: string; amount: number };
+  match?: { id: string; name: string; amount: number; category_id: string | null };
   /** 提案の種類と中身（new・replace） */
   kind?: 'ledger_entry' | 'ledger_replace';
   payload?: Row;
@@ -65,11 +66,11 @@ function pickByName(items: Row[], name: string, label: string): Result<Row> {
 /** 差が1割以内か（明細の額を基準に） */
 const near = (statement: number, entry: number): boolean => Math.abs(statement - entry) <= Math.floor(statement / 10);
 
-type Candidate = { id: string; name: string; amount: number; date: string; kind: string; payment_method: string; card_id: string | null; waiting: boolean };
+type Candidate = { id: string; name: string; amount: number; date: string; kind: string; payment_method: string; card_id: string | null; category_id: string | null; waiting: boolean };
 
 /**
  * 明細の行を照合する。
- * ctx.entries: その期間の家計簿の記録（id・date・kind・amount・name・payment_method・card_id・statement_ref）
+ * ctx.entries: その期間の家計簿の記録（id・date・kind・amount・name・category_id・payment_method・card_id・statement_ref）
  * ctx.proposals: 家計簿の提案（kind が ledger_entry・ledger_replace。status・payload）
  */
 export function planStatement(lines: StatementLine[], ctx: { entries: Row[]; proposals: Row[]; cards: Row[]; categories: Row[] }): StatementPlan[] {
@@ -86,14 +87,16 @@ export function planStatement(lines: StatementLine[], ctx: { entries: Row[]; pro
   const pool: Candidate[] = [
     ...ctx.entries.filter(e => !claimed.has(String(e.id))).map(e => ({
       id: String(e.id), name: str(e.name), amount: Number(e.amount), date: str(e.date), kind: str(e.kind),
-      payment_method: str(e.payment_method), card_id: (e.card_id as string | null) ?? null, waiting: false,
+      payment_method: str(e.payment_method), card_id: (e.card_id as string | null) ?? null,
+      category_id: (e.category_id as string | null) ?? null, waiting: false,
     })),
     // 承認待ちのショートカットの提案（明細の行の印がないもの）
     ...ctx.proposals.filter(p => p.kind === 'ledger_entry' && p.status === 'pending' && !str((p.payload as Row).statement_ref)).map(p => {
       const v = p.payload as Row;
       return {
         id: String(p.id), name: str(v.name), amount: Number(v.amount), date: str(v.date), kind: str(v.kind),
-        payment_method: str(v.payment_method), card_id: (v.card_id as string | null) ?? null, waiting: true,
+        payment_method: str(v.payment_method), card_id: (v.card_id as string | null) ?? null,
+        category_id: (v.category_id as string | null) ?? null, waiting: true,
       };
     }),
   ];
@@ -135,7 +138,7 @@ export function planStatement(lines: StatementLine[], ctx: { entries: Row[]; pro
       const hit = hits[0];
       if (!hit) continue;
       used.add(hit.id);
-      p.match = { id: hit.id, name: hit.name, amount: hit.amount };
+      p.match = { id: hit.id, name: hit.name, amount: hit.amount, category_id: hit.category_id };
       p.action = hit.waiting ? 'waiting' : 'replace';
     }
   }
@@ -144,7 +147,11 @@ export function planStatement(lines: StatementLine[], ctx: { entries: Row[]; pro
   return plans.map(({ fields, ...p }) => {
     if (!fields || (p.action !== 'new' && p.action !== 'replace')) return p;
     const payload: Row = { statement_ref: p.ref, statement_text: p.line.description.trim().slice(0, 200), ...fields, memo: '' };
-    if (p.action === 'replace') return { ...p, kind: 'ledger_replace' as const, payload: { entry_id: p.match!.id, ...payload } };
+    if (p.action === 'replace') {
+      // カテゴリは今の記録のものを残す（記録にカテゴリがないときだけ、明細のカテゴリ）
+      const category_id = p.match!.category_id ?? payload.category_id;
+      return { ...p, kind: 'ledger_replace' as const, payload: { entry_id: p.match!.id, ...payload, category_id } };
+    }
     return { ...p, kind: 'ledger_entry' as const, payload };
   });
 }
@@ -154,7 +161,7 @@ export function describeStatementPlan(p: StatementPlan): Row {
   const what = `${p.line.date} ${p.line.name} ${yen(p.line.amount)}`;
   const action = {
     new: '記録の追加を提案',
-    replace: `「${p.match?.name}」${p.match ? yen(p.match.amount) : ''} を明細で置き換える提案`,
+    replace: `「${p.match?.name}」${p.match ? yen(p.match.amount) : ''} を明細で置き換える提案（カテゴリは今の記録のまま）`,
     known: 'もう照合済みか、提案済み（何もしない）',
     waiting: `承認待ちのショートカットの提案「${p.match?.name}」と合う（承認されてから照合する）`,
     error: `提案できない: ${p.error}`,
