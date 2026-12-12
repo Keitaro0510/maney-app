@@ -228,7 +228,7 @@ D45 の「文房具ノート」を置き換える。棒人間は残す。進め�
 - [x] 方法を調べて、やり方を決める（2026-12-12。Moneytree の明細を Claude が毎朝照合して提案＋Apple Pay のショートカット。メールはやらない。Suica はチャージ＝支出）
 - [x] 照合と提案の土台（2026-12-12。DB: 提案の種類「記録の追加」「明細で置き換え」・`statement_ref`・家計簿の作成元。MCP: `reconcile_statement`・`list_categories`。アプリ: 承認の画面・照合済みの印）
 - [x] 照合と提案の土台を本番に出す（2026-12-12。マイグレーション → MCP〈バージョン15〉→ アプリ）
-- [ ] 毎朝のスケジュールタスク（claude.ai。Moneytree と Gmail の PayPayカードのメールを読んで照合のツールを呼ぶ。タスクの文は [MORNING_RECONCILE.md](MORNING_RECONCILE.md)。ユーザーが作る）
+- [x] 毎朝のスケジュールタスク（2026-12-12。claude.ai の「maney 毎朝の明細の照合」・毎日 7:13。Moneytree と Gmail の PayPayカードのメールを読んで照合のツールを呼ぶ。タスクの文は [MORNING_RECONCILE.md](MORNING_RECONCILE.md)）
 - [ ] ショートカットの実機の確かめ（「取引」で、金額・店名・カードが渡るか）
 - [ ] ショートカットの受け口（専用の鍵・受け口の関数・設定の画面・ショートカットの作り方）
 - [x] PayPayカードの明細（2026-12-12。PayPayアプリから申し込んだので Moneytree に足せない → 利用速報のメールを毎朝の Claude が Gmail から読む。QR 払いは手入力のまま、合計は確定額で合わせる）
