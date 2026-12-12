@@ -38,12 +38,12 @@ export async function refreshProposals(): Promise<void> {
   } catch { return; }
 }
 
-/** 承認・却下する。うまくいけば true */
-async function decide(p: Proposal, approve: boolean): Promise<boolean> {
+/** 承認・却下する。mode は「明細で置き換え」の承認のしかた（replace＝置き換える・add＝別に追加。D52）。うまくいけば true */
+async function decide(p: Proposal, approve: boolean, mode?: 'replace' | 'add'): Promise<boolean> {
   if (busy) return false;
   busy = true;
   try {
-    const { data, error } = await getSupa().rpc('decide_proposal', { p_id: p.id, p_approve: approve });
+    const { data, error } = await getSupa().rpc('decide_proposal', mode ? { p_id: p.id, p_approve: approve, p_mode: mode } : { p_id: p.id, p_approve: approve });
     const problem = error ? `保存できませんでした: ${error.message}` : decideProblem(data);
     if (problem) { toast(problem, { ms: 7000 }); return false; }
     toast(approve ? `承認しました（${describeProposal(p, currentRows()).title}）` : '却下しました');
@@ -64,17 +64,20 @@ const KIND: Record<string, Kind> = {
   plan: { label: '予定', icon: 'calplus', color: '#E7729B', ok: '追加する', done: '追加しました' },
   card_bill_actual: { label: 'カードの引き落とし額', icon: 'card', color: '#FF9F0A', ok: '確定する', done: '確定しました' },
   salary_actual: { label: '給料の実績', icon: 'coin', color: '#34C759', ok: '確定する', done: '確定しました' },
+  ledger_entry: { label: '家計簿', icon: 'ledger', color: '#0A84FF', ok: '追加する', done: '追加しました' },
+  ledger_replace: { label: '家計簿', icon: 'ledger', color: '#5856D6', ok: '置き換える', done: '置き換えました' },
 };
 const kindOf = (k: unknown): Kind => KIND[String(k)] ?? { label: '提案', icon: 'spark', color: '#8E8E93', ok: '承認する', done: '承認しました' };
 
 /** 提案のカード。承認なら「追加しました」を少し見せてから、却下なら縮めてから、一覧から外す */
 export function ProposalCard({ p }: { p: Proposal }) {
-  const [st, setSt] = useState<'ok' | 'no' | null>(null);
+  const [st, setSt] = useState<'ok' | 'add' | 'no' | null>(null);
   const v = describeProposal(p, currentRows()), k = kindOf(p.kind);
-  const act = async (approve: boolean): Promise<void> => {
+  const replace = p.kind === 'ledger_replace';
+  const act = async (approve: boolean, mode?: 'replace' | 'add'): Promise<void> => {
     if (st) return;
-    if (!await decide(p, approve)) return;
-    setSt(approve ? 'ok' : 'no');
+    if (!await decide(p, approve, mode)) return;
+    setSt(!approve ? 'no' : mode === 'add' ? 'add' : 'ok');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(() => { void refreshProposals(); }, approve ? 1200 : (reduced ? 0 : 260));
   };
@@ -86,11 +89,12 @@ export function ProposalCard({ p }: { p: Proposal }) {
         <span className="grow"><small className="proposal-kind">{`${v.title}・${v.from} から`}</small><b className="proposal-main">{main}</b>{rest.map((l, i) => <small key={i} className="proposal-line">{l}</small>)}</span>
       </div>
       {v.note && <p className="prop-note proposal-note"><b>{`${v.from} のメモ`}</b>{v.note}</p>}
-      <div className="prop-acts">
-        <button type="button" className="btn prop-ok" disabled={!!st} onClick={() => { void act(true); }}><Icon name="check" />{k.ok}</button>
+      <div className={'prop-acts' + (replace ? ' three' : '')}>
+        <button type="button" className="btn prop-ok" disabled={!!st} onClick={() => { void act(true, replace ? 'replace' : undefined); }}><Icon name="check" />{k.ok}</button>
+        {replace && <button type="button" className="btn prop-add" disabled={!!st} onClick={() => { void act(true, 'add'); }}>別に追加</button>}
         <button type="button" className="btn prop-no" disabled={!!st} onClick={() => { void act(false); }}>いらない</button>
       </div>
-      <p className="prop-done" aria-live="polite">{st === 'ok' && <><Icon name="check" />{k.done}</>}</p>
+      <p className="prop-done" aria-live="polite">{st === 'ok' && <><Icon name="check" />{k.done}</>}{st === 'add' && <><Icon name="check" />別の記録として追加しました</>}</p>
     </div>
   );
 }

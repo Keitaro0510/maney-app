@@ -156,10 +156,14 @@ button.s-tile:active{background:var(--pnl-on);transition:none}
 .prop-acts .btn{height:44px;border-radius:22px;font-size:15px}
 .prop-ok{background:var(--pri-bg);color:var(--pri-fg)}
 .prop-no{background:var(--fill);color:var(--label)}
+.prop-acts.three{grid-template-columns:1fr 1fr 1fr}
+.prop-acts.three .btn{font-size:14px;padding:0 4px}
+.prop-acts.three .btn .i{display:none}
+.prop-add{background:var(--fill);color:var(--label)}
 .prop-acts .i,.prop-done .i{width:17px;height:17px;stroke-width:2.4}
 .prop-done{display:none;align-items:center;gap:6px;padding:12px 16px 14px 58px;font-size:15px;font-weight:600;color:var(--green)}
-.prop[data-st=ok] .prop-acts{display:none}
-.prop[data-st=ok] .prop-done{display:flex}
+.prop[data-st=ok] .prop-acts,.prop[data-st=add] .prop-acts{display:none}
+.prop[data-st=ok] .prop-done,.prop[data-st=add] .prop-done{display:flex}
 .prop[data-st=no]{animation:propOut .26s var(--out) forwards}
 @keyframes propOut{to{opacity:0;transform:scale(.96)}}
 /* くわしく（ボタンと、下から出るシートの中） */

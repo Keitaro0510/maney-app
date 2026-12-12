@@ -72,7 +72,10 @@ export const taskPayload = (row: Row): Row => ({
 });
 
 const STATUS: Record<string, string> = { pending: '承認待ち', approved: '承認済み', rejected: '却下' };
-const KIND: Record<string, string> = { plan: '予定', task: 'タスク', card_bill_actual: '引き落とし額の確定', salary_actual: '給料の実額の確定' };
+const KIND: Record<string, string> = {
+  plan: '予定', task: 'タスク', card_bill_actual: '引き落とし額の確定', salary_actual: '給料の実額の確定',
+  ledger_entry: '家計簿の記録の追加', ledger_replace: '家計簿の記録を明細で置き換え',
+};
 
 const SOURCE: Record<string, string> = { claude: 'Claude', muse: 'Muse' };
 

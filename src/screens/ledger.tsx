@@ -9,6 +9,7 @@ import { getToday, getNow, addM, ds2d, DAYS } from '../dates.ts';
 import { followMonth, daysInMonth } from '../clock.ts';
 import { catLook, yen, signed } from './ledger-ink.ts';
 import { toast } from '../ui.ts';
+import { ledgerMark } from '../proposals.ts';
 import { ledgerEntries, inMonth, payLabel, ledgerFields, insertLedger, updateLedger, deleteLedgerChange, nextLedgerPosition, type LedgerEntry, type LedgerFields } from '../ledger.ts';
 import { queueCelebration } from '../mascot-motion.ts';
 import { Analysis, AnalysisMoreBody, MORE_PAGE_TITLES, type AnalysisMore } from './analysis.tsx';
@@ -368,7 +369,7 @@ function LedgerList({ entries }: { entries: LedgerEntry[] }) {
             <div className="dg-h"><span>{head}</span><span className="num">{signed(total)}</span></div>
             {items.map(l => {
               const look = catLook(l.category, l.kind === 'income' ? 'income' : 'expense');
-              const sub = [l.category, payLabel(l, cards), l.memo].filter(Boolean).join('・');
+              const sub = [l.category, payLabel(l, cards), l.memo, ledgerMark(l)].filter(Boolean).join('・'); // 明細と照合済み・Claude の提案など（D52）
               return (
                 <RowLine key={l.id} className="ldg-row" onClick={() => openLdgEdit(l.id)} label={`${l.name}、${l.kind === 'income' ? '収入' : '支出'} ${yen(l.amount)}${sub ? '、' + sub : ''}。押すと直せる`}>
                   <ColorCircle name={look.icon} color={look.color} />
