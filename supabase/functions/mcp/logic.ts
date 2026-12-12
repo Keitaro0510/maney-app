@@ -310,26 +310,30 @@ export function shiftHours(start: string, end: string, restMinutes: number): num
   return Math.round((Math.max(0, span - restMinutes) / 60) * 100) / 100;
 }
 
-/** シフトを、Claude が読みやすい形にする。時給は出さない（金額の情報は、ツールの対象外） */
+/** シフトを、Claude が読みやすい形にする。時給は出さない（金額の情報は、ツールの対象外）。
+ *  commute: その日に交通費が出るか（shifts.commute。D51）。列のない行（読む列を絞ったときなど）は true */
 export function formatShift(row: Row, jobs: JobRef[]): Row {
   const start = hm(row.start_time) ?? '', end = hm(row.end_time) ?? '';
   const rest = Number(row.rest_minutes) || 0;
   return {
     id: row.id, date: row.date, weekday: weekdayOf(String(row.date)), job: jobs.find(j => j.id === row.job_id)?.name ?? null,
     start_time: start, end_time: end, overnight: toMin(end) <= toMin(start), rest_minutes: rest, hours: shiftHours(start, end, rest),
+    commute: row.commute !== false,
   };
 }
 
-/** シフトの1行の説明: 2026-11-20（金）カフェ 17時〜22時（休憩30分・実働4.5時間） */
+/** シフトの1行の説明: 2026-11-20（金）カフェ 17時〜22時（休憩30分・実働4.5時間）。交通費の出ない日は「・交通費なし」 */
 export function describeShift(s: Row): string {
   const rest = Number(s.rest_minutes) > 0 ? `休憩${s.rest_minutes}分・` : '';
   const next = s.overnight ? '（翌日）' : '';
-  return `${s.date}（${s.weekday}）${s.job ?? 'バイト先不明'} ${fmtTime(String(s.start_time))}〜${next}${fmtTime(String(s.end_time))}（${rest}実働${s.hours}時間）`;
+  const fare = s.commute === false ? '・交通費なし' : '';
+  return `${s.date}（${s.weekday}）${s.job ?? 'バイト先不明'} ${fmtTime(String(s.start_time))}〜${next}${fmtTime(String(s.end_time))}（${rest}実働${s.hours}時間${fare}）`;
 }
 
 // ---------------- シフト（追加・変更・削除） ----------------
 
-export type ShiftInput = { job: string; date: string; start_time: string; end_time: string; rest_minutes?: number };
+/** commute: その日に交通費が出るか（shifts.commute）。足すときに省くと true、変えるときに省くと今のまま */
+export type ShiftInput = { job: string; date: string; start_time: string; end_time: string; rest_minutes?: number; commute?: boolean };
 export type ShiftPatch = Partial<ShiftInput>;
 export const MAX_REST_MINUTES = 720;
 
@@ -344,21 +348,23 @@ function checkShiftShape(row: { date: string; start_time: string; end_time: stri
   return null;
 }
 
-/** 新しいシフトの行（apply_op の insert の row）。時給は、バイト先の今の時給をコピーする（アプリと同じ） */
+/** 新しいシフトの行（apply_op の insert の row）。時給は、バイト先の今の時給をコピーする（アプリと同じ）。
+ *  交通費は、出るか（commute。省くと出る）だけを持ち、金額はバイト先にだけある（アプリと同じ） */
 export function buildNewShift(input: ShiftInput, jobs: JobFull[], position: number): Result<Row> {
   const row = { date: input.date, start_time: input.start_time, end_time: input.end_time, rest_minutes: input.rest_minutes ?? 0 };
   const bad = checkShiftShape(row);
   if (bad) return fail(bad);
   const job = resolveJob(jobs, input.job);
   if (!job.ok) return job;
-  return ok({ ...row, job_id: job.value.id, wage: job.value.wage, position });
+  return ok({ ...row, job_id: job.value.id, wage: job.value.wage, commute: input.commute ?? true, position });
 }
 
-/** シフトを変える。変えた列だけを返す。バイト先を変えたときだけ、時給も新しいバイト先のものにする */
+/** シフトを変える。変えた列だけを返す。バイト先を変えたときだけ、時給も新しいバイト先のものにする。交通費が出るかは、渡したときだけ変える */
 export function buildShiftUpdate(current: Row, patch: ShiftPatch, jobs: JobFull[]): Result<{ changes: Row; merged: Row }> {
   const cur = {
     date: String(current.date), start_time: hm(current.start_time) ?? '', end_time: hm(current.end_time) ?? '',
     rest_minutes: Number(current.rest_minutes) || 0, job_id: String(current.job_id), wage: Number(current.wage) || 0,
+    commute: current.commute !== false,
   };
   const next = {
     date: patch.date ?? cur.date, start_time: patch.start_time ?? cur.start_time, end_time: patch.end_time ?? cur.end_time,
@@ -372,7 +378,7 @@ export function buildShiftUpdate(current: Row, patch: ShiftPatch, jobs: JobFull[
     if (!job.ok) return job;
     if (job.value.id !== cur.job_id) { job_id = job.value.id; wage = job.value.wage; }
   }
-  const merged: Row = { ...next, job_id, wage };
+  const merged: Row = { ...next, job_id, wage, commute: patch.commute ?? cur.commute };
   const changes: Row = {};
   for (const k of Object.keys(merged)) if (merged[k] !== (cur as Row)[k]) changes[k] = merged[k];
   return ok({ changes, merged });

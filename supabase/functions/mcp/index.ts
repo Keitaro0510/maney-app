@@ -201,7 +201,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   server.registerTool('list_shifts', {
-    description: 'バイトのシフトの一覧（バイト先の名前・日付・曜日・開始と終了・休憩・実働時間）。「バイト」「シフト」の予定は、list_plans ではなく、こちら。id は、変える・消すときに使う。期間は、その期間のシフト。省くと、今日から30日先まで。',
+    description: 'バイトのシフトの一覧（バイト先の名前・日付・曜日・開始と終了・休憩・実働時間・交通費が出る日か（commute））。「バイト」「シフト」の予定は、list_plans ではなく、こちら。id は、変える・消すときに使う。期間は、その期間のシフト。省くと、今日から30日先まで。',
     inputSchema: z.object({
       from: date.optional().describe('この日から（省くと今日）'),
       to: date.optional().describe('この日まで（省くと from の30日後）'),
@@ -211,7 +211,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   }, async ({ from, to, limit }) => {
     const start = from ?? todayJst()
     const end = to ?? addDays(start, 30)
-    const { data, error } = await db.from('shifts').select('id, date, job_id, start_time, end_time, rest_minutes')
+    const { data, error } = await db.from('shifts').select('id, date, job_id, start_time, end_time, rest_minutes, commute')
       .gte('date', start).lte('date', end).order('date').order('start_time').limit(limit)
     if (error) return problem(`シフトを読めませんでした: ${error.message}`)
     const jobNames = await jobNamesOf(db)
@@ -230,14 +230,16 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
 
   // ---------- シフト ----------
   const SHIFT_ASK = '休憩（分）を、ユーザーが言っていないときは、呼ぶ前に聞くこと（「なし」と言われたら 0）。バイト先が1つだけなら、聞かずにそれでよい。複数あって指定がないときは、list_jobs で確かめて聞く。'
+  const COMMUTE = 'その日に交通費が出るか。出る日は true（金額はバイト先に入れた交通費の往復分で、指定しない）。在宅・送ってもらう日など、交通費が出ないとユーザーが言った日は false。'
   writeTool('add_shift', {
-    description: `バイトのシフトを1件追加する。${SHIFT_ASK} 時給は指定しない（バイト先の時給が自動で入る）。退勤は、出勤より後の時刻にする（日をまたぐシフトは、アプリでも入れられない）。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じバイト先・同じ日・同じ時間のシフトがすでにあるときは、入れずに知らせる。シフトを入れると、今年の収入の予想が変わる。`,
+    description: `バイトのシフトを1件追加する。${SHIFT_ASK} 時給は指定しない（バイト先の時給が自動で入る）。交通費は、出ない日だけ commute を false にする（省くと出る）。退勤は、出勤より後の時刻にする（日をまたぐシフトは、アプリでも入れられない）。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じバイト先・同じ日・同じ時間のシフトがすでにあるときは、入れずに知らせる。シフトを入れると、今年の収入の予想が変わる。`,
     inputSchema: z.object({
       job: z.string().min(1).max(100).describe('バイト先の名前'),
       date: date,
       start_time: time.describe('出勤'),
       end_time: time.describe('退勤（出勤より後）'),
       rest_minutes: z.number().int().min(0).max(720).optional().describe('休憩（分）。省くと 0'),
+      commute: z.boolean().optional().describe(`${COMMUTE}省くと true`),
       allow_duplicate: z.boolean().default(false),
     }),
   }, async (input) => {
@@ -256,7 +258,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   writeTool('update_shift', {
-    description: 'シフトを変える（バイト先・日付・出勤・退勤・休憩）。変えたい項目だけ渡す。時間を変えるときは、出勤と退勤の両方がそろって、退勤が出勤より後になること。バイト先を変えると、時給も新しいバイト先のものになる。id は list_shifts で確かめる。シフトを変えると、今年の収入の予想が変わる。',
+    description: 'シフトを変える（バイト先・日付・出勤・退勤・休憩・交通費が出るか）。変えたい項目だけ渡す。時間を変えるときは、出勤と退勤の両方がそろって、退勤が出勤より後になること。バイト先を変えると、時給も新しいバイト先のものになる。id は list_shifts で確かめる。シフトを変えると、今年の収入の予想が変わる。',
     inputSchema: z.object({
       id,
       job: z.string().min(1).max(100).optional().describe('バイト先の名前'),
@@ -264,6 +266,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
       start_time: time.optional(),
       end_time: time.optional(),
       rest_minutes: z.number().int().min(0).max(720).optional(),
+      commute: z.boolean().optional().describe(`${COMMUTE}省くと今のまま`),
     }),
     annotations: { idempotentHint: true },
   }, async ({ id: shiftId, ...patch }) => {
@@ -638,7 +641,7 @@ function registerMoneyTools(server: McpServer, db: Db): void {
   })
 
   server.registerTool('list_salaries', {
-    description: 'バイト先ごとの給料日と、月ごとの給料の額。actual が true の月はユーザーが入れた実額、false は前の月のシフトからの見込み（交通費込み）。',
+    description: 'バイト先ごとの給料日と、月ごとの給料の額。actual が true の月はユーザーが入れた実額、false は前の月のシフトからの見込み（交通費込み。交通費の出ない日（commute が false）の分は入れない）。',
     inputSchema: z.object({
       months_back: z.number().int().min(0).max(12).default(3),
       months_ahead: z.number().int().min(0).max(6).default(2),

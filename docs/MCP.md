@@ -10,10 +10,10 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `list_cards` | カードの名前の一覧（払い方でカードを選ぶため） |
 | `list_plans` | 予定の一覧（期間・キーワード。省くと今日から60日先）。変える・消す相手の id を調べる |
 | `list_tasks` | タスクの一覧（済みを含める・期限・キーワード・`plan_id` でその予定の準備のタスクだけ）。省くと、未完了を期限の近い順に。ひもづく予定のタイトルと日付も返す |
-| `list_shifts` | バイトのシフトの一覧（バイト先の名前・日付・曜日・開始と終了・休憩・実働時間）。時給は出さない。バイトの予定は「予定」ではなく、シフトのテーブルにある |
+| `list_shifts` | バイトのシフトの一覧（バイト先の名前・日付・曜日・開始と終了・休憩・実働時間・交通費が出る日か `commute`（D51））。時給は出さない。バイトの予定は「予定」ではなく、シフトのテーブルにある |
 | `list_jobs` | バイト先の名前の一覧（シフトを入れるとき、どのバイト先か確かめる）。時給などは返さない |
-| `add_shift` | シフトを追加（バイト先の名前・日付・出勤・退勤・休憩）。**時給は指定させず、バイト先の今の時給をコピー**（アプリと同じ）。休憩を言っていなければ聞く。同じバイト先・日・時間があれば、入れずに知らせる |
-| `update_shift` | シフトを変える（バイト先・日付・出勤・退勤・休憩）。バイト先を変えたときだけ、時給も新しいバイト先のものにする |
+| `add_shift` | シフトを追加（バイト先の名前・日付・出勤・退勤・休憩・交通費が出るか `commute`）。**時給は指定させず、バイト先の今の時給をコピー**（アプリと同じ）。交通費の額も指定させず、出ない日（在宅・送ってもらう日など）だけ `commute` を false にする（省くと true。D51）。休憩を言っていなければ聞く。同じバイト先・日・時間があれば、入れずに知らせる |
+| `update_shift` | シフトを変える（バイト先・日付・出勤・退勤・休憩・交通費が出るか `commute`。省いた項目は今のまま）。バイト先を変えたときだけ、時給も新しいバイト先のものにする |
 | `delete_shift` | シフトを削除 |
 | `add_plan` | 予定を追加（日付・終わりの日・時間・予算・払い方 cash／card・カード名・メモ）。同じタイトル・同じ日があれば、入れずに知らせる |
 | `update_plan` | 予定を変える（日付・時間・予算・払い方・タイトル・メモ・済み）。はじめの日だけ変えると、期間の長さを保って終わりの日もずれる。`start_time` に null で終日。済みにしたとき、終わっていない準備のタスクがあれば件数を添える（D44） |
@@ -32,7 +32,7 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `get_money_summary` | 口座の残高（推定）・使えるお金・次の給料日・今月の支出と収入・予算と残り・カードごとの次の引き落とし |
 | `list_money_schedule` | 期間（120日まで）の口座の入出金（給料・引き落とし・毎月のお金・家計簿の口座の入出金・ATM・予定の予算）と、その日の終わりの残高。カードとバイトの締め日 |
 | `list_card_bills` | カードごとの締め日・引き落とし日、確定と集計中の額（ユーザーの実額か、記録から数えた見込みか）、過去の実額 |
-| `list_salaries` | バイト先ごとの給料日と月ごとの額（実額か、シフトからの見込みか） |
+| `list_salaries` | バイト先ごとの給料日と月ごとの額（実額か、シフトからの見込みか。見込みの交通費は、出る日（`commute`）の分だけ） |
 | `list_ledger` | 家計簿の記録（期間は366日まで。支出・収入・キーワード） |
 | `list_fixed_costs` | 毎月のお金（いつから・いつまで）。`id` つき（変えるツールで使う）。省くと、もう終わったもの（`until_month` が先月以前）は出さない。`include_ended: true` で出す |
 | `list_gym_workouts` | ジムの記録（種目ごとのセット・時間）と、行った日数・週ごとの回数 |
@@ -180,6 +180,7 @@ Auth は、認可の途中で、**`<Site URL><authorization_url_path>?authorizat
 - [x] 2026-12-07: 週1回のふりかえりのツール（`get_weekly_review`・`save_weekly_review`。D49 の段階2・PR #264）入りにした。先に本番の DB に `20261207090000_weekly_reviews.sql` を Supabase MCP の `apply_migration` で当て、記録の `version` をファイル名の数字に直した（RLS・ポリシー3つ・トリガー2つ〈`guard_client_write`・`touch_weekly_review`〉を確かめた）。そのあと `npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（ユーザーの許可あり）。認証なしで `401` と認証サーバーの案内を確かめた。claude.ai のコネクタのツールの一覧は、つなぎ直すまで古いまま（D37・D48 と同じ）
 
 - [x] 2026-12-10: 提案のツールを Claude にも出した（D46 の決め直し・PR #267。**バージョン13**）。先に本番の DB に `20261210090000_claude_proposals.sql` を Supabase MCP の `apply_migration` で当て、記録の `version` をファイル名の数字に直した（印の制限10個に `claude_proposal`・トリガー `set_created_via`・`guard_proposal_write` を確かめた）。そのあと、ユーザーが Windows の PowerShell で `npx.cmd supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（PowerShell は `npx.ps1` の実行を止めるので、`npx.cmd` を使う。リポジトリは手元に clone した）。Supabase MCP の `get_edge_function` で、バージョン13・`verify_jwt = false`・新しいコードが入っていることを確かめた
+- [x] 2026-12-13: シフトごとの交通費（`shifts.commute`。D51・PR #275）入りにした（**バージョン14**）。先に本番の DB に `20261212130000_shift_commute.sql` を Supabase MCP の `apply_migration` で当て、記録の `version` をファイル名の数字に直した（列は not null・既定 true。本番のシフト161件はすべて true）。Advisors に新しい指摘はなかった。そのあと `npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（ユーザーの許可あり）。Supabase MCP の `get_edge_function` でバージョン14・`verify_jwt = false`・`commute` の入ったコードを、認証なしで `401` と認証サーバーの案内を確かめた
 
 読み取りで確かめたこと:
 - 認可サーバーの案内が、Claude が探すルート直下（`/.well-known/oauth-authorization-server/auth/v1`）で `200` で返る。動的登録の入口が動く（空の登録は「redirect_uris が必要」と検証の応答）

@@ -41,7 +41,7 @@ erDiagram
     integer wage "時給"
     time night_start "深夜の開始"
     integer night_rate "深夜の割増（%）"
-    integer transport "片道の交通費"
+    integer transport "片道の交通費（commute の日に往復分）"
     smallint close_day "空なら設定の締め日"
     smallint pay_day "空なら設定の給料日"
     timestamptz deleted_at "削除済み"
@@ -71,6 +71,7 @@ erDiagram
     time end_time
     integer wage "その日の時給（計算には使わない）"
     integer rest_minutes "休憩（分）"
+    boolean commute "その日に交通費が出るか（既定 true。D51）"
   }
   plans {
     uuid id PK
@@ -170,6 +171,11 @@ erDiagram
 - 予定を消すときは、アプリと MCP が**同じ1回の保存（`apply_op`）**で、ひもづいたタスクも直す（一緒に消す／ひもづけだけ外す。タスクの変更を先に送る）。アプリは端末に写しを持っているので、DB の側だけで変えると写しとずれる
 - 外部キーの `on delete set null (plan_id)` は、それをすり抜けたとき（SQL で直接消したなど）の安全網。外すのは `plan_id` だけで、`user_id` は残る
 - 写し・復元・読み込み（`import_backup`）は、`plans` のあとに `tasks` を入れるので、ひもづけも戻る。`plan_id` のない古いファイルも読める
+
+`shifts.commute`（D51。2026-12-13）は、そのシフトの日に交通費が出るか（not null・既定 true）。在宅の日・送ってもらった日などは false。
+- 金額はバイト先の属性として `jobs.transport`（片道）だけに持ち、シフトには写さない（同じ事実を2か所に置かない）。1回のシフトの交通費は、`commute` が true なら `jobs.transport` × 2、false なら 0（アプリの `src/money.ts` の `shiftIncome`。MCP も同じものを読む）
+- 列を送らない保存（前の版のアプリ・MCP）は、追加なら true、変更なら今の値のまま。列のない古い写し・書き出したファイルから戻すと true になる（列のなかったころは、すべての日に交通費を足していた）
+- 本番に出すときは、マイグレーション → MCP のデプロイ → アプリの公開の順（逆だと、新しいアプリ・MCP が送る列を `apply_op` が「列がない」で断る）
 
 種目の部位（D24）は、`gym_exercises` の2つの列（`primary_muscle`・`secondary_muscles`）。部位は14（`chest` 胸 / `delt_front`・`delt_side`・`delt_rear` 肩の前・中・後 / `lats` 広背筋 / `upper_back` 僧帽筋・菱形筋 / `biceps` / `triceps` / `forearm` / `abs` / `glutes` / `quads` / `hamstrings` / `calves`）。DB は、一覧にない部位と、主の部位を補助にも入れることを見張る。
 

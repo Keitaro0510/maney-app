@@ -34,6 +34,29 @@ test('シフトの給料: ふつうの時間・深夜の割増・休憩・交通
   assert.equal(rest.wage + rest.nightWage, Math.round(2000 * 2 / 3) + Math.round(1250 * 2 / 3));
 });
 
+test('シフトの給料: 交通費の出ない日（commute が false）は交通費 0。true・省いたとき（列を足す前の行）は往復分（D51）', () => {
+  const job = { wage: 1000, nightStart: '22:00', nightRate: 25, transport: 300 };
+  const off = M.shiftIncome({ start: '10:00', end: '15:00', rest: 0, commute: false }, job);
+  assert.deepEqual([off.wage, off.transport, off.total], [5000, 0, 5000]);
+  assert.equal(M.shiftIncome({ start: '10:00', end: '15:00', rest: 0, commute: true }, job).transport, 600);
+  assert.equal(M.shiftIncome({ start: '10:00', end: '15:00', rest: 0 }, job).transport, 600);
+  assert.equal(M.shiftIncome({ start: '10:00', end: '15:00', rest: 0, commute: null }, job).transport, 600);
+});
+
+test('給料の見込み: 交通費の出ない日の分は、交通費を入れない（D51）', () => {
+  const jobs = [{ id: 'job1', name: 'カフェ', wage: 1000, night_start: '22:00:00', night_rate: 25, transport: 250, pay_day: 25, close_day: 31, position: 0 }];
+  const rows = baseRows({
+    jobs,
+    shifts: [
+      shift('2026-10-05', '10:00', '12:00'),                            // 2,000 ＋ 交通費 500
+      { ...shift('2026-10-06', '10:00', '12:00'), commute: false },     // 2,000（在宅など）
+      { ...shift('2026-10-07', '10:00', '12:00'), commute: true },      // 2,000 ＋ 交通費 500
+    ],
+  });
+  assert.equal(M.monthJobIncome(rows, jobs[0], 2026, 9), 2000 * 3 + 500 * 2);
+  assert.deepEqual(M.salary(rows, jobs[0], 2026, 10), { amount: 7000, actual: false }); // 11月払い（10月分）
+});
+
 // ---------- カード ----------
 test('カードの集計: 前々月の締め日の次の日から前月の締め日まで（月末締め）', () => {
   const rows = baseRows({
