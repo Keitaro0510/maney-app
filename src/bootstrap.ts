@@ -14,6 +14,8 @@ import { maybeShowStartupTasks } from './screens/tasks.tsx';
 import { maybeShowWeeklyReview } from './screens/weekly-review.tsx';
 import { refreshProposals } from './screens/proposals.tsx';
 import { captureAuthorizationId, maybeAskConsent } from './oauth-consent-ui.tsx';
+import { watchAppUpdates } from './app-update.ts';
+import { toast } from './ui.ts';
 
 function onDayChange(now: Date): void {
   const prev = getNow();
@@ -32,8 +34,14 @@ export function startBootstrap(): void {
   }
   if ('serviceWorker' in navigator && ENV.target === 'prod') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').then(() => console.log('SW registered'))
-        .catch(error => console.log('SW registration failed:', error));
+      navigator.serviceWorker.register('./sw.js').then(registration => {
+        console.log('SW registered');
+        // 新しい版が来たら読み込み直す（入力の途中なら知らせる。src/app-update.ts）
+        watchAppUpdates(registration, {
+          container: navigator.serviceWorker, doc: document, now: () => Date.now(), reload: () => location.reload(),
+          notify: reload => { toast('新しい版があります', { actionLabel: '読み込み直す', onAction: reload, ms: 30_000 }); },
+        });
+      }).catch(error => console.log('SW registration failed:', error));
     });
   }
 
