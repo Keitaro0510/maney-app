@@ -1,7 +1,7 @@
-// 週1回のふりかえりのポップアップ（D49 の 3・D50）。計算と文は ../weekly-review.ts。
-// - 日曜の21時を過ぎてアプリを開くと、その週（月〜日）のふりかえりを、真ん中にふわっと出す。×で閉じたら、その週はもう出さない（端末に覚える）
-// - 開いたときの「今日のタスク」が出ているときは、それを閉じてから出す
-// - 通知は送らない。決まった場所にも置かない（D49）
+// 週1回のふりかえり（D49 の 3・D50・D51）。計算と文は ../weekly-review.ts。
+// - 日曜の21時を過ぎてアプリを開くと、ホームの棒人間が「今週のふりかえりができたよ。Claude からの提案も N つあるよ」と知らせる（D51。真ん中に勝手に出すのはやめた）
+// - ふきだしの「見る」で、下からシートを出す。Claude が書いた文・アプリが数えた数字・今週の提案（承認待ち）を並べる
+// - シートを閉じたら、その週はもう知らせない（端末に覚える）。通知は送らない（D49）
 // - ジムの記録は、アプリの読み込み（currentRows）に入っていないので、出すときだけ DB から読む（D43 の例外。読めなければジムの節を出さない）
 import { state } from '../state.ts';
 import { currentRows, userKey } from '../sync.ts';
@@ -12,7 +12,9 @@ import type { DbRows } from '../rows.ts';
 import { weeklyReview, reviewWeekStart, reviewInputFromRows, gymFromRows, addDays, type GymRows, type ReviewGymWorkout } from '../weekly-review.ts';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
-import { CloseIcon, Sheet } from '../react/parts.tsx';
+import { BottomSheet, Fig, Icon } from '../react/parts.tsx';
+import { ProposalList, proposalsStore, openProposalSheet, type Proposal } from './proposals.tsx';
+import type { Announce } from './home-land.tsx';
 
 // 端末に覚えること: 閉じた週（月曜の日付）。これと同じか後の週は、もう出さない
 const SEEN = 'weeklyReviewSeen';
@@ -20,10 +22,20 @@ function readSeen(): string | null { try { return localStorage.getItem(userKey(S
 function writeSeen(week: string): void { try { localStorage.setItem(userKey(SEEN), week); } catch { /* 覚えられなくても続ける */ } }
 
 type Review = ReturnType<typeof weeklyReview>;
-/** いま出しているふりかえり（week: 閉じたら覚える週） */
-const reviewStore = createStore<{ open: boolean; week: string | null; review: Review | null; claudeText: string | null }>({ open: false, week: null, review: null, claudeText: null });
-function markSeen(): void { const w = reviewStore.get().week; if (w) writeSeen(w); }
+/** 用意したふりかえり（week: 閉じたら覚える週。ready: 棒人間が知らせる。open: シートを開いている） */
+const reviewStore = createStore<{ ready: boolean; open: boolean; week: string | null; review: Review | null; claudeText: string | null }>({ ready: false, open: false, week: null, review: null, claudeText: null });
 let loading = false;
+/** この時刻までに届いた提案は、もう棒人間から知らせない（シートで見たあと） */
+let propsSeenAt = '';
+const newestOf = (ps: Proposal[]): string => ps.reduce((a, p) => (String(p.created_at ?? '') > a ? String(p.created_at ?? '') : a), '');
+
+function openWeekly(): void { reviewStore.set(c => ({ ...c, open: true })); }
+function closeWeekly(): void {
+  const w = reviewStore.get().week;
+  if (w) writeSeen(w);
+  propsSeenAt = newestOf(proposalsStore.get());
+  reviewStore.set(c => ({ ...c, open: false, ready: false }));
+}
 
 /** ジムの記録（weekEnd までの全部）。読めなければ null */
 async function loadGym(weekEnd: string): Promise<ReviewGymWorkout[] | null> {
@@ -64,67 +76,79 @@ async function loadClaudeText(week: string): Promise<string | null> {
 }
 
 /**
- * ほかの画面が開いているか。「今日のタスク」が出ていたら、閉じたあとにもう一度試す。ほかの画面が開いていれば、今回は出さない
- */
-function otherScreenOpen(): boolean {
-  const open = document.querySelector('dialog[open]');
-  if (open?.id === 'task-startup') open.addEventListener('close', () => void maybeShowWeeklyReview(), { once: true });
-  return !!open || !!document.querySelector('.mbg.open');
-}
-
-/**
- * 出すふりかえりがあれば出す。起動したとき・日付が変わったとき・ほかのアプリから戻ってきたときに呼ぶ（「今日のタスク」のあと）。
- * まだ閉じていない週で、その週の終わりまでに家計簿の記録が1件でもあれば出す
+ * 知らせるふりかえりがあれば用意する。起動したとき・日付が変わったとき・ほかのアプリから戻ってきたときに呼ぶ。
+ * まだ閉じていない週で、その週の終わりまでに家計簿の記録が1件でもあれば、棒人間が知らせる（D51）
  */
 export async function maybeShowWeeklyReview(): Promise<void> {
   if (!state.currentUser || !state.server || loading) return;
   const week = reviewWeekStart(new Date()), weekEnd = addDays(week, 6);
   const seen = readSeen();
   if (seen && seen >= week) return;
+  if (reviewStore.get().week === week && reviewStore.get().ready) return;
   if (!ledgerEntries(currentRows()).some(l => l.date <= weekEnd)) return; // 使い始めたばかり
-  if (otherScreenOpen()) return;
   loading = true;
   try {
     const [gym, claudeText] = await Promise.all([loadGym(weekEnd), loadClaudeText(week)]);
     const review = weeklyReview(reviewInputFromRows(currentRows() as DbRows, getToday(), gym), week);
-    // 「今日のタスク」は、画面（React）が描いてから開くので、読んでいるあいだに開いていることが多い。もう一度確かめる
-    if (otherScreenOpen()) return;
-    reviewStore.set({ open: true, week, review, claudeText });
+    reviewStore.set({ ready: true, open: false, week, review, claudeText });
   } finally { loading = false; }
 }
 
 /**
- * ふりかえりの画面。Claude が書いた文があれば、それを先に出し、アプリが数えた数字は「もとの数字」として畳んで下に置く（段階2）。
- * Claude の文は、文字としてだけ出す（HTML として読まない）。空の行で段落を分ける
+ * ホームの棒人間が知らせること（D51）。週1回のふりかえりがあれば、それを。なければ、新しく届いた提案を。
+ * fresh でないもの（もうシートで見た提案）は、自分からは言わず、押したときだけ言う
+ */
+export function useHomeAnnounce(): Announce | null {
+  const s = useStore(reviewStore);
+  const pending = useStore(proposalsStore);
+  const n = pending.length;
+  if (s.ready && s.week) {
+    const w = s.review && getToday() > s.review.weekEnd ? '先週' : '今週';
+    return { key: 'weekly:' + s.week, fresh: true, text: n ? `${w}のふりかえりができたよ。Claude からの提案も${n}つあるよ` : `${w}のふりかえりができたよ。いっしょに見てみよう`, onSee: openWeekly };
+  }
+  if (!n) return null;
+  const newest = newestOf(pending);
+  return {
+    key: 'prop:' + newest, fresh: newest > propsSeenAt, text: `Claude からの提案が${n}つ届いてるよ`,
+    onSee: opener => { propsSeenAt = newest; openProposalSheet(opener); },
+  };
+}
+
+/**
+ * ふりかえりのシート。Claude が書いた文があれば、それを先に出し、アプリが数えた数字は「もとの数字」として畳んで下に置く（段階2）。
+ * Claude の文は、文字としてだけ出す（HTML として読まない）。空の行で段落を分ける。下に、今週の提案（承認待ち）を並べる
  */
 export function WeeklyReview() {
   const s = useStore(reviewStore);
+  const n = useStore(proposalsStore).length;
   const review = s.review;
-  // ×で閉じたときも、Esc などで閉じたときも、その週を覚える
-  const close = (): void => { markSeen(); reviewStore.set(c => (c.open ? { ...c, open: false } : c)); };
   const sections = review?.sections.map(sec => (
     <section key={sec.key} className={`weekly-review-sec weekly-review-${sec.key}`}>
-      <h3 className="weekly-review-sec-title">{sec.title}</h3>
+      <h4 className="weekly-review-sec-title">{sec.title}</h4>
       <ul>{sec.lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
     </section>
   ));
   const paragraphs = s.claudeText ? s.claudeText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean) : [];
+  // 日曜の夜（ふりかえる週のうち）に開けば「今週」、次の週に入ってから開けば「先週」
+  const title = review && getToday() > review.weekEnd ? '先週のふりかえり' : '今週のふりかえり';
   return (
-    <Sheet open={s.open} onClose={close} className="sheet task-startup-dialog weekly-review-dialog" id="weekly-review" aria-labelledby="weekly-review-title">
-      <div className="sheet-head">
-        {/* 日曜の夜（ふりかえる週のうち）に開けば「今週」、次の週に入ってから開けば「先週」 */}
-        <div><h2 id="weekly-review-title">{review && getToday() > review.weekEnd ? '先週のふりかえり' : '今週のふりかえり'}</h2><div className="task-startup-date" id="weekly-review-range">{review?.range}</div></div>
-        <button type="button" className="icon-btn" aria-label="閉じる" id="weekly-review-close" onClick={close}><CloseIcon /></button>
+    <BottomSheet open={s.open} onClose={closeWeekly} id="weekly-review" labelId="weekly-review-title" className="weekly-review-dialog"
+      title={<>{title}<small className="sh-sub" id="weekly-review-range">{review?.range}</small></>}>
+      <div className="sh-body wk" id="weekly-review-body">
+        <div className="wk-hd"><Fig /><p className="bubble">{`${title.slice(0, 2)}もおつかれさま！ ふりかえり${n ? 'と、Claude からの提案' : ''}だよ`}</p></div>
+        {!paragraphs.length
+          ? <div className="group wk-txt weekly-review-numbers-only">{sections}</div>
+          : <>
+            <div className="group wk-txt weekly-review-claude">
+              {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+              <p className="wk-by weekly-review-by"><Icon name="spark" />Claude が数字をもとに書きました</p>
+            </div>
+            <details className="group weekly-review-numbers"><summary>もとの数字</summary>{sections}</details>
+          </>}
+        <h3 className="wk-h">{`${title.slice(0, 2)}の提案`}<span>{n ? `${n}件` : 'ぜんぶ見ました'}</span></h3>
+        <ProposalList />
+        <p className="foot">提案は「追加する」「確定する」を押すまで保存されません。毎週日曜の夜、Claude がふりかえりと提案を用意し、棒人間が知らせます。</p>
       </div>
-      <div id="weekly-review-body">
-        {!paragraphs.length ? sections : <>
-          <div className="weekly-review-claude">
-            {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
-            <p className="weekly-review-by">Claude が数字をもとに書きました</p>
-          </div>
-          <details className="weekly-review-numbers"><summary>もとの数字</summary>{sections}</details>
-        </>}
-      </div>
-    </Sheet>
+    </BottomSheet>
   );
 }

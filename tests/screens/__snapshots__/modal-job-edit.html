@@ -1,74 +1,95 @@
-<div class="mbg open" id="job-edit-mbg">
-<div class="modal">
-<div class="modal-handle">
+<div data-open="" data-swipe-direction="down" id="job-sheet" aria-labelledby="job-sheet-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet" style="--nested-drawers: 0;">
+<div class="grab" aria-hidden="true">
 </div>
-<h3>バイト先を編集</h3>
-<div class="fgr">
-<div class="fg">
-<label for="je-name">名前</label>
-<input id="je-name" placeholder="カフェなど" value="カフェ">
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
+</path>
+</svg>
+</button>
+<h2 id="job-sheet-title">バイト先を直す</h2>
+<button type="button" class="gcirc tintc" id="job-ok" aria-label="保存">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 12.5l4.5 4.5L19 7.5">
+</path>
+</svg>
+</button>
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="sh-body">
+<div class="group">
+<label class="row" for="job-name">
+<input id="job-name" class="plain" placeholder="名前（カフェなど）" autocomplete="off" enterkeyhint="next" aria-label="名前" value="カフェ">
+</label>
 </div>
-<div class="fg">
-<label for="je-wage">通常時給 (¥)</label>
-<input id="je-wage" inputmode="numeric" placeholder="1100" type="number" value="1300">
+<div class="group">
+<label class="row" for="job-wage">
+<span class="grow">時給</span>
+<span class="pre">¥</span>
+<input id="job-wage" class="plain r" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="1100" type="text" value="1300">
+</label>
+<label class="row" for="job-transport">
+<span class="grow">交通費（片道）</span>
+<span class="pre">¥</span>
+<input id="job-transport" class="plain r" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="0" type="text" value="200">
+</label>
 </div>
+<div class="group">
+<label class="row" for="job-nightStart">
+<span class="grow">深夜の始まり</span>
+<input id="job-nightStart" type="time" value="22:00">
+</label>
+<label class="row" for="job-nightRate">
+<span class="grow">深夜の割り増し</span>
+<input id="job-nightRate" class="plain r" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="25" type="text" value="25">
+<span class="pre">%</span>
+</label>
 </div>
-<div class="fgr3">
-<div class="fg">
-<label for="je-night-start">深夜開始</label>
-<input id="je-night-start" type="time" value="22:00">
+<div class="group">
+<label class="row" for="job-closeDay">
+<span class="grow">締め日</span>
+<input id="job-closeDay" class="plain r" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="31" type="text" value="31">
+<span class="pre">日</span>
+</label>
+<label class="row" for="job-payDay">
+<span class="grow">給料日（翌月）</span>
+<input id="job-payDay" class="plain r" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="10" type="text" value="25">
+<span class="pre">日</span>
+</label>
 </div>
-<div class="fg">
-<label for="je-night-rate">深夜割増(%)</label>
-<input id="je-night-rate" inputmode="numeric" type="number" value="25">
-</div>
-<div class="fg">
-<label for="je-transport">交通費(片道¥)</label>
-<input id="je-transport" inputmode="numeric" placeholder="230" type="number" value="200">
-</div>
-</div>
-<div class="fgr">
-<div class="fg">
-<label for="je-close-day">締め日</label>
-<input id="je-close-day" inputmode="numeric" min="1" max="31" placeholder="31（末日）" type="number" value="31">
-</div>
-<div class="fg">
-<label for="je-pay-day">給料日（翌月）</label>
-<input id="je-pay-day" inputmode="numeric" min="1" max="31" placeholder="10" type="number" value="25">
-</div>
-</div>
-<div class="fg">
-<label>カレンダーの色</label>
-<div class="color-swatches job-swatches" id="je-color-swatches" role="group" aria-label="カレンダーの色">
-<button type="button" class="color-swatch" data-shift-action="edit-color" data-color="pink" aria-label="ピンク" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(224, 96, 128);">
+<p class="foot">締め日に 28 以上を入れると、月末で締めます。</p>
+<div class="group">
+<p class="sf-gl" id="job-color-l">カレンダーの色</p>
+<div class="job-colors" id="job-colors" role="radiogroup" aria-labelledby="job-color-l">
+<button type="button" role="radio" aria-checked="false" aria-label="ピンク" data-color="pink" style="--c: #E06080;">
+<span>
 </span>
 </button>
-<button type="button" class="color-swatch sel" data-shift-action="edit-color" data-color="blue" aria-label="青" aria-pressed="true">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(58, 143, 224);">
+<button type="button" role="radio" aria-checked="true" aria-label="青" data-color="blue" style="--c: #3A8FE0;">
+<span>
 </span>
 </button>
-<button type="button" class="color-swatch" data-shift-action="edit-color" data-color="green" aria-label="緑" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(92, 160, 32);">
+<button type="button" role="radio" aria-checked="false" aria-label="緑" data-color="green" style="--c: #5CA020;">
+<span>
 </span>
 </button>
-<button type="button" class="color-swatch" data-shift-action="edit-color" data-color="orange" aria-label="オレンジ" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(224, 144, 48);">
+<button type="button" role="radio" aria-checked="false" aria-label="オレンジ" data-color="orange" style="--c: #E09030;">
+<span>
 </span>
 </button>
-<button type="button" class="color-swatch" data-shift-action="edit-color" data-color="purple" aria-label="紫" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(112, 96, 208);">
+<button type="button" role="radio" aria-checked="false" aria-label="紫" data-color="purple" style="--c: #7060D0;">
+<span>
 </span>
 </button>
-<button type="button" class="color-swatch" data-shift-action="edit-color" data-color="teal" aria-label="青緑" aria-pressed="false">
-<span class="color-swatch-chip" aria-hidden="true" style="background: rgb(32, 144, 112);">
+<button type="button" role="radio" aria-checked="false" aria-label="青緑" data-color="teal" style="--c: #209070;">
+<span>
 </span>
 </button>
 </div>
 </div>
-<div class="shift-actions">
-<button class="btn" data-shift-action="close-job-edit">キャンセル</button>
-<button class="btn primary" data-shift-action="save-job-edit">保存</button>
+<button type="button" class="btn sf-del" id="job-del">このバイト先を消す</button>
+<p class="foot">消しても、これまでのシフトと給料の実績は残ります。</p>
 </div>
 </div>
 </div>

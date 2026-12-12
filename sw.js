@@ -7,25 +7,10 @@ const DEV = CACHE_NAME.endsWith('-dev');
 const ASSETS = [
   './',
   './index.html',
-  './css/base.css',
-  './css/parts.css',
-  './css/screens/home.css',
-  './css/screens/calendar.css',
-  './css/screens/ledger.css',
-  './css/screens/shift.css',
-  './css/screens/task.css',
-  './css/screens/settings.css',
-  './manifest.json',
-  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js'
+  './manifest.json'
 ];
 // 手元の開発サーバーではこの静的ファイルだけを先読みする。公開時には指紋付きのビルド成果物を加える
 const PRECACHE = DEV ? ASSETS.filter(url => !url.startsWith('./assets/')) : ASSETS;
-// 書体（D45。src/fonts.ts）は先読みせず、読んだときにここへ貯める。アプリの版が変わっても消さない（書体のファイル名には指紋が付いていて、中身が同じなら名前も同じ）。
-// まだ貯まっていない字をオフラインで出すときは、書体の読み込みが失敗し、CSS の後ろのふつうの書体で出る
-const FONT_CACHE = 'money-app-fonts';
-// 書体の版を上げると古い小分けが残るので、貯まりすぎたら一度空にする（使う字の分は、また読んだときに貯まる）
-const FONT_CACHE_MAX = 400;
-const isFont = url => url.origin === self.location.origin && /\.(woff2?|ttf|otf)$/i.test(url.pathname);
 // キャッシュから取り出すときは、サーバーの Vary を見ない（D17）。指紋付きモジュールの <script> は Origin 付きで読まれるが、
 // 先読みしたときは Origin がない。サーバーが Vary: Origin を返すと、別のものと見なされてオフラインで読めなくなる。
 // キャッシュには1つの URL に1つしか入れないので、見なくてよい
@@ -43,9 +28,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== FONT_CACHE).map(k => caches.delete(k)))
-    ).then(() => caches.open(FONT_CACHE)).then(cache => cache.keys()).then(keys =>
-      keys.length > FONT_CACHE_MAX ? caches.delete(FONT_CACHE) : undefined
+      // 古い版と、前の書体のキャッシュ（D45 の money-app-fonts。D51 で書体をやめた）を消す
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -64,17 +48,6 @@ self.addEventListener('fetch', e => {
     // ブラウザが覚えている分も、サーバーに確かめ直す（no-cache）。ページを開くときは、そのまま読む
     const req = e.request.mode === 'navigate' || e.request.method !== 'GET' ? e.request : new Request(e.request.url, { cache: 'no-cache' });
     e.respondWith(fetch(req).catch(() => caches.match(e.request, MATCH).then(cached => cached || Response.error())));
-    return;
-  }
-
-  // 書体: 貯めたものがあればそれを、なければ読んで貯める。読めなければ失敗を返し、ふつうの書体で出す
-  if(e.request.method === 'GET' && isFont(new URL(e.request.url))){
-    e.respondWith(caches.open(FONT_CACHE).then(cache =>
-      cache.match(e.request, MATCH).then(cached => cached || fetch(e.request).then(res => {
-        if(res && res.status === 200) cache.put(e.request, res.clone());
-        return res;
-      }))
-    ).catch(() => Response.error()));
     return;
   }
 

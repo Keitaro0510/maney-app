@@ -8,6 +8,8 @@ _site/
 node_modules/
 dist/
 _site_local/
-_site_screens/
+_site_screens*/
 test-results/
 playwright-report/
+# 子のエージェントの作業場所（git worktree）。Tailwind が中のファイルを読まないように
+.claude/worktrees/

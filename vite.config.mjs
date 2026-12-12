@@ -1,13 +1,14 @@
-// Vite の設定（D4 の手順2〜6）。src/ の .ts（ES モジュール）は Vite がまとめ、css/ はそのまま出す。
+// Vite の設定（D4 の手順2〜6）。src/ の .ts（ES モジュール）と見た目（src/styles/。Tailwind。D51）は Vite がまとめる。
 // - src/main.ts（入口）と分割したモジュールには指紋付きの名前を付ける。公開する一覧はビルド後に作る（D4 の手順6）
-// - index.html の css/・manifest・アイコンには vite-ignore を付け、Vite に触らせない。ビルドのあとで、そのまま出力にコピーする
+// - index.html の manifest・アイコンには vite-ignore を付け、Vite に触らせない。ビルドのあとで、そのまま出力にコピーする
 // - React（D27・D50）: @vitejs/plugin-react で .tsx を変換する。画面はすべて React（src/app.tsx から描く）
-// - JavaScript は、公開する本番（prod）だけ縮めてソースマップを付ける。local は縮めない（画面比較の差分を追いやすくする）。CSS は縮めない
+// - JavaScript は、公開する本番（prod）だけ縮めてソースマップを付ける。local は縮めない（画面比較の差分を追いやすくする）。CSS は縮めない（Tailwind は @tailwindcss/vite。D51）
 // - 公開するときは scripts/build-pages.sh がこのビルドを使い、sw.js の CACHE_NAME を中身の指紋にする（D15）
 // - 接続先（D19）: 環境変数 MANEY_TARGET が prod（本番）か local（ローカルの Supabase）。ビルドは、指定しないと止める（つなぎ間違えて公開しないように）。
 //   npm run dev は、指定しなければ今までどおり本番につなぐ。local のときは MANEY_LOCAL_API_URL・MANEY_LOCAL_PUBLISHABLE_KEY が要る（scripts/local-supabase.mjs が入れる）
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { cpSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -28,7 +29,7 @@ function supaTarget(command) {
 
 // まだ Vite を通さないファイル（そのまま公開する）
 // oauth-code.html: MCP の OAuth で、自分で戻り先を持たないクライアント（Muse）のための、コードを表示するページ（D46）。Vite を通さず、そのまま出す
-const STATIC_FILES = ['css', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'oauth-code.html'];
+const STATIC_FILES = ['sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'oauth-code.html'];
 
 function copyStaticFiles() {
   let outDir;
@@ -38,19 +39,6 @@ function copyStaticFiles() {
     configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
     closeBundle() {
       for (const f of STATIC_FILES) cpSync(f, resolve(outDir, f), { recursive: true });
-    },
-  };
-}
-
-// 書体（D45。src/fonts.ts）: @fontsource の CSS から、古い形式（.woff）の指定を外し、woff2 だけを出す。
-// iOS（12 以降）も woff2 を読めるので、出すファイルの数が半分になる。小分けの書体は、ビルドで assets/ に指紋付きで出る
-function woff2Only() {
-  return {
-    name: 'fontsource-woff2-only',
-    enforce: 'pre',
-    transform(code, id) {
-      if (!/@fontsource[\\/][^?]+\.css(\?|$)/.test(id)) return null;
-      return code.replace(/,\s*url\([^)]+\.woff\)\s*format\(['"]woff['"]\)/g, '');
     },
   };
 }
@@ -95,6 +83,6 @@ export default defineConfig(({ command }) => {
   // 手元で開く場所。祝日を読む Google のキーは 127.0.0.1:8765 だけを許しているので、それに合わせる
   server: { host: '127.0.0.1', port: 8765, strictPort: true },
   preview: { host: '127.0.0.1', port: 8765, strictPort: true },
-  plugins: [woff2Only(), react(), copyStaticFiles()],
+  plugins: [tailwindcss(), react(), copyStaticFiles()],
   };
 });

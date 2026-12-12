@@ -1,26 +1,46 @@
-<dialog class="sheet task-startup-dialog weekly-review-dialog" id="weekly-review" aria-labelledby="weekly-review-title" open="">
-<div class="sheet-head">
-<div>
-<h2 id="weekly-review-title">先週のふりかえり</h2>
-<div class="task-startup-date" id="weekly-review-range">11/2（月）〜11/8（日）</div>
+<div data-open="" data-swipe-direction="down" id="weekly-review" aria-labelledby="weekly-review-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet weekly-review-dialog" style="--nested-drawers: 0;">
+<div class="grab" aria-hidden="true">
 </div>
-<button type="button" class="icon-btn" aria-label="閉じる" id="weekly-review-close">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M6 6l12 12M18 6L6 18">
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
 </path>
 </svg>
 </button>
+<h2 id="weekly-review-title">先週のふりかえり<small class="sh-sub" id="weekly-review-range">11/2（月）〜11/8（日）</small>
+</h2>
+<span>
+</span>
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="sh-body wk" id="weekly-review-body">
+<div class="wk-hd">
+<svg class="fig" viewBox="0 0 64 70" aria-hidden="true">
+<ellipse class="sh" cx="32" cy="66.8" rx="11" ry="2.2">
+</ellipse>
+<g class="body">
+<path class="l" d="M32.84 43.25L32.32 28.26L32.16 26.26M32.32 28.26L26.97 35.49L20.23 41.46M32.32 28.26L38.16 35.1L45.29 40.58M32.84 43.25L31.49 54.67L29.54 66M32.84 43.25L34.79 54.58L36.14 66">
+</path>
+<circle class="l" cx="31.67" cy="19.78" r="6.5">
+</circle>
+</g>
+</svg>
+<p class="bubble">先週もおつかれさま！ ふりかえりだよ</p>
 </div>
-<div id="weekly-review-body">
-<div class="weekly-review-claude">
+<div class="group wk-txt weekly-review-claude">
 <p>先週の支出は ¥7,500 で、日曜の振込が大きめでした。</p>
 <p>デッドリフトは 62.5kg で自己ベストです。次の週は木曜に飲み会があります。</p>
-<p class="weekly-review-by">Claude が数字をもとに書きました</p>
+<p class="wk-by weekly-review-by">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z">
+</path>
+</svg>Claude が数字をもとに書きました</p>
 </div>
-<details class="weekly-review-numbers">
+<details class="group weekly-review-numbers">
 <summary>もとの数字</summary>
 <section class="weekly-review-sec weekly-review-spend">
-<h3 class="weekly-review-sec-title">支出</h3>
+<h4 class="weekly-review-sec-title">支出</h4>
 <ul>
 <li>支出は ¥7,500（ここ3週の平均 ¥1,167 より +543%）</li>
 <li>いちばん使った日は 11/8（日）の ¥6,000</li>
@@ -29,20 +49,20 @@
 </ul>
 </section>
 <section class="weekly-review-sec weekly-review-notice">
-<h3 class="weekly-review-sec-title">気づいたこと</h3>
+<h4 class="weekly-review-sec-title">気づいたこと</h4>
 <ul>
 <li>この5週間、バイトの日は1日 ¥0、バイトのない平日は1日 ¥200 でした</li>
 </ul>
 </section>
 <section class="weekly-review-sec weekly-review-gym">
-<h3 class="weekly-review-sec-title">ジム</h3>
+<h4 class="weekly-review-sec-title">ジム</h4>
 <ul>
 <li>今週は1回（11/7）</li>
 <li>デッドリフト 62.5kg×6 は、今までの記録でいちばん重い（前は 60kg）</li>
 </ul>
 </section>
 <section class="weekly-review-sec weekly-review-next">
-<h3 class="weekly-review-sec-title">次の週（11/9〜11/15）</h3>
+<h4 class="weekly-review-sec-title">次の週（11/9〜11/15）</h4>
 <ul>
 <li>11/12（木）飲み会（予算 ¥4,000）</li>
 <li>11/27（金）にカードの引き落としが ¥3,980（Aカード）</li>
@@ -50,5 +70,11 @@
 </ul>
 </section>
 </details>
+<h3 class="wk-h">先週の提案<span>ぜんぶ見ました</span>
+</h3>
+<div class="prop-list proposal-list" id="proposal-list">
 </div>
-</dialog>
+<p class="foot">提案は「追加する」「確定する」を押すまで保存されません。毎週日曜の夜、Claude がふりかえりと提案を用意し、棒人間が知らせます。</p>
+</div>
+</div>
+</div>

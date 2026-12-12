@@ -1,14 +1,13 @@
-// ホームの画面（D11・D20 の 8・D50）。計算は ../home.ts・../money.ts。
-// いちばん大事な数字・タスクの1行・記録のボタン・提案・今日のお知らせ・これからのお金の動き・くわしく
-import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+// ホームの画面（D11・D50・D51「景色」）。計算は ../home.ts・../money.ts。見本は docs/design/ios-mock.html のホーム。
+// 上から: 空（使えるお金・お金の状態・口座の残高といちばん低い日）→ 丘（これから90日の残高の形。棒人間がぶらぶらする。home-land.tsx）
+// → 地面（記録のボタン・これからのお金〔予定／グラフ〕・今日のお知らせ・月ごとの残高・4つの四角〔タスク・給料日まで・今日の予定・口座の残高〕・くわしく）
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { currentRows, rowsOf, currentSettings } from '../sync.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, DAYS, hhmm } from '../dates.ts';
 import * as MoneyCalc from '../money.ts';
-import { elementById } from '../ui.ts';
 import { estimateAcct, buildBalanceSeries } from '../home.ts';
-import { mascotView, daysSinceRecord, charDelayMs } from '../mascot.ts';
-import { mascotFacts } from '../mascot-facts.ts';
-import { decorateMascot, initMascotMotion, mascotLineHeld } from '../mascot-motion.ts';
+import { mascotView, daysSinceRecord } from '../mascot.ts';
+import { mascotFacts, factLines, noticeLines, ambientLines } from '../mascot-facts.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
 import { recordStreak } from '../streak.ts';
 import { allCards, cycle, getActualCard, cardCloseDay } from '../cards.ts';
@@ -17,83 +16,105 @@ import { monthlyRowsIn, monthlyPayLabel } from './monthly.tsx';
 import { ledgerEntries, inMonth } from '../ledger.ts';
 import { monthEndForecast } from '../analysis.ts';
 import { plansOnDay } from '../plans.ts';
-import { planColor } from '../palette.ts';
 import { HomeTasks } from './tasks.tsx';
-import { HomeProposals } from './proposals.tsx';
 import { openLedgerModal } from './ledger.tsx';
 import { openPlanModal } from './plans.tsx';
 import { openWd } from './atm.tsx';
-import { token } from '../theme.ts';
+import { useHomeAnnounce } from './weekly-review.tsx';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
-import { useChart } from '../react/use-chart.ts';
-import { getVersion } from '../state.ts';
 import { sessionStore } from '../navigation.ts';
-import { CloseIcon, Sheet, type SheetOpen } from '../react/parts.tsx';
+import { Page, Panel, ActionButton, BottomSheet, Icon, Money, Yen, fmt, cssVars, type IconName } from '../react/parts.tsx';
+import { Land } from './home-land.tsx';
 
-// お金を「-¥1,200」「¥3,400」の形にする（マイナスはそのまま出す。D11）
-const yenSigned = (v: number): string => (v < 0 ? '-' : '') + '¥' + Math.abs(v).toLocaleString();
-// 金銭出納帳の書き方（D45）。¥ は付けず、増減は「+30,000」「−50,000」、残高は「185,700」（マイナスは数学の − で書く）
-const signed = (v: number): string => (v < 0 ? '−' : '+') + Math.abs(v).toLocaleString();
-const plain = (v: number): string => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString();
 const md = (dt: Date): string => `${dt.getMonth() + 1}/${dt.getDate()}`;
+const mdw = (dt: Date): string => `${md(dt)}（${DAYS[dt.getDay()]}）`;
+/** 「18.5万」の形（1万未満は「3,400」） */
+const man = (v: number): string => (Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(1)}万` : fmt(v));
 const eventLabel = (e: { kind: string; label: string }): string => e.kind === 'salary' ? `${e.label}の給料` : e.kind === 'card_bill' ? `${e.label}の引き落とし` : e.label;
-// これからのお金の動きの種類（D11）。名前の前に小さく印刷の字で書く
-const UPCOMING_KIND: Record<string, string> = { salary: '給料', fixed_income: '入金', ledger_income: '入金', fixed_cost: '引き落とし', card_bill: 'カード', ledger_expense: '口座払い', withdrawal: 'ATM', plan: '予定' };
+/** お金の動きの種類（名前の前に小さく出す） */
+const KIND_LABEL: Record<string, string> = { salary: '給料', fixed_income: '入金', ledger_income: '入金', fixed_cost: '引き落とし', card_bill: 'カード', ledger_expense: '口座払い', withdrawal: 'ATM', plan: '予定' };
+/** お金の動きの種類ごとの絵と色（ek-in: 入る・ek-card: カード・ek-bill: 引き落とし） */
+function kindIcon(kind: string): { icon: IconName; k: 'in' | 'card' | 'bill' | 'now' } {
+  if (kind === 'salary' || kind === 'fixed_income' || kind === 'ledger_income') return { icon: 'coin', k: 'in' };
+  if (kind === 'card_bill') return { icon: 'card', k: 'card' };
+  if (kind === 'withdrawal') return { icon: 'yen', k: 'bill' };
+  if (kind === 'plan') return { icon: 'cal', k: 'bill' };
+  return { icon: 'phone', k: 'bill' };
+}
+const isIncome = (kind: string): boolean => kind === 'salary' || kind === 'fixed_income' || kind === 'ledger_income';
 
-// ---------- マスコットの棒人間（D33・D42） ----------
-// 絵（SVG）は、ここで1回だけ作る。動かすのは src/mascot-motion.ts（id で要素を取って、属性を書き換える）。
-// React はこの部分を描き直さない（memo・props なし）ので、動きのコードが書いた属性や、吹き出しの中身とぶつからない
-let motionStarted = false;
-const MascotFigure = memo(function MascotFigure() {
-  const btn = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (motionStarted) return;
-    motionStarted = true;
-    initMascotMotion({ setLine: text => setMascotLine(elementById('home-mascot-text'), text) });
-  }, []);
-  // 押すと、動きを選ぶシート（D42 の追記）。シートと Motion は、初めて押したときに読む（起動を重くしない）
-  const open = (): void => { const b = btn.current; void import('../react/mascot-sheet.tsx').then(m => m.openMascotSheet(b)); };
+// ---------- ホーム ----------
+export function HomeSection() {
+  useAppState();
+  const ready = useStore(sessionStore).phase === 'app';
   return (
-    // 動き（D41・D42）: 呼吸・押すと動きを選ぶシート（src/react/mascot-sheet.tsx）・ときどき小ワザ・記録でコインのお祝い・夜は座って眠る（Zzz）・記録が7日続くと王冠
-    <div className="mascot" id="home-mascot" hidden>
-      <div className="mascot-stage">
-        <button ref={btn} type="button" className="mascot-btn" id="home-mascot-btn" aria-label="棒人間の動きを選ぶ" aria-haspopup="dialog" onClick={open}>
-          <svg className="mascot-fig" viewBox="0 0 64 70" width="64" height="70" aria-hidden="true" focusable="false">
-            <ellipse id="mf-shadow" cx="32" cy="66.8" rx="11" ry="2.2" />
-            <g id="mf-body">
-              <path id="mf-lines" className="mf-line" />
-              <circle id="mf-head" className="mf-line" r="6.5" />
-              <g id="mf-head-grp"><g id="home-mascot-crown" {...{ hidden: true }}></g></g>
-            </g>
-          </svg>
-          <span className="mascot-zzz" id="home-mascot-zzz" aria-hidden="true" hidden><i>z</i><i>z</i><i>Z</i></span>
-        </button>
-        <div className="mascot-coins" id="home-mascot-coins" aria-hidden="true"></div>
-      </div>
-      <div className="mascot-bubble" id="home-mascot-text" role="status"></div>
-    </div>
+    <Page title="ホーム" className="home-scroll">
+      <div className="home-c">{ready ? <HomeBody /> : <Hero />}</div>
+    </Page>
   );
-});
-
-// セリフを1文字ずつ出す（動きは CSS。文字ごとに --i を付け、順に出す）。同じセリフのままの再描画では、触らない（何度も動かさない）。
-// 読み上げには全文を1つだけ渡し、1文字ずつの span は読み上げから外す。動きを減らす設定のときは CSS 側で最初から全部出す
-function setMascotLine(box: HTMLElement, text: string): void {
-  if (box.dataset.text === text) return;
-  box.dataset.text = text;
-  const chars = Array.from(text);
-  const full = document.createElement('span'); full.className = 'sr-only'; full.textContent = text;
-  const line = document.createElement('span'); line.className = 'mascot-line'; line.setAttribute('aria-hidden', 'true');
-  line.style.setProperty('--step', `${charDelayMs(chars.length)}ms`);
-  chars.forEach((c, i) => { const s = document.createElement('span'); s.className = 'mascot-ch'; s.style.setProperty('--i', String(i)); s.textContent = c; line.appendChild(s); });
-  box.replaceChildren(full, line);
 }
 
-// 表情（姿勢）とセリフは src/mascot.ts が決める。祝日は1日1回だけ調べに行く（ネットにつながらなければ、祝日なしで動く）
+/** お金の状態（使えるお金の大きさで、ことばにする） */
+function condition(amount: number): string {
+  return amount < 0 ? '足りなくなりそう' : amount >= 100000 ? '余裕あり' : amount >= 30000 ? 'ふつう' : 'ひかえめに';
+}
+
+/** 空: 使えるお金（いちばん大事な数字。D11・D22）。この先90日の残高の最低点。足りないときはマイナスのまま */
+function Hero({ sp, bal }: { sp?: ReturnType<typeof MoneyCalc.spendable>; bal?: number }) {
+  const pd = sp ? ds2d(sp.minDate) : null;
+  return (
+    <section className={'s-hero' + (sp && sp.amount < 0 ? ' short' : '')} aria-labelledby="home-spendable-label">
+      <h2 className="s-loc" id="home-spendable-label">使えるお金</h2>
+      <p className="s-big num"><Money value={sp?.amount ?? 0} id="home-spendable" /></p>
+      <p className="s-cond" id="home-cond">{sp ? condition(sp.amount) : ' '}</p>
+      <p className="s-sub" id="home-spendable-sub">口座 <span className="num" id="home-balance">{bal === undefined ? '¥0' : <Yen value={bal} />}</span>
+        {sp && pd && <>・{sp.minDays === 0 ? '今日がいちばん低い' : <>いちばん低い日 {md(pd)}</>}</>}</p>
+    </section>
+  );
+}
+
+function HomeBody() {
+  const rows = currentRows(), today = getToday(), sp = MoneyCalc.spendable(rows, today), bal = estimateAcct();
+  const series = buildBalanceSeries();
+  const tl = MoneyCalc.timeline(rows, today);
+  const mascot = useMascotLines(sp.amount);
+  const announce = useHomeAnnounce();
+  const lowDate = ds2d(series.dates[series.lowIndex] ?? today);
+  return <>
+    <div className="l-sky stars">
+      <Hero sp={sp} bal={bal} />
+      <Land series={series.balances} lowLabel={md(lowDate)} line={mascot.line} lines={mascot.lines} mood={mascot.mood} hour={mascot.hour} streak={mascot.streak} announce={announce} />
+    </div>
+    <div className="l-ground">
+      <div className="s-acts">
+        <ActionButton primary icon="plus" id="home-add-ledger" onClick={() => openLedgerModal()}>支出を記録</ActionButton>
+        <ActionButton icon="calplus" id="home-add-plan" onClick={() => openPlanModal()}>予定</ActionButton>
+        <ActionButton icon="yen" id="home-open-atm" onClick={() => openWd()}>ATM</ActionButton>
+      </div>
+      <Flow series={series} tl={tl} />
+      <Alerts />
+      <Months dates={series.dates} balances={series.balances} tl={tl.rows} />
+      <div className="s-tiles">
+        <HomeTasks />
+        <PayTile tl={tl.rows} />
+        <PlanTile />
+        <Panel as="div" icon="wallet" title="口座の残高" className="s-tile">
+          <span className="s-tv s-tv2 num">{<Yen value={bal} />}</span>
+          <span className="s-tf">現金の支出は、ATM で引き出したときに口座から引きます</span>
+        </Panel>
+      </div>
+      <MoreButton />
+    </div>
+  </>;
+}
+
+// ---------- 棒人間のひとこと（D33・D41。src/mascot.ts・src/mascot-facts.ts） ----------
+// 祝日は1日1回だけ調べに行く（ネットにつながらなければ、祝日なしで動く）
 const holidayStore = createStore(0);
 let holidayAskedFor: string | null = null;
-function useMascot(spendable: number): void {
+function useMascotLines(spendable: number) {
   useStore(holidayStore);
   const today = getToday();
   if (holidayAskedFor !== today) {
@@ -107,248 +128,320 @@ function useMascot(spendable: number): void {
     plans: rowsOf('plans'), shifts: allShifts().map(s => ({ ...s, job: jobName(s.job_id) })), holiday: getHoliday(today),
   });
   const streak = recordStreak(dates, today).current;
-  const v = mascotView({ spendable, streak, recordedToday: dates.includes(today), daysSinceRecord: daysSinceRecord(dates, today), facts, hour: getNow().getHours(), today });
-  // 描いたあとに、吹き出しと飾り（夜・王冠・朝ののび・記録のお祝い。D41）を動きのコードに渡す。
-  // データが変わるたび（送信が終わったときも）に描き直すので、ひとことを出している最中は、ふだんのセリフで上書きしない（終わったら動きのコードが戻す）
-  useLayoutEffect(() => {
-    if (!mascotLineHeld()) setMascotLine(elementById('home-mascot-text'), v.text);
-    elementById('home-mascot').hidden = false;
-    decorateMascot({ hour: getNow().getHours(), streak, mood: v.mood, line: v.text });
-  });
+  const hour = getNow().getHours();
+  const v = mascotView({ spendable, streak, recordedToday: dates.includes(today), daysSinceRecord: daysSinceRecord(dates, today), facts, hour, today });
+  const [, m, d] = today.split('-').map(Number);
+  const lines = [...noticeLines(facts, hour).today, ...factLines(facts), ...ambientLines(facts, m, d)];
+  return { line: v.text, lines, mood: v.mood, hour, streak };
 }
 
-// ---------- 今日のお知らせ（引き落とし日・給料日・締め日・今日のシフトと予定）。1枚の付箋に、1行ずつ書く（D45） ----------
+// ---------- これからのお金（予定の並び／グラフ。見本の flow） ----------
+type Series = ReturnType<typeof buildBalanceSeries>;
+const flowView = createStore<'list' | 'chart'>('list');
+
+function Flow({ series, tl }: { series: Series; tl: ReturnType<typeof MoneyCalc.timeline> }) {
+  const view = useStore(flowView);
+  // 日ごとにまとめる（その日の終わりの残高と、いちばん大きい動きの絵）
+  const days: { date: string; kind: string; balance: number; low: boolean }[] = [];
+  for (const e of tl.rows) {
+    const last = days[days.length - 1];
+    if (last && last.date === e.date) { if (Math.abs(e.amount) > 0 && !isIncome(last.kind) && isIncome(e.kind)) last.kind = e.kind; }
+    else days.push({ date: e.date, kind: e.kind, balance: 0, low: false });
+    const cur = days[days.length - 1];
+    if (e.balance !== null) cur.balance = e.balance;
+    if (e.lowest) cur.low = true;
+  }
+  const say = flowSentence(series, tl.rows);
+  return (
+    <Panel icon="flow" title="これからのお金" className="s-flow" id="home-upcoming" right={
+      <div className="s-tg" role="radiogroup" aria-label="見せ方" data-view={view}>
+        <span className="s-tg-hl" aria-hidden="true" />
+        <button type="button" role="radio" aria-checked={view === 'list'} onClick={() => flowView.set('list')}>予定</button>
+        <button type="button" role="radio" aria-checked={view === 'chart'} onClick={() => flowView.set('chart')}>グラフ</button>
+      </div>}>
+      <p className="s-say">{say}</p>
+      <div className="s-views" data-view={view}>
+        <div className="s-view s-v-list" inert={view !== 'list'}>
+          <div className="s-strip" role="list" aria-label="これからの口座の残高">
+            <div className="s-col" role="listitem"><span className="s-d">今日</span><span className="ek-now"><Icon name="wallet" /></span><span className="s-v num">{man(tl.start)}</span></div>
+            {days.map(d => {
+              const ki = kindIcon(d.kind), dt = ds2d(d.date);
+              return (
+                <div key={d.date} className={'s-col' + (d.low ? ' low' : '')} role="listitem" aria-label={`${md(dt)} ${KIND_LABEL[d.kind] || ''} 残高 ${fmt(d.balance)}円${d.low ? '（いちばん低い）' : ''}`}>
+                  <span className="s-d">{md(dt)}</span><span className={'ek-' + ki.k}><Icon name={ki.icon} /></span><span className="s-v num">{man(d.balance)}</span>
+                </div>
+              );
+            })}
+            {!days.length && <p className="s-empty">この先90日、口座のお金の動きはありません</p>}
+          </div>
+        </div>
+        <div className="s-view s-v-chart" inert={view !== 'chart'}>
+          {view === 'chart' && <BalanceChart series={series} />}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+/** 「12/28 のカードの引き落としで減り、1/10 がいちばん低くなります。」 */
+function flowSentence(series: Series, rows: MoneyCalc.TimelineRow[]): ReactNode {
+  const lowDate = series.dates[series.lowIndex];
+  if (!lowDate || series.lowIndex === 0) return 'この先90日で、今日がいちばん低い残高です。';
+  const before = rows.filter(r => r.date <= lowDate && r.amount < 0);
+  const big = before.reduce<MoneyCalc.TimelineRow | null>((a, r) => (!a || r.amount < a.amount ? r : a), null);
+  const low = md(ds2d(lowDate));
+  return big
+    ? <>{md(ds2d(big.date))} の{eventLabel(big)}で減り、<b>{low}</b> がいちばん低くなります。</>
+    : <><b>{low}</b> がいちばん低くなります。</>;
+}
+
+/** 残高の見通しの折れ線（90日・お金が動く日に印・いちばん低いところに点線）。指でなぞるか、左右の矢印キーで、その日の残高とお金の動きが出る */
+function BalanceChart({ series }: { series: Series }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [at, setAt] = useState<number | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [anim] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => { ro.disconnect(); clearTimeout(hideTimer.current); };
+  }, []);
+  const ser = series.balances, n = ser.length, { w: W, h: H } = size;
+  const L = 18, R = 18, T = 36, B = H - 24;
+  const mn = Math.min(...ser), mx = Math.max(...ser), span = Math.max(1, mx - mn), lo = mn - span * 0.22, hi = mx + span * 0.04;
+  const X = (d: number): number => +(L + (n > 1 ? d / (n - 1) : 0) * (W - L - R)).toFixed(1);
+  const Y = (v: number): number => +(T + (hi - v) / (hi - lo) * (B - T)).toFixed(1);
+  const low = series.lowIndex;
+  const evs = series.marks.map((m, i) => (m.length && i > 0 ? i : -1)).filter(i => i >= 0);
+  let path = '';
+  if (W && n) { path = `M${X(0)} ${Y(ser[0])}`; for (let d = 1; d < n; d++) if (ser[d] !== ser[d - 1]) path += `H${X(d)}V${Y(ser[d])}`; path += `H${X(n - 1)}`; }
+  const show = (d: number): void => { setAt(Math.max(0, Math.min(n - 1, d))); clearTimeout(hideTimer.current); };
+  const fromEvent = (e: React.PointerEvent): void => { const r = e.currentTarget.getBoundingClientRect(); show(Math.round((e.clientX - r.left - L) / (W - L - R) * (n - 1))); };
+  const label = (d: number): string => (d === 0 ? '今日' : mdw(ds2d(series.dates[d])));
+  const tipText = at !== null ? `¥${fmt(ser[at])} ${label(at)}${series.marks[at]?.length ? ' ' + series.marks[at].join('・') : ''}` : '';
+  const months: number[] = [];
+  series.dates.forEach((ds, i) => { if (i > 0 && ds.endsWith('-01')) months.push(i); });
+  return (
+    <div ref={box} className={'s-chart' + (at !== null ? ' scrub' : '') + (anim ? ' drawn-anim' : '')} tabIndex={0} role="group" id="balance-chart"
+      aria-label="これから90日の口座の残高の折れ線グラフ。指でなぞるか、左右の矢印キーで、その日の残高を見られます"
+      onPointerDown={e => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* なくてもよい */ } fromEvent(e); }}
+      onPointerMove={e => { if (e.pointerType === 'mouse' || e.buttons) fromEvent(e); }}
+      onPointerUp={e => { if (e.pointerType !== 'mouse') { clearTimeout(hideTimer.current); hideTimer.current = setTimeout(() => setAt(null), 1600); } }}
+      onPointerLeave={e => { if (e.pointerType === 'mouse') setAt(null); }}
+      onBlur={() => setAt(null)}
+      onKeyDown={e => {
+        const stops = [0, ...evs, n - 1], cur = at ?? -1;
+        if (e.key === 'ArrowRight') { show(stops.find(s => s > cur) ?? n - 1); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft') { show([...stops].reverse().find(s => s < cur) ?? 0); e.preventDefault(); }
+        else if (e.key === 'Escape') setAt(null);
+      }}>
+      {W > 0 && n > 0 && <>
+        <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          <defs><linearGradient id="c-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: 'var(--label)', stopOpacity: 0.24 }} /><stop offset="1" style={{ stopColor: 'var(--label)', stopOpacity: 0 }} /></linearGradient></defs>
+          <path className="c-area" d={`${path}V${B}H${X(0)}Z`} fill="url(#c-g)" />
+          <line className="c-ref" x1={L} x2={W - R} y1={Y(mn)} y2={Y(mn)} />
+          <path className="c-line" pathLength={1} d={path} />
+          {evs.map(d => <circle key={d} className={'c-mk' + (d === low ? ' c-low' : '')} cx={X(d)} cy={Y(ser[d])} r={d === low ? 5.5 : 4} style={cssVars({ '--t': (d / (n - 1)).toFixed(2) })} />)}
+          {low > 0 && !evs.includes(low) && <circle className="c-mk c-low" cx={X(low)} cy={Y(ser[low])} r={5.5} />}
+          <circle className="c-pulse" cx={X(0)} cy={Y(ser[0])} r={4.5} />
+          <circle className="c-mk" cx={X(0)} cy={Y(ser[0])} r={4.5} />
+          {at !== null && <g className="c-cross"><line className="c-x" x1={X(at)} x2={X(at)} y1={T - 4} y2={B} /><circle className="c-dot" cx={X(at)} cy={Y(ser[at])} r={5.5} /></g>}
+        </svg>
+        <p className="c-cap">これから90日の口座の残高</p>
+        <p className="c-tip" aria-live="polite" style={{ left: at !== null ? Math.max(4, Math.min(W - 180, X(at) - 80)) : 0 }}>{at !== null && <><b>¥{fmt(ser[at])}</b>{label(at)}{series.marks[at]?.length ? <span>{series.marks[at].join('・')}</span> : null}</>}</p>
+        <span className="sr-only" aria-live="polite">{tipText}</span>
+        <span className="c-ref-lab" style={{ left: L, top: +(Y(mn) - 18).toFixed(1) }}>いちばん低い <b className="num">¥{fmt(mn)}</b></span>
+        <span className="c-lab" style={{ left: X(0), top: B + 9 }}>今日</span>
+        {months.map(i => <span key={i} className="c-lab" style={{ left: X(i), top: B + 9 }}>{`${Number(series.dates[i].slice(5, 7))}月`}</span>)}
+        {low > 0 && <span className="c-lab c-lab-low" style={{ left: X(low), top: B + 9 }}>{md(ds2d(series.dates[low]))}</span>}
+      </>}
+    </div>
+  );
+}
+
+// ---------- 今日のお知らせ（引き落とし日・給料日・締め日・今日のシフト）。あるときだけ出す ----------
 function homeAlerts(): ReactNode[] {
   const y = gY(), m = gM(), d = gD(), todayDS = toDS(y, m, d), alerts: ReactNode[] = [];
   allCards().forEach(card => {
     if (monthDay(y, m, card.bill_day) === d) {
       const f = cycle(card, 0), actual = getActualCard(card.id, y, m);
-      if (actual) alerts.push(<li key={'cb' + card.id} className="abar ok">今日 <strong>{card.name}</strong> 引き落とし ¥{actual.actual_amount.toLocaleString()} <span className="act-badge">実額反映済</span></li>);
-      else if (f.amount > 0) alerts.push(<li key={'cb' + card.id} className="abar-action"><strong>{card.name}</strong> の引き落とし日（推定 ¥{f.amount.toLocaleString()}）</li>);
+      if (actual) alerts.push(<li key={'cb' + card.id}>今日 <b>{card.name}</b> の引き落とし ¥{fmt(actual.actual_amount)}（実額）</li>);
+      else if (f.amount > 0) alerts.push(<li key={'cb' + card.id}>今日は <b>{card.name}</b> の引き落とし日（推定 ¥{fmt(f.amount)}）</li>);
     }
-    if (!card.deleted_at && cardCloseDay(card, y, m) === d) alerts.push(<li key={'cc' + card.id} className="abar neutral">今日は <strong>{card.name}</strong> の締め日</li>);
+    if (!card.deleted_at && cardCloseDay(card, y, m) === d) alerts.push(<li key={'cc' + card.id}>今日は <b>{card.name}</b> の締め日</li>);
   });
   allJobs().forEach(job => {
     const jPayD = monthDay(y, m, jobPayDay(job)), jShimeD = jobCloseDayNum(job, y, m);
     if (d === jPayD) {
       const sm = addM(y, m, -1), estInc = totalShiftIncForJob(job.id, sm.y, sm.m), actual = getActualSalary(job.id, sm.y, sm.m);
-      if (actual) alerts.push(<li key={'jp' + job.id} className="abar ok">今日 <strong>{job.name}</strong> 給料（{sm.m + 1}月分） 入金 ¥{actual.actual_amount.toLocaleString()} <span className="act-badge">実額反映済</span></li>);
-      else if (estInc > 0) alerts.push(<li key={'jp' + job.id} className="abar-action"><strong>{job.name}</strong> 給料の入金日（{sm.m + 1}月分 推定 ¥{estInc.toLocaleString()}）</li>);
+      if (actual) alerts.push(<li key={'jp' + job.id}>今日 <b>{job.name}</b> の給料（{sm.m + 1}月分）¥{fmt(actual.actual_amount)}（実額）</li>);
+      else if (estInc > 0) alerts.push(<li key={'jp' + job.id}>今日は <b>{job.name}</b> の給料日（{sm.m + 1}月分 推定 ¥{fmt(estInc)}）</li>);
     }
-    if (d === jShimeD && d !== jPayD) alerts.push(<li key={'jc' + job.id} className="abar neutral">今日は <strong>{job.name}</strong> の締め日 — {jPayD}日払い</li>);
+    if (d === jShimeD && d !== jPayD) alerts.push(<li key={'jc' + job.id}>今日は <b>{job.name}</b> の締め日（{jPayD}日払い）</li>);
   });
   monthlyRowsIn(y, m).filter(fc => monthDay(y, m, fc.day) === d).forEach(fc => {
     alerts.push(fc.kind === 'income'
-      ? <li key={'fc' + fc.id} className="abar ok">今日 <strong>{fc.name}</strong> 入金 ¥{fc.amount.toLocaleString()}</li>
-      : <li key={'fc' + fc.id} className="abar warn">今日 <strong>{fc.name}</strong> {monthlyPayLabel(fc)} ¥{fc.amount.toLocaleString()}</li>);
+      ? <li key={'fc' + fc.id}>今日 <b>{fc.name}</b> の入金 ¥{fmt(fc.amount)}</li>
+      : <li key={'fc' + fc.id}>今日 <b>{fc.name}</b> {monthlyPayLabel(fc)} ¥{fmt(fc.amount)}</li>);
   });
   allShifts().filter(s => s.date === todayDS).forEach(s => {
     const r = calcShiftInc(s);
-    alerts.push(<li key={'sh' + s.id} className="abar info">今日 <strong>{jobName(s.job_id)}</strong> {hhmm(s.start_time)}〜{hhmm(s.end_time)} (¥{r.total.toLocaleString()})</li>);
-  });
-  // 予定は、行の頭の点を予定の色にする
-  plansOnDay(rowsOf('plans'), todayDS).filter(p => !p.done).forEach(p => {
-    const c = planColor(p.color);
-    alerts.push(<li key={'pl' + p.id} className="abar plan" style={{ '--dot': c.dot } as CSSProperties}><strong>{p.title}</strong>{(p.budget || 0) > 0 ? ` 予算 ¥${(p.budget || 0).toLocaleString()}` : ''}</li>);
+    alerts.push(<li key={'sh' + s.id}>今日 <b>{jobName(s.job_id)}</b> {hhmm(s.start_time)}〜{hhmm(s.end_time)}（¥{fmt(r.total)}）</li>);
   });
   return alerts;
 }
 
-// ---------- ホーム ----------
-export function HomeSection() {
-  useAppState();
-  const ready = useStore(sessionStore).phase === 'app';
-  return <>
-    <div className="page-title">ホーム</div>
-    {/* いちばん大事な数字（D11・D22）: この先90日の残高の最低点（使えるお金）。足りないときはマイナスのまま。数えるのは src/money.ts */}
-    <MascotFigure />
-    {ready ? <HomeBody /> : <HomeMain />}
-  </>;
+function Alerts() {
+  const alerts = homeAlerts();
+  if (!alerts.length) return null;
+  return <Panel icon="bell" title="今日のお知らせ" id="alerts-home" className="s-alerts"><ul className="s-alist">{alerts}</ul></Panel>;
 }
 
-/** 使えるお金（いちばん大事な数字）。紙に青インクで大きく書き、簿記の締めの赤い二重線を引く（D45）。足りないときは赤ペン（.short） */
-function HomeMain({ sp, bal }: { sp?: ReturnType<typeof MoneyCalc.spendable>; bal?: number }) {
-  const pd = sp ? ds2d(sp.minDate) : null;
+// ---------- 月ごとの残高（低い〜高い。今月は今日の位置に点） ----------
+function Months({ dates, balances, tl }: { dates: string[]; balances: number[]; tl: MoneyCalc.TimelineRow[] }) {
+  const months: { key: string; label: string; lo: number; hi: number; now?: number; kind: string }[] = [];
+  dates.forEach((ds, i) => {
+    const key = ds.slice(0, 7);
+    let m = months[months.length - 1];
+    if (!m || m.key !== key) { m = { key, label: `${Number(ds.slice(5, 7))}月`, lo: balances[i], hi: balances[i], kind: '' }; months.push(m); }
+    m.lo = Math.min(m.lo, balances[i]); m.hi = Math.max(m.hi, balances[i]);
+    if (i === 0) m.now = balances[0];
+  });
+  // その月でいちばん大きく動いた種類の絵
+  for (const m of months) {
+    const big = tl.filter(r => r.date.startsWith(m.key)).reduce<MoneyCalc.TimelineRow | null>((a, r) => (!a || Math.abs(r.amount) > Math.abs(a.amount) ? r : a), null);
+    m.kind = big?.kind ?? '';
+  }
+  const shown = months.slice(0, 4);
+  if (!shown.length) return null;
+  const lo = Math.min(...shown.map(m => m.lo)), hi = Math.max(...shown.map(m => m.hi)), pc = (v: number): number => (hi > lo ? (v - lo) / (hi - lo) * 100 : 50);
   return (
-    <section className={'home-main' + (sp && sp.amount < 0 ? ' short' : '')} aria-labelledby="home-spendable-label">
-      <h2 className="home-main-label" id="home-spendable-label">使えるお金</h2>
-      {/* ¥ は少し小さく（D45） */}
-      <p className="home-main-amount" id="home-spendable">{sp ? <>{sp.amount < 0 ? '-' : ''}<span className="home-yen">¥</span>{Math.abs(sp.amount).toLocaleString()}</> : '¥0'}</p>
-      {/* いちばん低くなる日は、赤ペンの丸で囲む */}
-      <p className="home-main-sub" id="home-spendable-sub">{sp && pd && (sp.minDays === 0
-        ? `この先${sp.days}日で、今日がいちばん低い残高です`
-        : <>いちばん低くなるのは <span className="circled">{`${pd.getMonth() + 1}/${pd.getDate()}`}</span>（{sp.minDays}日後）<small>{sp.days}日先まで</small></>)}</p>
-      <p className="home-main-balance"><span>口座の残高（推定）</span><span className="home-leader" aria-hidden="true"></span>
-        <span id="home-balance" className={bal !== undefined && bal < 0 ? 'negative' : undefined}>{bal === undefined ? '¥0' : yenSigned(bal)}</span></p>
-      <p className="home-main-note">現金の支出は、ATM で引き出したときに口座から引いています</p>
-    </section>
+    <Panel icon="cal" title="月ごとの残高（低い〜高い）" className="s-months" id="home-months">
+      {shown.map(m => {
+        const a = pc(m.lo), b = Math.max(pc(m.hi), a + 3), bp = a / Math.max(1, 100 - (b - a)) * 100, ki = m.kind ? kindIcon(m.kind) : { icon: 'wallet' as IconName, k: 'now' as const };
+        return (
+          <div key={m.key} className="s-mrow" aria-label={`${m.label} 低いとき ${fmt(m.lo)}円、高いとき ${fmt(m.hi)}円`}>
+            <span className="s-m">{m.label}</span><span className={'ek-' + ki.k}><Icon name={ki.icon} /></span><span className="s-lo num">{man(m.lo)}</span>
+            <span className="s-track" aria-hidden="true"><span className="s-fill" style={{ left: `${a.toFixed(1)}%`, right: `${(100 - b).toFixed(1)}%`, backgroundSize: `${(10000 / (b - a)).toFixed(1)}% 100%`, backgroundPosition: `${bp.toFixed(1)}% 0` }} />
+              {m.now !== undefined && <span className="s-now" style={{ left: `${pc(m.now).toFixed(1)}%` }} />}</span>
+            <span className="num">{man(m.hi)}</span>
+          </div>
+        );
+      })}
+    </Panel>
   );
 }
 
-function HomeBody() {
-  const rows = currentRows(), sp = MoneyCalc.spendable(rows, getToday()), bal = estimateAcct();
-  useMascot(sp.amount);
-  const alerts = homeAlerts();
-  const moreRef = useRef<HTMLButtonElement>(null);
-  const upcoming = MoneyCalc.upcoming(rows, getToday(), 14);
-  return <>
-    <HomeMain sp={sp} bal={bal} />
-    {/* タスクの1行（D10）。今日・期限切れがあるときだけ出す。押すと、開いたときと同じ一覧を開く */}
-    <HomeTasks />
-    <div className="home-actions">
-      <button className="btn primary quick-ledger" id="home-add-ledger" onClick={() => openLedgerModal()}><span className="home-plus" aria-hidden="true">＋</span>支出を記録</button>
-      <button className="btn quick-plan" id="home-add-plan" onClick={() => openPlanModal()}>予定を追加</button>
-      <button className="btn sumi quick-wd" id="home-open-atm" onClick={() => openWd()}>ATM</button>
-    </div>
-    {/* Muse などからの提案（D46）。承認待ちがあるときだけ出す */}
-    <HomeProposals />
-    {/* 今日のお知らせ。行が多い日（月末など）は、傾けずに貼る（長い文は、傾けると読みにくい） */}
-    <div id="alerts-home">
-      {!!alerts.length && (
-        <aside className={'fusen home-alerts' + (alerts.length > 2 ? ' flat' : '')} aria-labelledby="home-alerts-title">
-          <h2 className="fusen-title" id="home-alerts-title">今日のお知らせ</h2>
-          <ul>{alerts}</ul>
-        </aside>
-      )}
-    </div>
-    {/* これからのお金の動き（D11: 2週間の給料・引き落とし・予定など。src/money.ts の upcoming）。
-        方眼に書いた行（D45）。種類は名前の前に小さく印刷の字で書き、入るお金は青インク、出るお金は墨で書く */}
-    <section className="card home-upcoming" aria-labelledby="home-upcoming-title">
-      <h2 className="st" id="home-upcoming-title">これからのお金の動き <span className="home-st-note">（2週間）</span></h2>
-      <ul className="up-list" id="home-upcoming">
-        {upcoming.length ? upcoming.map((e, i) => {
-          const dt = ds2d(e.date), kind = UPCOMING_KIND[e.kind] || '';
-          return (
-            <li key={i} className="up-row"><span className="up-date">{`${md(dt)}(${DAYS[dt.getDay()]})`}</span>
-              <span className="up-label">{kind && <small className="up-kind">{kind}</small>}{eventLabel(e)}</span>
-              <span className={'up-amount ' + (e.amount < 0 ? 'out' : 'in')}>{`${e.amount < 0 ? '−' : '+'}¥${Math.abs(e.amount).toLocaleString()}`}</span></li>
-          );
-        }) : <li className="empty">この2週間、口座のお金の動きはありません</li>}
-      </ul>
-    </section>
-    {/* くわしく（D11）: 押すと下から画面が出る */}
-    <button ref={moreRef} type="button" className="btn home-tasks home-more-btn" id="home-more-btn" aria-haspopup="dialog" onClick={() => homeMoreStore.set({ open: true, opener: moreRef.current })}>
-      <span className="home-more-copy"><span className="home-more-title">くわしく見る</span><span className="home-more-hint">残高の推移・90日のお金の動き・予算</span></span>
-      <span className="home-tasks-more" aria-hidden="true">›</span>
-    </button>
-  </>;
+// ---------- 4つの四角 ----------
+/** 給料日まで（次にお金が入る日までの日数。前の同じ日からの進みを弧で見せる） */
+function PayTile({ tl }: { tl: MoneyCalc.TimelineRow[] }) {
+  const next = tl.find(r => isIncome(r.kind));
+  if (!next) {
+    return <Panel as="div" icon="coin" title="給料日まで" className="s-tile"><span className="s-tv">—</span><span className="s-tf">これから90日、入ってくるお金の予定はありません</span></Panel>;
+  }
+  const today = ds2d(getToday()), nd = ds2d(next.date);
+  const days = Math.round((nd.getTime() - today.getTime()) / 86400000);
+  const prev = new Date(nd.getFullYear(), nd.getMonth() - 1, nd.getDate());
+  const period = Math.max(1, Math.round((nd.getTime() - prev.getTime()) / 86400000));
+  const k = Math.max(0, Math.min(1, 1 - days / period));
+  const names = [...new Set(tl.filter(r => r.date === next.date && isIncome(r.kind)).map(r => (r.kind === 'salary' ? '給料' : r.label)))].join('と');
+  return (
+    <Panel as="div" icon="coin" title="給料日まで" className="s-tile" id="home-payday">
+      <span className="s-tv">{days}<small>日</small></span>
+      <Arc k={k} />
+      <span className="s-tf">{mdw(nd)} {names}</span>
+    </Panel>
+  );
 }
 
-// ---------- くわしく（D11・#71）: 残高の推移・これから90日のお金の動き・今月の予算の進み・着地の予想 ----------
-const homeMoreStore = createStore<SheetOpen>({ open: false });
-const closeHomeMore = (): void => homeMoreStore.set(s => (s.open ? { open: false } : s));
+/** 給料日までの弧（前の給料日から次の給料日までの、いまの位置） */
+function Arc({ k }: { k: number }) {
+  const P = 'M0 44C40 44 50 6 80 6C110 6 120 44 160 44';
+  const bez = (q: number, p: number[]): number => { const u = 1 - q; return u * u * u * p[0] + 3 * u * u * q * p[1] + 3 * u * q * q * p[2] + q * q * q * p[3]; };
+  const tx = k * 160;
+  let dot = [0, 44], best = 1e9;
+  for (const [xs, ys] of [[[0, 40, 50, 80], [44, 44, 6, 6]], [[80, 110, 120, 160], [6, 6, 44, 44]]]) {
+    for (let q = 0; q <= 1; q += 0.01) { const x = bez(q, xs), dd = Math.abs(x - tx); if (dd < best) { best = dd; dot = [x, bez(q, ys)]; } }
+  }
+  return (
+    <svg className="s-arc" viewBox="0 0 160 50" aria-hidden="true">
+      <defs><clipPath id="s-clip"><rect width={dot[0].toFixed(1)} height="50" /></clipPath></defs>
+      <line className="s-hz" x1="0" x2="160" y1="30" y2="30" />
+      <path className="s-arc-bg" d={P} /><path className="s-arc-fg" clipPath="url(#s-clip)" d={P} />
+      <circle className="s-arc-dot" cx={dot[0].toFixed(1)} cy={dot[1].toFixed(1)} r="5" />
+    </svg>
+  );
+}
+
+/** 今日の予定（いちばん早いもの。ほかにもあれば件数） */
+function PlanTile() {
+  const plans = plansOnDay(rowsOf('plans'), getToday()).filter(p => !p.done);
+  const p = plans[0];
+  return (
+    <Panel as="div" icon="bell" title="今日の予定" className="s-tile" id="home-plan-tile">
+      {p ? <>
+        <span className="s-tv s-tv2">{p.title}</span>
+        <span className="s-tt">{p.start_time ? `${hhmm(p.start_time)}から` : '終日'}{plans.length > 1 ? `・ほか${plans.length - 1}件` : ''}</span>
+        <span className="s-tf">{(p.budget || 0) > 0 ? `予算 ¥${fmt(p.budget || 0)}` : '予算なし'}</span>
+      </> : <>
+        <span className="s-tv s-tv2">なし</span>
+        <span className="s-tf">今日の予定はありません</span>
+      </>}
+    </Panel>
+  );
+}
+
+// ---------- くわしく（D11・#71）: これから90日のお金の動き・今月の予算の進み・着地の予想 ----------
+const moreStore = createStore(false);
+function MoreButton() {
+  return (
+    <button type="button" className="s-panel s-more" id="home-more-btn" aria-haspopup="dialog" onClick={() => moreStore.set(true)}>
+      <span className="grow"><b>くわしく見る</b><small>90日のお金の動き・今月の予算・月末の予想</small></span><Icon name="chev" className="i chev" />
+    </button>
+  );
+}
 
 export function HomeMore() {
-  const s = useStore(homeMoreStore);
+  const open = useStore(moreStore);
   return (
-    <Sheet open={s.open} opener={s.opener} onClose={closeHomeMore} className="sheet home-more" id="home-more" aria-labelledby="home-more-title">
-      <div className="sheet-head">
-        <h2 id="home-more-title">くわしく見る</h2>
-        <button type="button" className="icon-btn" id="home-more-close" aria-label="閉じる" onClick={closeHomeMore}><CloseIcon /></button>
-      </div>
-      {/* 中身は、開いているときだけ描く（グラフは見えていないと大きさが決まらないため） */}
-      {s.open && <HomeMoreBody />}
-    </Sheet>
+    <BottomSheet open={open} onClose={() => moreStore.set(false)} title="くわしく" id="home-more">
+      <div className="sh-body">{open && <MoreBody />}</div>
+    </BottomSheet>
   );
 }
 
-function HomeMoreBody() {
+function MoreBody() {
   useAppState();
-  return <>
-    <BalanceChart />
-    <Timeline />
-    <Budget />
-    <Landing />
-  </>;
+  return <><Landing /><Budget /><Timeline /></>;
 }
 
-// 残高の推移のグラフ（D45 の追記。docs/DESIGN.md の「グラフ」）。Chart.js の折れ線で描く。
-// - 線は青インク、線の下をうすく塗る。0 を下回る所は、線も塗りも赤ペン。¥0 は赤ペンの点線
-// - 点は今日・お金が動いた日・いちばん低い日（赤ペンの大きい点）
-// - 線を押すと、その日の残高と、その日のお金の動きが付箋の吹き出しに出る
-// - 色と書体は css/base.css のトークンを読む（夜のノートに切り替わったとき・手書きの書体が届いたときに描き直す）
-function rgba(color: string, a: number): string {
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
-  return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : color;
-}
-const yenTick = (v: number): string => { const a = Math.abs(v); return (v < 0 ? '-' : '') + (a >= 10000 ? `${Math.round(a / 1000) / 10}万` : `¥${a.toLocaleString()}`); };
-
-function drawBalanceChart(canvas: HTMLCanvasElement): { destroy(): void } | null {
-  const { labels, balances, marks, lowIndex } = buildBalanceSeries();
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const c = { paper: token('--paper') || '#FFFFFF', grid: token('--grid-strong') || '#B4CCE0', ink: token('--ink') || '#2045A8', red: token('--red') || '#E0283B', sumi: token('--sumi') || '#2A2E36', soft: token('--sumi-soft') || '#6A707C', fusen: token('--fusen') || '#FFE45C', onFusen: token('--on-fusen') || '#2A2E36', hand: token('--hand') || 'sans-serif' };
-  const font = (size: number) => ({ family: c.hand, weight: 600, size });
-  const showLow = lowIndex > 0;
-  return new Chart(ctx, { type: 'line', data: { labels, datasets: [
-    { label: '口座の残高', data: balances, borderWidth: 2.5, tension: 0.1,
-      pointRadius: balances.map((_b, i) => i === lowIndex && showLow ? 6 : i === 0 ? 4.5 : marks[i].length ? 3 : 0),
-      pointHoverRadius: 6,
-      pointBackgroundColor: balances.map((b, i) => i === 0 ? c.paper : (i === lowIndex && showLow) || b < 0 ? c.red : c.ink),
-      pointBorderColor: balances.map((b, i) => (i === lowIndex && showLow) || b < 0 ? c.red : c.ink),
-      pointBorderWidth: balances.map((_b, i) => i === 0 ? 2 : 1),
-      fill: { target: 'origin', above: rgba(c.ink, 0.10), below: rgba(c.red, 0.14) },
-      segment: { borderColor: (s: { p0DataIndex: number }) => { const i = s.p0DataIndex; return balances[i] < 0 || balances[i + 1] < 0 ? c.red : c.ink; } } },
-    { data: balances.map(() => 0), borderColor: rgba(c.red, 0.55), borderDash: [4, 4], borderWidth: 1.2, pointRadius: 0, pointHoverRadius: 0, fill: false },
-  ] }, options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
-    plugins: { legend: { display: false },
-      tooltip: { backgroundColor: c.fusen, titleColor: c.onFusen, bodyColor: c.onFusen, titleFont: font(13), bodyFont: font(13), cornerRadius: 0, padding: 9, displayColors: false, borderColor: 'rgba(0,0,0,.12)', borderWidth: 1,
-        filter: (t: { datasetIndex: number }) => t.datasetIndex === 0,
-        callbacks: { title: (t: { dataIndex: number }[]) => labels[t[0].dataIndex],
-          label: (t: { raw: number }) => `残高 ${yenSigned(t.raw)}`,
-          afterBody: (t: { dataIndex: number }[]) => { const i = t[0].dataIndex; return i === lowIndex && showLow ? ['▼ ここがいちばん低い', ...marks[i]] : marks[i]; } } } },
-    scales: { x: { grid: { display: false }, border: { color: c.sumi, width: 1.5 }, ticks: { color: c.sumi, font: font(11), maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
-      y: { grid: { color: c.grid, drawTicks: false }, border: { display: false }, ticks: { color: c.soft, font: font(11.5), padding: 6, maxTicksLimit: 6, callback: yenTick } } } } });
-}
-
-function BalanceChart() {
-  useAppState();
-  const { balances } = buildBalanceSeries();
-  const ref = useChart(drawBalanceChart, [getVersion()]);
-  return (
-    <section className="home-more-sec" aria-labelledby="home-chart-title">
-      <h3 className="tape-label bleed" id="home-chart-title">残高の推移（今後90日）</h3>
-      <p className="home-more-note">給料・カード・毎月のお金・予定（カード払い以外）を入れた見込み</p>
-      <p className="home-more-note">線を押すと、その日の残高とお金の動きが出ます</p>
-      {/* 青インクの折れ線（D45 の追記） */}
-      <div className="chart-wrap home-chart"><canvas ref={ref} id="balance-chart" role="img" aria-label="今後90日の口座の残高の推移"></canvas></div>
-      <div id="balance-warn">{balances.some(b => b < 0) && <p className="redpen home-warn">この期間に、残高がマイナスになる日があります</p>}</div>
-    </section>
-  );
-}
-
-// これから90日のお金の動き（D22）。金銭出納帳の形で、日付順に、その日の終わりの残高を添える（D45）。
-// 月が変わるところにマステの見出し、同じ日の2行目からは「〃」。残高のいちばん低い日は、赤ペンの丸で囲む
+/** これから90日のお金の動き（D22）。日付順に、その日の終わりの残高を添える。いちばん低い日に印 */
 function Timeline() {
   const { start, rows } = MoneyCalc.timeline(currentRows(), getToday());
   const items: ReactNode[] = [];
-  let month = -1, prevDate = '';
+  let month = -1;
   rows.forEach((e, i) => {
-    const dt = ds2d(e.date), kind = UPCOMING_KIND[e.kind] || '';
-    if (dt.getMonth() !== month) { month = dt.getMonth(); prevDate = ''; items.push(<li key={'m' + i} className="cash-month"><span className="tape-label">{month + 1}月</span></li>); }
-    const date = e.date === prevDate
-      ? <span className="d same"><span aria-hidden="true">〃</span><span className="sr-only">{md(dt)}</span></span>
-      : <span className="d">{md(dt)}</span>;
-    prevDate = e.date;
+    const dt = ds2d(e.date), kind = KIND_LABEL[e.kind] || '';
+    if (dt.getMonth() !== month) { month = dt.getMonth(); items.push(<h4 key={'m' + i} className="tl-month">{month + 1}月</h4>); }
     items.push(
-      <li key={i}>{date}
-        {/* 内容の欄はせまいので、カードの引き落としは「カード Aカード」と書く（種類の字で引き落としと分かる） */}
-        <span className="what">{kind && <small>{kind}</small>}{e.kind === 'card_bill' ? e.label : eventLabel(e)}</span>
-        <span className={'amt ' + (e.amount < 0 ? 'out' : 'in')}>{signed(e.amount)}</span>
-        <span className={'bal' + (e.balance !== null && e.balance < 0 ? ' neg' : '') + (e.lowest ? ' lowest' : '')}>{e.balance !== null && <>
-          <span className="sr-only">残高 </span>{e.lowest ? <><span className="circled">{plain(e.balance)}</span><span className="sr-only">（いちばん低い）</span></> : plain(e.balance)}</>}</span>
-      </li>);
+      <div key={i} className={'tl-row' + (e.lowest ? ' low' : '')}>
+        <span className="tl-d">{md(dt)}</span>
+        <span className="tl-what">{kind && <small>{kind}</small>}{e.kind === 'card_bill' ? e.label : eventLabel(e)}</span>
+        <span className={'tl-amt num ' + (e.amount < 0 ? 'out' : 'in')}>{(e.amount < 0 ? '−' : '+') + fmt(Math.abs(e.amount))}</span>
+        <span className={'tl-bal num' + (e.balance !== null && e.balance < 0 ? ' neg' : '')}>{e.balance !== null && <><span className="sr-only">残高 </span>{(e.balance < 0 ? '−' : '') + fmt(Math.abs(e.balance))}{e.lowest && <span className="sr-only">（いちばん低い）</span>}</>}</span>
+      </div>);
   });
   return (
-    <section className="home-more-sec" aria-labelledby="home-forecast-title">
-      <div className="home-more-head"><h3 className="tape-label bleed" id="home-forecast-title">これから90日のお金の動き</h3><span className="home-count" id="forecast-count">{`${rows.length}件`}</span></div>
-      <ul className="cash" id="forecast-content">
-        <li className="cash-cols" aria-hidden="true"><span>日付</span><span>内容</span><span>金額</span><span>残高</span></li>
-        <li className="cash-start"><span className="d">{md(ds2d(getToday()))}</span><span className="what">口座の残高（推定）</span><span></span>
-          <span className={'bal strong' + (start < 0 ? ' neg' : '')}><span className="sr-only">残高 </span>{plain(start)}</span></li>
+    <section className="more-sec" aria-labelledby="home-forecast-title">
+      <h3 className="wk-h" id="home-forecast-title">これから90日のお金の動き<span id="forecast-count">{`${rows.length}件`}</span></h3>
+      <div className="group tl" id="forecast-content">
+        <div className="tl-row start"><span className="tl-d">{md(ds2d(getToday()))}</span><span className="tl-what">口座の残高（推定）</span><span /><span className={'tl-bal num' + (start < 0 ? ' neg' : '')}>{(start < 0 ? '−' : '') + fmt(Math.abs(start))}</span></div>
         {items}
-        {!rows.length && <li className="empty">この先90日、口座のお金の動きはありません</li>}
-      </ul>
+        {!rows.length && <p className="foot">この先90日、口座のお金の動きはありません</p>}
+      </div>
     </section>
   );
 }
@@ -357,48 +450,47 @@ function Budget() {
   const lexp = inMonth(rowsOf('ledger_entries'), gY(), gM()).filter(l => l.kind === 'expense').reduce((a, l) => a + l.amount, 0);
   const bud = currentSettings().budget || 0, pct = bud > 0 ? Math.min(100, Math.round(lexp / bud * 100)) : 0;
   return (
-    <section className="home-more-sec" aria-labelledby="home-budget-title">
-      <h3 className="tape-label bleed" id="home-budget-title">今月の予算の進み</h3>
-      <p className="home-bud"><span id="h-budused">{'支出 ¥' + lexp.toLocaleString()}</span><span id="h-budlbl">{'予算 ¥' + bud.toLocaleString()}</span></p>
-      {/* 8割を超えたら、赤ペンの色にする（色は css/screens/home.css） */}
-      <div className="pwrap home-bud-bar"><div className={'pbar' + (pct > 80 ? ' over' : '')} id="h-prog" style={{ width: pct + '%' }}></div></div>
+    <section className="more-sec" aria-labelledby="home-budget-title">
+      <h3 className="wk-h" id="home-budget-title">今月の予算の進み<span>{bud > 0 ? `${pct}%` : ''}</span></h3>
+      <div className="group bud">
+        <p className="bud-line"><span id="h-budused">{'支出 ¥' + fmt(lexp)}</span><span id="h-budlbl">{'予算 ¥' + fmt(bud)}</span></p>
+        <div className="bud-track" role="progressbar" aria-label="今月の予算の進み" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><div className={'bud-fill' + (pct > 80 ? ' over' : '')} id="h-prog" style={{ width: pct + '%' }} /></div>
+      </div>
     </section>
   );
 }
 
 // 「¥18.5万」の形（1万未満は「¥3,400」）。予想は目安なので、細かい桁は出さない
 const yenMan = (v: number): string => Math.abs(v) < 10000 ? '¥' + Math.round(v).toLocaleString() : '¥' + (Math.round(v / 1000) / 10).toLocaleString() + '万';
-// 今月の着地の予想（D49）。いまの支出・予想・幅を文字で、棒に「いま」「予想」「予算」の位置を出す。計算は src/analysis.ts の monthEndForecast
+/** 今月の着地の予想（D49）。いまの支出・予想・幅を文字で、棒に「いま」「予想」「予算」の位置を出す。計算は src/analysis.ts の monthEndForecast */
 function Landing() {
   const f = monthEndForecast(ledgerEntries(currentRows()), getToday());
   let body: ReactNode;
-  if (!f) body = <p className="home-more-note">先月までの家計簿がたまると、予想が出ます</p>;
+  if (!f) body = <p className="foot">先月までの家計簿がたまると、予想が出ます</p>;
   else {
     const bud = currentSettings().budget || 0;
     const scale = Math.max(f.forecastHigh, bud, 1), pct = (v: number): string => (Math.min(100, v / scale * 100)).toFixed(1) + '%';
     const over = bud > 0 ? f.forecast - bud : 0;
     const nextDay = gD() + 1, dim = new Date(gY(), gM() + 1, 0).getDate();
-    const basis = nextDay > dim ? '今日で月末なので、いまの支出がそのまま着地です' : `過去${f.months}か月の、${nextDay}日〜月末の支出の平均（¥${f.typical.toLocaleString()}）を足した見込み`;
+    const basis = nextDay > dim ? '今日で月末なので、いまの支出がそのまま着地です' : `過去${f.months}か月の、${nextDay}日〜月末の支出の平均（¥${fmt(f.typical)}）を足した見込み`;
     body = <>
-      <p className="landing-line"><span>{`いま ¥${f.spent.toLocaleString()}`}</span><span className="landing-arrow" aria-hidden="true">→</span><span>月末は <b>{`約${yenMan(f.forecast)}`}</b></span></p>
-      {/* 幅は、少ない月と多い月で違うときだけ出す（過去の月が1つだけなら同じになる） */}
+      <p className="landing-line"><span>{`いま ¥${fmt(f.spent)}`}</span><span className="landing-arrow" aria-hidden="true">→</span><span>月末は <b>{`約${yenMan(f.forecast)}`}</b></span></p>
       {yenMan(f.forecastLow) !== yenMan(f.forecastHigh) && <p className="landing-range">{`（${yenMan(f.forecastLow)}〜${yenMan(f.forecastHigh)}）`}</p>}
-      <div className="landing-bar" role="img" aria-label={`いまの支出 ${f.spent.toLocaleString()}円、予想 ${f.forecast.toLocaleString()}円${bud > 0 ? '、予算 ' + bud.toLocaleString() + '円' : ''}`}>
-        <span className="landing-range-band" style={{ left: pct(f.forecastLow), width: `calc(${pct(f.forecastHigh)} - ${pct(f.forecastLow)})` }}></span>
-        <span className="landing-spent" style={{ width: pct(f.spent) }}></span>
-        <span className="landing-mark forecast" style={{ left: pct(f.forecast) }}></span>
-        {bud > 0 && <span className="landing-mark budget" style={{ left: pct(bud) }}></span>}
+      <div className="landing-bar" role="img" aria-label={`いまの支出 ${fmt(f.spent)}円、予想 ${fmt(f.forecast)}円${bud > 0 ? '、予算 ' + fmt(bud) + '円' : ''}`}>
+        <span className="landing-range-band" style={{ left: pct(f.forecastLow), width: `calc(${pct(f.forecastHigh)} - ${pct(f.forecastLow)})` }} />
+        <span className="landing-spent" style={{ width: pct(f.spent) }} />
+        <span className="landing-mark forecast" style={{ left: pct(f.forecast) }} />
+        {bud > 0 && <span className="landing-mark budget" style={{ left: pct(bud) }} />}
       </div>
-      <p className="landing-legend"><span className="k spent">いま</span><span className="k forecast">予想</span>{bud > 0 && <span className="k budget">{`予算 ¥${bud.toLocaleString()}`}</span>}</p>
+      <p className="landing-legend"><span className="k spent">いま</span><span className="k forecast">予想</span>{bud > 0 && <span className="k budget">{`予算 ¥${fmt(bud)}`}</span>}</p>
       {bud > 0 && (over > 0 ? <p className="landing-verdict over">{`予算を 約${yenMan(over)} こえそう`}</p> : <p className="landing-verdict">{`予算に 約${yenMan(-over)} 余りそう`}</p>)}
-      <p className="home-more-note">{basis}</p>
+      <p className="foot">{basis}</p>
     </>;
   }
   return (
-    <section className="home-more-sec" aria-labelledby="home-landing-title">
-      <h3 className="tape-label bleed" id="home-landing-title">今月の着地の予想</h3>
-      {/* 月末の支出の予想（D49） */}
-      <div id="h-landing">{body}</div>
+    <section className="more-sec" aria-labelledby="home-landing-title">
+      <h3 className="wk-h" id="home-landing-title">今月の着地の予想</h3>
+      <div className="group landing" id="h-landing">{body}</div>
     </section>
   );
 }

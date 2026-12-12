@@ -20,7 +20,7 @@ export function unmountReact(el: Element): void {
 
 // ---------- タブに属さない部品（シート・ダイアログなど） ----------
 // index.html に枠を足さずに、body の直下に名前ごとの枠を1つ作って描く。
-// 例（シート）: 開くときに mountReactLayer('mascot-sheet', <Sheet onClose={() => unmountReactLayer('mascot-sheet')} />)。
+// 例: 開くときに mountReactLayer('layer-id', <Something onClose={() => unmountReactLayer('layer-id')} />)。
 // 中で state を読む部品は useAppState（src/react/use-app-state.ts）を使えば、データが変わったときに自分で描き直される
 
 function layerElement(name: string): HTMLElement | null {

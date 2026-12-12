@@ -1,0 +1,88 @@
+/* タスク（追加の欄・期限とタグのボタン・一覧）（D51。見本 docs/design/ios-mock.html から）。この画面だけで使う部品 */
+@layer components{
+/* タスク */
+.t-add{display:flex;align-items:center;gap:8px;height:54px;padding:0 5px 0 20px;border-radius:27px;background:var(--pill);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 .5px var(--pill-edge),inset 0 1px 0 var(--pill-edge);margin-bottom:10px}
+.t-add:focus-within{box-shadow:inset 0 0 0 1.5px var(--label)}
+.t-add input{flex:1;height:100%;border:0;background:none;outline:none;color:var(--label);font-size:17px}
+.t-add input::placeholder{color:var(--label-2)}
+.t-add .gcirc{width:44px;height:44px}
+.chips{display:flex;align-items:center;gap:8px;overflow-x:auto;margin:0 -16px 8px;padding:2px 16px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip-l{flex:none;font-size:13px;font-weight:600;color:var(--label-2);margin-right:2px}
+.chip{flex:none;height:34px;padding:0 14px;border-radius:17px;font-size:15px;font-weight:600;background:var(--hl2);color:var(--label);transition:transform .14s var(--out),background-color .2s,color .2s}
+.chip[aria-checked=true]{background:var(--pri-bg);color:var(--pri-fg)}
+.chip:active{transform:scale(.95)}
+.chip-date{height:34px;border:0;border-radius:17px;padding:0 12px;background:var(--hl2);color:var(--label);font-size:16px}
+.tg-h{display:flex;align-items:center;justify-content:space-between;padding:12px 0 6px;font-size:15px;font-weight:600}
+.tg-h .num{font-weight:500;color:var(--label-2)}
+.tg-h.late{color:var(--red)}
+.tg-h .i{width:17px;height:17px;stroke-width:2.2;margin-right:5px;vertical-align:-3px}
+.tr{transition:opacity .35s ease}
+.tr .circ{position:relative;width:26px;height:26px;box-shadow:inset 0 0 0 1.8px var(--label-2);transition:background-color .2s,box-shadow .2s,transform .14s var(--out)}
+.tr .circ::before{content:"";position:absolute;inset:-12px}
+.tr .circ:active{transform:scale(.9)}
+.tr.done .grow>span{text-decoration:line-through;color:var(--label-2)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:9px;background:var(--hl2);color:var(--label-2);margin-left:6px;vertical-align:1px}
+.small.red,.grow small.red{color:var(--red)}
+.fold{display:flex;align-items:center;gap:6px;height:44px;padding:0 4px;font-size:15px;font-weight:600;color:var(--label-2)}
+.fold .i{width:18px;height:18px;stroke-width:2.4;transition:transform .3s var(--ease)}
+.fold[aria-expanded=true] .i{transform:rotate(90deg)}
+
+/* タスク: 書きはじめると、期限とタグのボタンが出る */
+.t-opts{display:none;margin-top:12px}
+.t-box.open .t-opts{display:block;animation:tk-fade .2s ease}
+@keyframes tk-fade{from{opacity:0}}
+.t-box.open .t-filt{display:none}
+.t-filt{margin-top:12px}
+.t-opts .chips{flex-wrap:wrap;overflow:visible;row-gap:8px}
+.chip .i{width:15px;height:15px;stroke-width:2.4;margin:0 3px 0 -4px;vertical-align:-2px}
+.chip-new{background:none;border:1.5px dashed var(--label-3);color:var(--label-2)}
+.chip-in{flex:none;width:9em;height:34px;border:1.5px solid var(--label);border-radius:17px;padding:0 13px;background:var(--hl2);color:var(--label);font-size:16px;outline:none}
+.chip-in::placeholder{color:var(--label-2)}
+.tr-b{display:flex;flex-direction:column;justify-content:center;align-self:stretch;min-width:0;padding:0;text-align:left;color:inherit}
+.tr-b small>.tag:first-child{margin-left:0}
+.g-l{font-size:13px;font-weight:600;color:var(--label-2);padding:12px 16px 0}
+.chips.wrap{flex-wrap:wrap;overflow:visible;margin:0;padding:10px 16px 14px}
+.tk-memo{resize:none;font:inherit;color:var(--label);min-height:4.6em;line-height:1.45}
+.tk-del{width:100%;margin-top:20px;background:var(--fill);color:var(--red)}
+
+/* ここから下は、見本にない所（アプリだけの機能）を、見本の部品に合わせて足したもの */
+/* 長い名前・区切りのない英数字でも、行からはみ出さない */
+.tr-b>span{overflow-wrap:anywhere}
+.tr-b small{overflow-wrap:anywhere}
+.tr-b small>span:first-child:not(.tag){margin-right:2px}
+.tr .circ{transition:background-color .2s,box-shadow .2s,transform .14s var(--out)}
+/* 名前を押している間だけ、行の地を濃くする（押した先が開くことがわかるように。button.rowline と同じ） */
+.tr{transition:opacity .35s ease,background-color .15s}
+.tr:has(.tr-b:active){background:var(--pnl-on);transition:none}
+/* 長いタグは1行で切る（折り返すと、丸い札の高さからはみ出す） */
+.chips .chip{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tr.done .tr-b small{color:var(--label-3)}
+.fold{width:100%}
+.task-folded-note{margin:-2px 16px 10px}
+.task-empty{line-height:1.5}
+/* シートの中の日付の欄（「日付…」を選んだとき） */
+.task-sheet .row input[type=date]{font-size:17px}
+.task-sheet .row select.plain{flex:0 1 auto;max-width:62%;font-size:17px;text-overflow:ellipsis}
+.task-sheet .sh-body>.foot{margin-top:7px}
+
+/* 開いたときの「今日のタスク」（D10）。見出しの下に今日の日付。一覧はシートの中で縦に送る */
+.tk-startup .sh-bar h2{display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.tk-startup .sh-bar h2 small{font-size:12px;font-weight:500;color:var(--label-2)}
+.tk-st-list{padding-top:12px}
+.sheet .tk-grp{padding:0 16px 2px;margin-top:0}
+.sheet .tk-grp+.tk-grp{margin-top:12px}
+.tk-grp .tg-h{padding-top:10px;margin:0}
+.tk-st-foot{flex:none;display:flex;flex-direction:column;gap:6px;padding:4px 16px 14px}
+.tk-all{width:100%}
+.tk-hide{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 4px;font-size:15px;color:var(--label-2)}
+.tk-hide label{flex:1;cursor:pointer}
+
+/* ホームの四角（2×2 の1つ）。.s-tile の display:flex は、あとに書かれた .s-panel{display:block}（app.css）に負けるので、強くする */
+.s-panel.home-tasks{display:flex;flex-direction:column}
+.home-tasks .s-tv{font-variant-numeric:tabular-nums}
+}
+@media (prefers-reduced-motion:reduce){
+.t-box.open .t-opts{animation:none}
+.fold .i,.tr .circ,.chip{transition:none}
+}

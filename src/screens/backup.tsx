@@ -1,7 +1,7 @@
-// データの書き出し・読み込みの画面（D13・D50）。ファイルの形は src/backup.ts。
-// 設定の「データの書き出し・読み込み」から使う。
+// データの書き出し・読み込み（D13・D50・D51）。ファイルの形は src/backup.ts。
+// 設定の「書き出しと読み込み」のページから使う。
 // - 書き出し: 今の行（サーバーの写しに送信待ちを重ねたもの。画面に出ている内容）を JSON のファイルにする
-// - 読み込み: 今のデータを全部、ファイルの中身に置き換える（DB の public.import_backup。直前の状態は写しに残る）
+// - 読み込み: 今のデータを全部、ファイルの中身に置き換える（DB の public.import_backup。直前の状態は写しに残る）。置き換える前に、シートで件数を見せて確かめる
 import { useRef, useState } from 'react';
 import { state } from '../state.ts';
 import { currentRows, flushOutbox, loadRemote, TABLE_LABELS } from '../sync.ts';
@@ -11,7 +11,7 @@ import { buildExport, parseImport, compareCounts, type ParsedImport } from '../b
 import { toast, downloadJson } from '../ui.ts';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
-import { CloseIcon, Sheet } from '../react/parts.tsx';
+import { BottomSheet, GlassButton, Group, Ico, Icon } from '../react/parts.tsx';
 
 function errorMessage(e: unknown): string {
   const m = e && typeof e === 'object' ? (e as { message?: unknown }).message : undefined;
@@ -26,16 +26,15 @@ export function backupTimeLabel(iso: string | null | undefined): string {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** 確かめの画面に出している、読み込むファイル（parseImport の結果） */
-const importStore = createStore<{ open: boolean; seq: number; opener: HTMLElement | null; fileName: string; pending: ParsedImport | null }>(
-  { open: false, seq: 0, opener: null, fileName: '', pending: null });
-const closeImportSheet = (): void => importStore.set(s => (s.open ? { ...s, open: false, pending: null } : s));
+/** 確かめのシートに出している、読み込むファイル（parseImport の結果） */
+const importStore = createStore<{ open: boolean; seq: number; fileName: string; pending: ParsedImport | null; running: boolean }>(
+  { open: false, seq: 0, fileName: '', pending: null, running: false });
+const closeImportSheet = (): void => importStore.set(s => (s.open && !s.running ? { ...s, open: false } : s));
 
-/** 設定の「データの書き出し・読み込み」 */
+/** 設定の「書き出しと読み込み」 */
 export function BackupSection() {
   const [err, setErr] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
-  const importBtn = useRef<HTMLButtonElement>(null);
   const exportBackup = (): void => {
     let file;
     try { file = buildExport(currentRows(), TABLES, new Date().toISOString()); } catch (e) { setErr(errorMessage(e)); return; }
@@ -49,41 +48,39 @@ export function BackupSection() {
     input.value = ''; // 同じファイルを続けて選んでも、選んだことがわかるように
     input.click();
   };
-  // ファイルを選んだ: 中身を確かめてから、確かめの画面を出す（まだ何も書かない）
+  // ファイルを選んだ: 中身を確かめてから、確かめのシートを出す（まだ何も書かない）
   const read = async (input: HTMLInputElement): Promise<void> => {
     const f = input.files && input.files[0];
     if (!f) return;
     let pending: ParsedImport;
     try { pending = parseImport(await f.text(), TABLES); } catch (e) { setErr(`読み込めません: ${errorMessage(e)}`); return; }
     setErr('');
-    importStore.set(s => ({ open: true, seq: s.seq + 1, opener: importBtn.current, fileName: f.name, pending }));
+    importStore.set(s => ({ open: true, seq: s.seq + 1, fileName: f.name, pending, running: false }));
   };
-  return (
-    <section className="card set-part"><h2 className="tape-label bleed">データの書き出し・読み込み</h2>
-      <p className="backup-note">すべてのデータを JSON のファイルに書き出します。何かあったときに、このファイルを読み込むと、書き出したときの状態に戻せます。</p>
-      <div className="backup-actions">
-        <button type="button" className="ui-btn" id="backup-export-btn" onClick={exportBackup}>書き出す</button>
-        <button ref={importBtn} type="button" className="ui-btn" id="backup-import-btn" onClick={pick}>ファイルから読み込む</button>
-      </div>
-      <input ref={fileRef} type="file" id="backup-file" accept=".json,application/json" hidden onChange={e => { void read(e.currentTarget); }} />
-      <div className="backup-err" id="backup-err" role="alert" hidden={!err}>{err}</div>
-    </section>
-  );
+  return <>
+    <Group inset={58} foot="すべてのデータを JSON のファイルに書き出します。何かあったときに、このファイルを読み込むと、書き出したときの状態に戻せます。">
+      <button type="button" className="row" id="backup-export-btn" onClick={exportBackup}><Ico name="dl" color="#30B0C7" /><span className="grow">ファイルに書き出す</span></button>
+      <button type="button" className="row" id="backup-import-btn" onClick={pick}><Ico name="up" color="#FF9500" /><span className="grow">ファイルから読み込む</span></button>
+    </Group>
+    <input ref={fileRef} type="file" id="backup-file" accept=".json,application/json" hidden onChange={e => { void read(e.currentTarget); }} />
+    <p className="set-err" id="backup-err" role="alert" hidden={!err}>{err}</p>
+  </>;
 }
 
-/** ファイルから読み込む前の確かめ */
+/** ファイルから読み込む前の確かめ（ファイルと今の件数を並べる。置き換えている間は閉じない） */
 export function ImportSheet() {
   const s = useStore(importStore);
   return (
-    <Sheet open={s.open} opener={s.opener} onClose={closeImportSheet} className="sheet" id="import-sheet" aria-labelledby="import-sheet-title" aria-describedby="import-warn">
-      <ImportBody key={s.seq} fileName={s.fileName} pending={s.pending} />
-    </Sheet>
+    <BottomSheet open={s.open} onClose={closeImportSheet} id="import-sheet" title="ファイルから読み込む" dismissible={!s.running}
+      left={<GlassButton icon="x" label="閉じる" id="import-close" disabled={s.running} onClick={closeImportSheet} />}>
+      <ImportBody key={s.seq} fileName={s.fileName} pending={s.pending} running={s.running} />
+    </BottomSheet>
   );
 }
 
-function ImportBody({ fileName, pending }: { fileName: string; pending: ParsedImport | null }) {
-  const [running, setRunning] = useState(false);
+function ImportBody({ fileName, pending, running }: { fileName: string; pending: ParsedImport | null; running: boolean }) {
   const [err, setErr] = useState('');
+  const setRunning = (running: boolean): void => importStore.set(s => ({ ...s, running }));
   // テーブルごとの件数。ファイルのほうが少ないものは、消える行があるので目立たせる
   const list = pending ? compareCounts(pending.counts, currentRows(), TABLES) : [];
   const run = async (): Promise<void> => {
@@ -112,24 +109,26 @@ function ImportBody({ fileName, pending }: { fileName: string; pending: ParsedIm
     }
   };
   return <>
-    <div className="sheet-head">
-      <h2 id="import-sheet-title">ファイルから読み込む</h2>
-      <button type="button" className="icon-btn" id="import-close" aria-label="閉じる" onClick={closeImportSheet}><CloseIcon /></button>
+    <div className="sh-body">
+      <div className="group" id="import-file">
+        {pending && <div className="row two"><span className="grow import-name">{fileName}<small>{`${backupTimeLabel(pending.exportedAt)} に書き出したファイル`}</small></span></div>}
+      </div>
+      <p className="import-warn" id="import-warn"><Icon name="alert" /><span>今のデータは、すべてこのファイルの中身に置き換わります。ファイルを書き出したあとに記録した分は消えます。読み込む直前の状態は、サーバーに写しとして90日残ります。</span></p>
+      <h3 className="sec-h">件数（ファイルのほうが少ないものは赤）</h3>
+      <div className="group">
+        <table className="import-counts" id="import-counts">
+          {pending && <>
+            <thead><tr><th scope="col"><span className="sr-only">データ</span></th><th scope="col">ファイル</th><th scope="col">今</th></tr></thead>
+            <tbody>{list.map(x => <tr key={x.table} className={x.file < x.now ? 'less' : ''}><th scope="row">{TABLE_LABELS[x.table] || x.table}</th><td className="num">{`${x.file}件`}</td><td className="num">{`${x.now}件`}</td></tr>)}</tbody>
+          </>}
+        </table>
+      </div>
+      <p className="set-err" id="import-err" role="alert" hidden={!err}>{err}</p>
     </div>
-    <div className="import-file" id="import-file">
-      {pending && <><div>{fileName}</div><div>{`${backupTimeLabel(pending.exportedAt)} に書き出したファイル`}</div></>}
-    </div>
-    <table className="import-counts" id="import-counts">
-      {pending && <>
-        <thead><tr><th scope="col"></th><th scope="col">ファイル</th><th scope="col">今</th></tr></thead>
-        <tbody>{list.map(x => <tr key={x.table} className={x.file < x.now ? 'less' : ''}><th scope="row">{TABLE_LABELS[x.table] || x.table}</th><td>{`${x.file}件`}</td><td>{`${x.now}件`}</td></tr>)}</tbody>
-      </>}
-    </table>
-    <div className="fusen flat import-warn" id="import-warn">今のデータは、すべてこのファイルの中身に置き換わります。ファイルを書き出したあとに記録した分は消えます。読み込む直前の状態は、サーバーに写しとして90日残ります。</div>
-    <div className="backup-err" id="import-err" role="alert" hidden={!err}>{err}</div>
-    <div className="import-actions">
-      <button type="button" className="ui-btn" id="import-cancel" disabled={running} onClick={closeImportSheet}>やめる</button>
-      <button type="button" className="ui-btn danger" id="import-run" disabled={running} onClick={() => { void run(); }}>{running ? '読み込んでいます…' : '置き換える'}</button>
+    {/* ボタンは、件数をスクロールしても下に見えているようにする */}
+    <div className="s-acts two import-acts">
+      <button type="button" className="s-btn s-pill" id="import-cancel" disabled={running} onClick={closeImportSheet}>やめる</button>
+      <button type="button" className="s-btn set-danger-fill" id="import-run" disabled={running} onClick={() => { void run(); }}>{running ? '読み込んでいます…' : '置き換える'}</button>
     </div>
   </>;
 }

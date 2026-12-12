@@ -14,16 +14,25 @@ import { maybeShowWeeklyReview } from './screens/weekly-review.tsx';
 
 export const TABS = ['home', 'cal', 'ledger', 'shift', 'task', 'set'] as const;
 export type Tab = typeof TABS[number];
+/** 下のタブバーにあるタブ（設定は、右上のボタンで右から重ねて開く。D51） */
+export const MAIN_TABS = ['home', 'cal', 'ledger', 'shift', 'task'] as const;
+export type MainTab = typeof MAIN_TABS[number];
 function isTab(tab: string): tab is Tab { return (TABS as readonly string[]).includes(tab); }
 
-/** 開いているタブ。seq は、タブを開くたび（同じタブを押し直したときも）に1つ上がる（開いたときに読み直す画面のため） */
-export const navStore = createStore<{ tab: Tab; seq: number }>({ tab: 'home', seq: 0 });
+/**
+ * 開いているタブ。seq は、タブを開くたび（同じタブを押し直したときも）に1つ上がる（開いたときに読み直す画面のため）。
+ * back は、設定（set）を閉じたときに戻るタブ（設定は、そのタブの上に右から重ねて開く。D51）
+ */
+export const navStore = createStore<{ tab: Tab; seq: number; back: MainTab }>({ tab: 'home', seq: 0, back: 'home' });
 
 /** タブを開く */
 export function sw(tab: string): void {
   if (!isTab(tab)) return;
-  navStore.set(n => ({ tab, seq: n.seq + 1 }));
+  navStore.set(n => ({ tab, seq: n.seq + 1, back: tab === 'set' ? n.back : tab }));
 }
+
+/** 設定を閉じて、開く前のタブに戻る */
+export function closeSettings(): void { sw(navStore.get().back); }
 
 /** 今のタブを開き直す（サーバーから読み直したあとなど。設定の入力欄などを、今のデータで作り直す） */
 export function renderCurrentSection(): void { navStore.set(n => ({ ...n, seq: n.seq + 1 })); }
@@ -61,7 +70,7 @@ export const appUi: UiPort & AuthUi = {
   hideBanner: () => bannerStore.set(b => (b.show ? { ...b, show: false } : b)),
   renderCurrentSection,
   updateSyncStatus: () => {}, // 送信待ちの件数は、画面（SyncPill）が state.outbox から読む
-  hasOpenModal: () => !!document.querySelector('.mbg.open'), downloadJson,
+  hasOpenModal: () => !!document.querySelector('.mbg.open, .sheet[data-open]'), downloadJson,
   showLogin: () => sessionStore.set(s => ({ ...s, phase: 'login' })),
   hideLogin: (user: User) => sessionStore.set({ phase: 'app', email: user.email || '' }),
   renderFirst: openTabFromUrl, // ホームとカレンダーは、データが読めたら画面が自分で描く

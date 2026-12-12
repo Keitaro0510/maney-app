@@ -1,113 +1,189 @@
-<div class="mbg open" id="shift-mbg">
-<div class="modal">
-<div class="modal-handle">
+<div data-open="" data-swipe-direction="down" id="shift-sheet" aria-labelledby="shift-sheet-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet" style="--nested-drawers: 0;">
+<div class="grab" aria-hidden="true">
 </div>
-<h3>シフトを追加</h3>
-<div class="fg">
-<label for="m-job">バイト先</label>
-<select id="m-job">
-<option value="c0000000-0000-4000-8000-0000000000b1">カフェ</option>
-</select>
-</div>
-<div class="fgr">
-<div class="fg">
-<label for="m-start">出勤</label>
-<input id="m-start" type="time" value="09:00">
-</div>
-<div class="fg">
-<label for="m-end">退勤</label>
-<input id="m-end" aria-describedby="m-time-err" aria-invalid="false" type="time" value="17:00">
-</div>
-</div>
-<div class="form-err" id="m-time-err" role="alert" hidden="">退勤は、出勤より後の時刻にしてください（日をまたぐシフトは登録できません）</div>
-<div class="fg">
-<label for="m-rest">休憩時間（分）</label>
-<div class="pay-chips" id="m-rest-chips">
-<button type="button" class="pay-chip sel" data-shift-action="rest" data-minutes="0" aria-pressed="true">なし</button>
-<button type="button" class="pay-chip" data-shift-action="rest" data-minutes="45" aria-pressed="false">45分</button>
-<button type="button" class="pay-chip" data-shift-action="rest" data-minutes="60" aria-pressed="false">60分</button>
-<button type="button" class="pay-chip" data-shift-action="rest" data-minutes="90" aria-pressed="false">90分</button>
-</div>
-<input inputmode="numeric" id="m-rest" min="0" step="5" placeholder="例: 60" type="number" value="0">
-</div>
-<aside class="fusen flat no-tape shift-preview" aria-label="1日あたりの見込み">
-<p class="fusen-title">1日あたりの見込み</p>
-<p class="shift-preview-sum">給料 <span class="shift-preview-v" id="m-prev">¥10,400</span> ＋ 交通費 <span class="shift-preview-v" id="m-transport">¥400</span> ＝ <span class="shift-preview-v is-total" id="m-prev-total">¥10,800</span>
-</p>
-<p class="shift-preview-sub">深夜 <span id="m-night">0.0h</span>　休憩 <span id="m-rest-lbl">0分</span>
-</p>
-</aside>
-<div class="fg shift-days">
-<label>日付を選ぶ（いくつでも）</label>
-<div class="shift-cal-head">
-<span id="m-month-lbl" class="shift-cal-month">2026年11月</span>
-<div class="shift-cal-arrows">
-<button class="btn sm" data-shift-action="cal-prev" aria-label="前の月">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M15 5l-7 7 7 7">
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
 </path>
 </svg>
 </button>
-<button class="btn sm" data-shift-action="cal-next" aria-label="次の月">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<h2 id="shift-sheet-title">シフトを追加</h2>
+<button type="button" class="gcirc tintc" id="sf-ok" aria-label="追加" disabled="">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 12.5l4.5 4.5L19 7.5">
+</path>
+</svg>
+</button>
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="sh-body">
+<p class="k-amt num sf-amt zero" aria-live="polite">
+<span class="yen">¥</span>
+<span id="sf-total">0</span>
+</p>
+<p class="foot k-note" id="sf-note">下のカレンダーで日付を選んでください</p>
+<div class="group">
+<div class="row">
+<span class="grow">バイト先</span>
+<div class="seg" role="radiogroup" aria-label="バイト先" id="sf-job" style="--n: 1;">
+<button type="button" role="radio" aria-checked="true">カフェ</button>
+</div>
+</div>
+</div>
+<div class="group dp" data-k="shift" role="group" aria-label="日付を選ぶ（いくつでも）">
+<div class="dp-h">
+<b>11月</b>
+<span>2026年</span>
+<span class="grow">
+</span>
+<button type="button" class="gcirc sm" aria-label="前の月">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M15 4.5 7.5 12l7.5 7.5">
+</path>
+</svg>
+</button>
+<button type="button" class="gcirc sm" aria-label="次の月">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
 <path d="M9 5l7 7-7 7">
 </path>
 </svg>
 </button>
 </div>
+<div class="dp-wd" aria-hidden="true">
+<span class="su">日</span>
+<span class="">月</span>
+<span class="">火</span>
+<span class="">水</span>
+<span class="">木</span>
+<span class="">金</span>
+<span class="sa">土</span>
 </div>
-<div class="shift-cal-dow" id="shift-cal-dow" aria-hidden="true">
-<div class="shift-cal-dow-cell">日</div>
-<div class="shift-cal-dow-cell">月</div>
-<div class="shift-cal-dow-cell">火</div>
-<div class="shift-cal-dow-cell">水</div>
-<div class="shift-cal-dow-cell">木</div>
-<div class="shift-cal-dow-cell">金</div>
-<div class="shift-cal-dow-cell">土</div>
+<div class="dp-g">
+<button type="button" class="dp-d su" data-k="2026-11-01" aria-pressed="false" aria-label="11月1日">
+<span class="cn">1</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-02" aria-pressed="false" aria-label="11月2日">
+<span class="cn">2</span>
+</button>
+<button type="button" class="dp-d su" data-k="2026-11-03" aria-pressed="false" aria-label="11月3日">
+<span class="cn">3</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-04" aria-pressed="false" aria-label="11月4日">
+<span class="cn">4</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-05" aria-pressed="false" aria-label="11月5日">
+<span class="cn">5</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-06" aria-pressed="false" aria-label="11月6日">
+<span class="cn">6</span>
+</button>
+<button type="button" class="dp-d sa" data-k="2026-11-07" aria-pressed="false" aria-label="11月7日（シフトあり）">
+<span class="cn">7</span>
+<i>
+</i>
+</button>
+<button type="button" class="dp-d su" data-k="2026-11-08" aria-pressed="false" aria-label="11月8日">
+<span class="cn">8</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-09" aria-pressed="false" aria-label="11月9日">
+<span class="cn">9</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-10" aria-pressed="false" aria-label="11月10日">
+<span class="cn">10</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-11" aria-pressed="false" aria-label="11月11日">
+<span class="cn">11</span>
+</button>
+<button type="button" class="dp-d today" data-k="2026-11-12" aria-pressed="false" aria-label="11月12日">
+<span class="cn">12</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-13" aria-pressed="false" aria-label="11月13日">
+<span class="cn">13</span>
+</button>
+<button type="button" class="dp-d sa" data-k="2026-11-14" aria-pressed="false" aria-label="11月14日（シフトあり）">
+<span class="cn">14</span>
+<i>
+</i>
+</button>
+<button type="button" class="dp-d su" data-k="2026-11-15" aria-pressed="false" aria-label="11月15日">
+<span class="cn">15</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-16" aria-pressed="false" aria-label="11月16日">
+<span class="cn">16</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-17" aria-pressed="false" aria-label="11月17日">
+<span class="cn">17</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-18" aria-pressed="false" aria-label="11月18日">
+<span class="cn">18</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-19" aria-pressed="false" aria-label="11月19日">
+<span class="cn">19</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-20" aria-pressed="false" aria-label="11月20日">
+<span class="cn">20</span>
+</button>
+<button type="button" class="dp-d sa" data-k="2026-11-21" aria-pressed="false" aria-label="11月21日">
+<span class="cn">21</span>
+</button>
+<button type="button" class="dp-d su" data-k="2026-11-22" aria-pressed="false" aria-label="11月22日">
+<span class="cn">22</span>
+</button>
+<button type="button" class="dp-d su" data-k="2026-11-23" aria-pressed="false" aria-label="11月23日">
+<span class="cn">23</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-24" aria-pressed="false" aria-label="11月24日">
+<span class="cn">24</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-25" aria-pressed="false" aria-label="11月25日">
+<span class="cn">25</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-26" aria-pressed="false" aria-label="11月26日">
+<span class="cn">26</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-27" aria-pressed="false" aria-label="11月27日">
+<span class="cn">27</span>
+</button>
+<button type="button" class="dp-d sa" data-k="2026-11-28" aria-pressed="false" aria-label="11月28日">
+<span class="cn">28</span>
+</button>
+<button type="button" class="dp-d su" data-k="2026-11-29" aria-pressed="false" aria-label="11月29日">
+<span class="cn">29</span>
+</button>
+<button type="button" class="dp-d" data-k="2026-11-30" aria-pressed="false" aria-label="11月30日">
+<span class="cn">30</span>
+</button>
 </div>
-<div class="shift-cal-grid" id="shift-cal-grid">
-<button type="button" class="chk-day" aria-label="11月1日" data-shift-action="day" data-date="2026-11-01" data-other="false" aria-pressed="false">1</button>
-<button type="button" class="chk-day" aria-label="11月2日" data-shift-action="day" data-date="2026-11-02" data-other="false" aria-pressed="false">2</button>
-<button type="button" class="chk-day" aria-label="11月3日" data-shift-action="day" data-date="2026-11-03" data-other="false" aria-pressed="false">3</button>
-<button type="button" class="chk-day" aria-label="11月4日" data-shift-action="day" data-date="2026-11-04" data-other="false" aria-pressed="false">4</button>
-<button type="button" class="chk-day" aria-label="11月5日" data-shift-action="day" data-date="2026-11-05" data-other="false" aria-pressed="false">5</button>
-<button type="button" class="chk-day" aria-label="11月6日" data-shift-action="day" data-date="2026-11-06" data-other="false" aria-pressed="false">6</button>
-<button type="button" class="chk-day" aria-label="11月7日" data-shift-action="day" data-date="2026-11-07" data-other="false" aria-pressed="false">7</button>
-<button type="button" class="chk-day" aria-label="11月8日" data-shift-action="day" data-date="2026-11-08" data-other="false" aria-pressed="false">8</button>
-<button type="button" class="chk-day" aria-label="11月9日" data-shift-action="day" data-date="2026-11-09" data-other="false" aria-pressed="false">9</button>
-<button type="button" class="chk-day" aria-label="11月10日" data-shift-action="day" data-date="2026-11-10" data-other="false" aria-pressed="false">10</button>
-<button type="button" class="chk-day" aria-label="11月11日" data-shift-action="day" data-date="2026-11-11" data-other="false" aria-pressed="false">11</button>
-<button type="button" class="chk-day" aria-label="11月12日" data-shift-action="day" data-date="2026-11-12" data-other="false" aria-pressed="false">12</button>
-<button type="button" class="chk-day" aria-label="11月13日" data-shift-action="day" data-date="2026-11-13" data-other="false" aria-pressed="false">13</button>
-<button type="button" class="chk-day" aria-label="11月14日" data-shift-action="day" data-date="2026-11-14" data-other="false" aria-pressed="false">14</button>
-<button type="button" class="chk-day" aria-label="11月15日" data-shift-action="day" data-date="2026-11-15" data-other="false" aria-pressed="false">15</button>
-<button type="button" class="chk-day" aria-label="11月16日" data-shift-action="day" data-date="2026-11-16" data-other="false" aria-pressed="false">16</button>
-<button type="button" class="chk-day" aria-label="11月17日" data-shift-action="day" data-date="2026-11-17" data-other="false" aria-pressed="false">17</button>
-<button type="button" class="chk-day" aria-label="11月18日" data-shift-action="day" data-date="2026-11-18" data-other="false" aria-pressed="false">18</button>
-<button type="button" class="chk-day" aria-label="11月19日" data-shift-action="day" data-date="2026-11-19" data-other="false" aria-pressed="false">19</button>
-<button type="button" class="chk-day" aria-label="11月20日" data-shift-action="day" data-date="2026-11-20" data-other="false" aria-pressed="false">20</button>
-<button type="button" class="chk-day" aria-label="11月21日" data-shift-action="day" data-date="2026-11-21" data-other="false" aria-pressed="false">21</button>
-<button type="button" class="chk-day" aria-label="11月22日" data-shift-action="day" data-date="2026-11-22" data-other="false" aria-pressed="false">22</button>
-<button type="button" class="chk-day" aria-label="11月23日" data-shift-action="day" data-date="2026-11-23" data-other="false" aria-pressed="false">23</button>
-<button type="button" class="chk-day" aria-label="11月24日" data-shift-action="day" data-date="2026-11-24" data-other="false" aria-pressed="false">24</button>
-<button type="button" class="chk-day" aria-label="11月25日" data-shift-action="day" data-date="2026-11-25" data-other="false" aria-pressed="false">25</button>
-<button type="button" class="chk-day" aria-label="11月26日" data-shift-action="day" data-date="2026-11-26" data-other="false" aria-pressed="false">26</button>
-<button type="button" class="chk-day" aria-label="11月27日" data-shift-action="day" data-date="2026-11-27" data-other="false" aria-pressed="false">27</button>
-<button type="button" class="chk-day" aria-label="11月28日" data-shift-action="day" data-date="2026-11-28" data-other="false" aria-pressed="false">28</button>
-<button type="button" class="chk-day" aria-label="11月29日" data-shift-action="day" data-date="2026-11-29" data-other="false" aria-pressed="false">29</button>
-<button type="button" class="chk-day" aria-label="11月30日" data-shift-action="day" data-date="2026-11-30" data-other="false" aria-pressed="false">30</button>
-<button type="button" class="chk-day off" aria-label="12月1日" data-shift-action="day" data-date="2026-12-01" data-other="true" aria-pressed="false">1</button>
-<button type="button" class="chk-day off" aria-label="12月2日" data-shift-action="day" data-date="2026-12-02" data-other="true" aria-pressed="false">2</button>
-<button type="button" class="chk-day off" aria-label="12月3日" data-shift-action="day" data-date="2026-12-03" data-other="true" aria-pressed="false">3</button>
-<button type="button" class="chk-day off" aria-label="12月4日" data-shift-action="day" data-date="2026-12-04" data-other="true" aria-pressed="false">4</button>
-<button type="button" class="chk-day off" aria-label="12月5日" data-shift-action="day" data-date="2026-12-05" data-other="true" aria-pressed="false">5</button>
 </div>
-<p class="shift-cal-total">選んだ日 <span class="shift-cal-total-v" id="sel-days-count">0日</span>　合計 <span class="shift-cal-total-v is-total" id="m-total-all">¥0</span>
-</p>
+<p class="foot" id="sf-days">日を押して選びます。もう一度押すと外れます</p>
+<div class="group">
+<label class="row" for="sf-a">
+<span class="grow">始まり</span>
+<input id="sf-a" type="time" value="09:00">
+</label>
+<label class="row" for="sf-b">
+<span class="grow">終わり</span>
+<input id="sf-b" aria-invalid="false" aria-describedby="sf-time-err" type="time" value="17:00">
+</label>
 </div>
-<div class="shift-actions">
-<button class="btn" data-shift-action="close-shift">キャンセル</button>
-<button class="btn primary" data-shift-action="save-shift">選んだ日に追加</button>
+<p class="foot sf-err" id="sf-time-err" role="alert" hidden="">終わりは、始まりより後の時刻にしてください（日をまたぐシフトは入れられません）</p>
+<div class="group">
+<div class="row">
+<span class="grow">休憩</span>
+<div class="seg" role="radiogroup" aria-label="休憩" id="sf-rest" style="--n: 4;">
+<button type="button" role="radio" aria-checked="true">なし</button>
+<button type="button" role="radio" aria-checked="false">30分</button>
+<button type="button" role="radio" aria-checked="false">60分</button>
+<button type="button" role="radio" aria-checked="false">ほか</button>
+</div>
+</div>
+<div class="row">
+<span class="grow">交通費</span>
+<span class="val" id="sf-transport">¥400（往復）</span>
+</div>
+</div>
+<p class="foot">給料の見込みは、バイト先の時給と、22時からの深夜の割り増しで出しています。交通費は、バイト先に入れた額です。</p>
 </div>
 </div>
 </div>

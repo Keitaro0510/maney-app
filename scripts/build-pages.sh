@@ -10,7 +10,7 @@
 #
 # 公開するのはアプリに要るファイルだけ（文書・DB・テストは出さない）。
 # src/ の .ts は Vite が指紋付きの assets/ に出す。
-# Vite を通さないファイル（css/・sw.js・manifest・アイコン）は vite.config.mjs の STATIC_FILES でコピーする。
+# Vite を通さないファイル（sw.js・manifest・アイコン）は vite.config.mjs の STATIC_FILES でコピーする。
 # 先読み一覧はビルド結果から作るので、静的ファイルを足すときは STATIC_FILES も確認する。
 set -euo pipefail
 
@@ -38,18 +38,9 @@ if ! grep -q 'rel="manifest" href="manifest.json"' "$OUT/index.html"; then
   echo "index.html の manifest の場所が変わっています（vite-ignore を確かめる）" >&2
   exit 1
 fi
-# 見た目は Vite を通さず、名前を変えずに指す。css/ の CSS はどれも index.html が読む（D45。土台・部品・画面ごと。足したら index.html と sw.js の ASSETS にも足す）
-for css in $(cd "$OUT" && find css -name '*.css' | sort); do
-  ref="rel=\"stylesheet\" href=\"$css\""
-  if ! grep -q "$ref" "$OUT/index.html"; then
-    echo "index.html に $ref がありません（読み込みを足すか、vite-ignore を確かめる）" >&2
-    exit 1
-  fi
-done
-grep -q 'rel="stylesheet" href="css/base.css"' "$OUT/index.html" || fail "index.html が css/base.css を読んでいません"
-# 書体（D45）は woff2 だけを出す（vite.config.mjs の woff2Only）
-if [ -n "$(find "$OUT/assets" -name '*.woff' -print -quit)" ]; then fail "古い形式の書体（.woff）が出ています（vite.config.mjs の woff2Only を確かめる）"; fi
-[ -n "$(find "$OUT/assets" -name '*.woff2' -print -quit)" ] || fail "書体（.woff2）が出ていません（src/fonts.ts を確かめる）"
+# 見た目（D51。src/styles/app.css）は Vite がまとめて、指紋付きの assets/*.css に出す。index.html は CSS を直には読まない
+[ -n "$(find "$OUT/assets" -name '*.css' -print -quit)" ] || fail "見た目の CSS（assets/*.css）が出ていません（src/main.ts の import を確かめる）"
+if [ -d "$OUT/css" ]; then fail "古い css/ のフォルダが出ています（D51 で src/styles/ に移した）"; fi
 # 接続先（D19）。本番の出力に、ローカル用のログインとローカルの接続先が入っていないか。本番の接続先を指しているか
 if [ "$MANEY_TARGET" = prod ]; then
   ! grep -rq "data-maney-local-login" "$OUT" || fail "本番の出力に、ローカル用のログインの入口が入っています（src/main.ts の条件を確かめる）"

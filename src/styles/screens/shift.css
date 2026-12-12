@@ -1,0 +1,67 @@
+/* シフト（給料のカード・シフトの一覧・年の収入・バイト先・給料の実績・シフトとバイト先のシート）（D51。見本 docs/design/ios-mock.html から）。この画面だけで使う部品 */
+@layer components{
+/* シフトの一覧の1行（日付・バイト先の色の線・時刻・金額） */
+.sr-d{width:36px;flex:none;text-align:center;line-height:1.1}
+.sr-d b{display:block;font-size:20px;font-weight:600}
+.sr-d small{font-size:12px;color:var(--label-2)}
+.sr-d.sa small{color:var(--c-bill)}.sr-d.su small{color:var(--red)}
+.shl-empty{font-size:15px;color:var(--label-2);padding:6px 0 12px}
+/* 月を変えたとき、払った向きから一覧を入れかえる */
+@keyframes shGoN{from{opacity:0;transform:translateX(28px)}}
+@keyframes shGoP{from{opacity:0;transform:translateX(-28px)}}
+.s-panel.shl.go-n{animation:shGoN .3s var(--out)}
+.s-panel.shl.go-p{animation:shGoP .3s var(--out)}
+
+/* 今年の収入の棒（振り込まれる月ごと。受け取った分は塗り、これからの見込みは点線） */
+.yb-plot{position:relative;height:110px;margin-top:14px;display:grid;grid-template-rows:100%;grid-template-columns:repeat(12,minmax(0,1fr));align-items:end;border-bottom:1px solid var(--sep)}
+.yb{justify-self:center;width:14px;border-radius:3px 3px 0 0;background:var(--label)}
+.yb.plan{background:none;border:1.5px dashed var(--label);border-bottom:0;opacity:.85}
+.yb-x{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));text-align:center;font-size:11px;color:var(--label-2);padding:5px 0 0}
+.yb-x .on{color:var(--label);font-weight:700}
+.yb-legend{padding:8px 0 12px}
+.st3.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.job-add .i{width:20px;height:20px;margin:0 1px}
+
+/* 給料のカード（指で横に払うと月が変わる。となりのカードが 6px 見える）。動かすのは .mcar-track の transform（指に 1:1） */
+.mcar{position:relative;margin:0 -16px;padding:0 16px;overflow:hidden;touch-action:pan-y;outline:none;user-select:none;-webkit-user-select:none}
+.mcar-track{display:flex;gap:10px;will-change:transform}
+.mcar-track>.s-panel{flex:0 0 100%;margin:0}
+.mcar:focus-visible .s-panel:not([aria-hidden=true]){outline:2px solid var(--label);outline-offset:-2px}
+.mcar-pad{height:4px}
+/* ページの点（押すとその月へ。iPhone のページの点と同じく小さい。指では払うのがふつう） */
+.pdots{display:flex;justify-content:center;margin:4px 0}
+.pdots button{width:15px;height:21px;display:grid;place-items:center}
+.pdots i{width:7px;height:7px;border-radius:50%;background:var(--label-3);transition:background-color .25s,transform .25s var(--out)}
+.pdots .on i{background:var(--label);transform:scale(1.15)}
+.pdots .sm i{transform:scale(.6)}
+
+/* シフトとバイト先のシート */
+.sf-amt{margin-top:2px}
+.sf-err{color:var(--red)}
+#sf-rest,#se-rest{width:auto;grid-template-columns:repeat(4,56px)}
+.sf-select{max-width:60%;text-overflow:ellipsis}
+.sf-del{width:100%;margin-top:20px;background:var(--fill);color:var(--red)}
+.sf-gl{font-size:13px;font-weight:600;color:var(--label-2);padding:12px 16px 0;margin:0}
+/* カレンダーの色（色の丸。選んだ色は外に輪） */
+.job-colors{display:flex;flex-wrap:wrap;gap:14px;padding:12px 16px 16px}
+.job-colors button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.job-colors span{width:30px;height:30px;border-radius:50%;background:var(--c);outline:2.5px solid transparent;outline-offset:3px;transition:outline-color .15s,transform .14s var(--out)}
+.job-colors [aria-checked=true] span{outline-color:var(--c)}
+.job-colors button:active span{transform:scale(.9)}
+
+/* 給料の実績（押した先のページ） */
+.sal-row .grow>span:first-child{display:block}
+.sal-row .ok{margin-top:3px}
+.sal-row .nw{white-space:nowrap}
+.sal-row .in-amt{flex:none}
+.sal-h{display:flex;align-items:center;gap:8px}
+.sal-none{color:var(--label-2);font-size:15px}
+.sal-more{color:var(--label-2);font-size:15px}
+.sal-more .chev{transform:rotate(90deg);transition:transform .2s var(--out)}
+.sal-more .chev.up{transform:rotate(-90deg)}
+}
+@media (prefers-reduced-motion:reduce){
+.s-panel.shl.go-n,.s-panel.shl.go-p{animation:none}
+.pdots i,.sal-more .chev{transition:none}
+}

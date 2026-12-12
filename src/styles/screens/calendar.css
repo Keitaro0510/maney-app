@@ -1,0 +1,99 @@
+/* カレンダー（D51。見本 docs/design/ios-mock.html から）。この画面と、予定のシート・予定を消す確かめのシートだけで使う部品 */
+@layer components{
+/* 月の表（見本の calCells） */
+.cal-wd,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-wd{font-size:12px;font-weight:600;color:var(--label-2);text-align:center;padding:12px 0 4px}
+.cal-g{touch-action:pan-y;margin:0 -10px}
+.cal-wd .su,.cal-d.su .cn,.cal-d.hol .cn{color:var(--red)}
+.cal-wd .sa,.cal-d.sa .cn{color:var(--c-bill)}
+.cal-d{position:relative;height:54px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:3px;color:var(--label)}
+.cal-d .cn{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:500;transition:background-color .2s,transform .14s var(--out)}
+.cal-d[aria-pressed=true] .cn{background:var(--hl2);box-shadow:inset 0 0 0 1.5px var(--label)}
+.cal-d.today .cn{background:var(--pri-bg);color:var(--pri-fg);font-weight:700;box-shadow:none}
+.cal-d.today[aria-pressed=false] .cn{background:none;color:var(--label);box-shadow:inset 0 0 0 2px var(--label)}
+.cal-d:active .cn{transform:scale(.9)}
+.cal-d:focus-visible{outline:none}
+.cal-d:focus-visible .cn{outline:2px solid var(--tint);outline-offset:2px}
+.cal-dots{display:flex;gap:3px;height:6px}
+.cal-dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.cal-g.go-n{animation:goN .38s var(--out)}
+.cal-g.go-p{animation:goP .38s var(--out)}
+@keyframes goN{from{opacity:0;transform:translateX(28px)}}
+@keyframes goP{from{opacity:0;transform:translateX(-28px)}}
+/* タスクの印（D10・#138）: 日付の丸の右上に、終わっていない件数。期限切れは赤、すべて済みは ✓ */
+.cal-tk{position:absolute;top:-5px;right:-8px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;display:grid;place-items:center;font:700 10px/1 var(--sys);color:var(--pri-fg);background:var(--label);box-shadow:0 0 0 1.5px var(--ground)}
+.cal-tk.late{background:var(--red)}
+.cal-tk.done{color:var(--label);background:var(--hl2);box-shadow:none}
+.cal-legend{padding-bottom:2px}
+.cal-tk-l{display:inline-grid;place-items:center;width:13px;height:13px;border-radius:7px;margin-right:5px;vertical-align:-1px;font:700 9px/1 var(--sys);color:var(--pri-fg);background:var(--label)}
+/* 相手のカレンダー（見るだけ） */
+.cal-who-note{font-size:13px;color:var(--label-2);margin:-6px 6px 12px;line-height:1.4}
+.cal-who-note.err{color:var(--red)}
+
+/* 選んだ日の中身（見本の agendaInner・agRow） */
+.ag-t{width:42px;flex:none;font-size:13px;color:var(--label-2);text-align:right;font-variant-numeric:tabular-nums}
+.ag-empty{font-size:15px;color:var(--label-2);padding:6px 0 12px}
+.rowline.done .grow>span{text-decoration:line-through;color:var(--label-2)}
+.ag-r .grow small{overflow-wrap:anywhere}
+.ag-r .num{flex:none}
+.ag-r .ag-plain{color:var(--label)}
+/* 予定の1行: 押すと直す（左の広い所）と、済みの丸（右） */
+.ag-pl{padding-top:0;padding-bottom:0}
+.ag-main{display:flex;align-items:center;gap:12px;flex:1;align-self:stretch;min-height:54px;padding:8px 0;text-align:left;color:inherit;border-radius:10px;transition:background-color .15s}
+.ag-main:active{background:var(--pnl-on);transition:none}
+.ag-done{position:relative;width:26px;height:26px;box-shadow:inset 0 0 0 1.8px var(--label-2);transition:background-color .2s,box-shadow .2s,transform .14s var(--out)}
+.ag-done::before{content:"";position:absolute;inset:-12px}
+.ag-done:active{transform:scale(.9)}
+/* タスク（見るだけ。D10）の丸は、済みかどうかの印 */
+.ag-tc{width:24px;height:24px}
+.ag-tc[data-on=true]{background:var(--tint);box-shadow:none}
+.ag-tc[data-on=true]::after{content:"";width:6px;height:10px;border:solid var(--pri-fg);border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg)}
+.ag-task{min-height:54px}
+/* 予定の準備のタスク（D44）。予定の名前の列にそろえる */
+.prep{margin:-4px 0 6px 70px;padding:0 0 2px}
+.prep-h{display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;color:var(--label-2);padding:2px 0 2px}
+.prep-n{font-weight:500}
+.prep-n.all{color:var(--c-in)}
+.prep-t{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:4px 0;text-align:left;color:var(--label);font-size:15px;border-radius:8px;transition:background-color .15s}
+.prep-t:active{background:var(--pnl-on);transition:none}
+.prep-c{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--label-2)}
+.prep-t.done .prep-c{background:var(--label-2);box-shadow:none}
+.prep-t.done .prep-name{text-decoration:line-through;color:var(--label-2)}
+.prep-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prep-due{flex:none;font-size:13px;color:var(--label-2)}
+.prep-due.late{color:var(--red)}
+.prep-t .chev{width:14px;height:14px;color:var(--label-3);stroke-width:2.6}
+.prep-add{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 2px;font-size:14px;font-weight:500;color:var(--label-2);transition:opacity .12s}
+.prep-add .i{width:15px;height:15px;stroke-width:2.2}
+.prep-add:active{opacity:.5}
+
+/* 予定のシート（見本の PLAN） */
+.pl-g-l{font-size:13px;font-weight:600;color:var(--label-2);padding:12px 16px 0}
+.pl-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 14px}
+.pl-chips .chip{flex:none;height:34px;padding:0 14px;border-radius:17px;font-size:15px;font-weight:600;background:var(--hl2);color:var(--label);transition:transform .14s var(--out),background-color .2s,color .2s}
+.pl-chips .chip[aria-checked=true]{background:var(--pri-bg);color:var(--pri-fg)}
+.pl-chips .chip:active{transform:scale(.95)}
+.pl-colors{display:flex;flex-wrap:wrap;gap:14px;padding:12px 16px 16px}
+.pl-color{position:relative;width:30px;height:30px;border-radius:50%;background:var(--c);outline:2.5px solid transparent;outline-offset:3px;transition:transform .14s var(--out),outline-color .15s}
+.pl-color::before{content:"";position:absolute;inset:-7px}
+.pl-color[aria-checked=true]{outline-color:var(--label)}
+.pl-color:active{transform:scale(.9)}
+.pl-memo{resize:none;font:inherit;color:var(--label);min-height:4.6em;line-height:1.45}
+.pl-del{width:100%;margin-top:20px;background:var(--fill);color:var(--red)}
+.pl-err{color:var(--red)}
+.pl-body .row .grow small{display:inline;margin:0 0 0 6px}
+.pl-body .row input[type=date],.pl-body .row input[type=time]{font-size:17px;outline:none}
+.pl-body .row input[type=date]:focus-visible,.pl-body .row input[type=time]:focus-visible{box-shadow:inset 0 0 0 2px var(--tint)}
+
+/* 予定を消す確かめのシート（D44） */
+.pd-desc{font-size:15px;line-height:1.5;margin:4px 4px 0}
+.pd-tasks{list-style:none;margin:14px 0 0;padding:0}
+.pd-tasks .row{min-height:44px;font-size:15px}
+.pd-tasks .row.done{color:var(--label-2);text-decoration:line-through}
+.pd-acts{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.pd-all{background:var(--fill);color:var(--red)}
+}
+@media (prefers-reduced-motion:reduce){
+.cal-g.go-n,.cal-g.go-p{animation:none}
+.cal-d .cn,.ag-done,.pl-color,.pl-chips .chip{transition:none}
+}
