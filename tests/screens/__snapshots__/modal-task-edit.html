@@ -24,6 +24,16 @@
 </label>
 </div>
 <div class="group">
+<p class="g-l" aria-hidden="true">段階</p>
+<div class="tk-stage-w">
+<div class="seg" role="radiogroup" aria-label="段階" id="task-stage" style="--n: 3;">
+<button type="button" role="radio" aria-checked="true">未着手</button>
+<button type="button" role="radio" aria-checked="false">着手中</button>
+<button type="button" role="radio" aria-checked="false">済み</button>
+</div>
+</div>
+</div>
+<div class="group">
 <p class="g-l" aria-hidden="true">期限</p>
 <div class="chips wrap" role="radiogroup" aria-label="期限" id="task-due-chips">
 <button type="button" class="chip " role="radio" aria-checked="false" data-due="none">なし</button>
@@ -59,8 +69,9 @@
 </div>
 </div>
 <div class="group">
+<p class="g-l" id="task-memo-label">メモ・途中経過（Claude とのチャットで進めると、ここに足していきます）</p>
 <label class="row">
-<textarea id="task-memo" class="plain tk-memo" rows="3" placeholder="メモ" aria-label="メモ">
+<textarea id="task-memo" class="plain tk-memo" rows="4" placeholder="メモ" aria-labelledby="task-memo-label">
 </textarea>
 </label>
 </div>

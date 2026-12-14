@@ -335,7 +335,7 @@ function PlanPrep({ planId, title }: { planId: string; title: string }) {
         return (
           <button key={tk.id} type="button" className={'prep-t' + (tk.completed_at ? ' done' : '')} data-cal-action="open-task" data-task-id={tk.id}
             aria-label={`準備のタスク「${tk.title}」${tk.completed_at ? '（済み）' : ''}を開く`} onClick={e => openTaskSheet(tk.id, e.currentTarget)}>
-            <span className="prep-c" aria-hidden="true" /><span className="prep-name">{tk.title}</span>
+            <span className="prep-c" aria-hidden="true" data-doing={MoneyTasks.isDoing(tk) || undefined} /><span className="prep-name">{tk.title}</span>
             {due && <span className={'prep-due' + (late ? ' late' : '')}>{due}</span>}
             <Icon name="chev" className="i chev" />
           </button>
@@ -436,8 +436,8 @@ function buildDay(ds: string): AgItem[] {
     rank: 4, min: 0, count: true, node: (
       <div className={'rowline ag-r ag-task' + (t.completed_at ? ' done' : '')} style={{ '--inset': '70px' } as CSSProperties}>
         <span className="ag-t" />
-        <span className="circ ag-tc" aria-hidden="true" data-on={t.completed_at ? 'true' : 'false'} />
-        <span className="grow"><span className="task-ri-title">{t.title}</span><small>{t.completed_at ? 'タスク・済み' : 'タスク・この日まで'}</small></span>
+        <span className="circ ag-tc" aria-hidden="true" data-on={t.completed_at ? 'true' : 'false'} data-doing={MoneyTasks.isDoing(t) || undefined} />
+        <span className="grow"><span className="task-ri-title">{t.title}</span><small>{t.completed_at ? 'タスク・済み' : MoneyTasks.isDoing(t) ? 'タスク・着手中・この日まで' : 'タスク・この日まで'}</small></span>
       </div>
     ),
   }));

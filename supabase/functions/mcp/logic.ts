@@ -252,11 +252,20 @@ export function formatPlan(row: Row, cards: CardRef[]): Row {
   };
 }
 
+export type TaskStatus = 'todo' | 'doing' | 'done';
+
+/** タスクの段階（D54）。済み（completed_at あり）が先。取りかかった日時（started_at）があって済みでなければ着手中 */
+export function taskStatus(row: Row): TaskStatus {
+  if (row.completed_at) return 'done';
+  return row.started_at ? 'doing' : 'todo';
+}
+
 /** タスクを、Claude が読みやすい形にする。plans を渡すと、ひもづく予定のタイトルと日付も付ける（D44） */
 export function formatTask(row: Row, plans: Row[] = []): Row {
   const plan = row.plan_id ? plans.find(p => p.id === row.plan_id) : undefined;
   return {
-    id: row.id, title: row.title, due_date: row.due_date ?? null, done: !!row.completed_at, completed_at: row.completed_at ?? null, memo: row.memo, tags: row.tags ?? [],
+    id: row.id, title: row.title, due_date: row.due_date ?? null, status: taskStatus(row), done: !!row.completed_at,
+    started_at: row.started_at ?? null, completed_at: row.completed_at ?? null, memo: row.memo, tags: row.tags ?? [],
     plan_id: row.plan_id ?? null, plan: plan ? { title: plan.title, start_date: plan.start_date } : null, updated_at: row.updated_at,
   };
 }
@@ -276,7 +285,8 @@ export function describeTask(t: Row): string {
   const due = t.due_date ? `期限 ${t.due_date}（${weekdayOf(String(t.due_date))}）` : '期限なし';
   const plan = t.plan as { title?: unknown; start_date?: unknown } | null | undefined;
   const prep = plan ? `・予定「${plan.title}」（${plan.start_date}）の準備` : '';
-  return `「${t.title}」${due}${prep}${t.done ? '（済み）' : ''}`;
+  const mark = t.done ? '（済み）' : t.status === 'doing' ? '（着手中）' : '';
+  return `「${t.title}」${due}${prep}${mark}`;
 }
 
 /** apply_op の結果が競合・移行の番号の違いなどのとき、その旨の文面にする。成功なら null */

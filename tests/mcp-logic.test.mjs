@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   isValidDate, isValidTime, hm, addDays, todayJst, weekdayOf, fmtTime, norm, normalizeTags, resolveCard,
   buildNewPlan, buildPlanUpdate, findDuplicatePlan, buildNewTask, buildTaskUpdate, findDuplicateTask,
-  formatPlan, formatTask, describePlan, describeTask, applyOpProblem, PLAN_DEFAULT_COLOR, MAX_BUDGET,
+  formatPlan, formatTask, describePlan, describeTask, applyOpProblem, taskStatus, PLAN_DEFAULT_COLOR, MAX_BUDGET,
 } from '../supabase/functions/mcp/logic.ts';
 
 const CARDS = [{ id: 'c1', name: '楽天カード' }, { id: 'c2', name: '三井住友カード' }];
@@ -319,6 +319,20 @@ test('formatTask・describeTask: ひもづく予定のタイトルと日付を�
   assert.equal(free.plan_id, null);
   assert.equal(free.plan, null);
   assert.equal(describeTask(free), '「レポート」期限なし');
+});
+
+test('taskStatus・formatTask・describeTask: 未着手・着手中・済み（D54）', () => {
+  assert.equal(taskStatus({ started_at: null, completed_at: null }), 'todo');
+  assert.equal(taskStatus({ title: '古い行（列がない）' }), 'todo');
+  assert.equal(taskStatus({ started_at: '2026-12-14T01:00:00Z', completed_at: null }), 'doing');
+  assert.equal(taskStatus({ started_at: '2026-12-14T01:00:00Z', completed_at: '2026-12-14T03:00:00Z' }), 'done');
+  assert.equal(taskStatus({ started_at: null, completed_at: '2026-12-14T03:00:00Z' }), 'done', '着手を飛ばして済みにしてもよい');
+  const doing = formatTask({ id: 't', title: '履歴書を書く', due_date: '2026-12-20', started_at: '2026-12-14T01:00:00Z', completed_at: null, memo: '' });
+  assert.deepEqual([doing.status, doing.started_at, doing.done], ['doing', '2026-12-14T01:00:00Z', false]);
+  assert.equal(describeTask(doing), '「履歴書を書く」期限 2026-12-20（日）（着手中）');
+  const done = formatTask({ id: 't', title: '履歴書を書く', due_date: null, started_at: '2026-12-14T01:00:00Z', completed_at: '2026-12-14T03:00:00Z', memo: '' });
+  assert.equal(describeTask(done), '「履歴書を書く」期限なし（済み）');
+  assert.equal(formatTask({ id: 'u', title: 'レポート', memo: '' }).started_at, null);
 });
 
 test('openPrepCount・prepChangesForPlanDelete: 予定を消すときに、同じ保存でタスクを直す変更', () => {

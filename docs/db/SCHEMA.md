@@ -136,6 +136,7 @@ erDiagram
     uuid id PK
     text title
     date due_date "期限（空なら期限なし）"
+    timestamptz started_at "取りかかった日時（空なら未着手。D54）"
     timestamptz completed_at "終えた日時（空なら未完了）"
     text memo
     text[] tags "用途タグ（複数可。空ならタグなし）"
@@ -174,6 +175,12 @@ erDiagram
 - 予定を消すときは、アプリと MCP が**同じ1回の保存（`apply_op`）**で、ひもづいたタスクも直す（一緒に消す／ひもづけだけ外す。タスクの変更を先に送る）。アプリは端末に写しを持っているので、DB の側だけで変えると写しとずれる
 - 外部キーの `on delete set null (plan_id)` は、それをすり抜けたとき（SQL で直接消したなど）の安全網。外すのは `plan_id` だけで、`user_id` は残る
 - 写し・復元・読み込み（`import_backup`）は、`plans` のあとに `tasks` を入れるので、ひもづけも戻る。`plan_id` のない古いファイルも読める
+
+`tasks.started_at`（D54。2026-12-14）は、取りかかった日時。段階は列の組み合わせで決まり、別に `status` の列は持たない（同じ事実を2か所に置かない）。
+- 未着手: `started_at` が空・`completed_at` が空。着手中: `started_at` あり・`completed_at` が空。済み: `completed_at` あり（`started_at` はあってもなくてもよい）
+- 済みにしても `started_at` は消さない。未完了に戻すと、着手していたものは着手中に戻る
+- 列を送らない保存（前の版のアプリ・MCP）は、追加なら空、変更なら今の値のまま。列のない古い写し・書き出したファイルから戻すと空（未着手）になる
+- 本番に出すときは、マイグレーション → MCP のデプロイ → アプリの公開の順
 
 `shifts.commute`（D51。2026-12-13）は、そのシフトの日に交通費が出るか（not null・既定 true）。在宅の日・送ってもらった日などは false。
 - 金額はバイト先の属性として `jobs.transport`（片道）だけに持ち、シフトには写さない（同じ事実を2か所に置かない）。1回のシフトの交通費は、`commute` が true なら `jobs.transport` × 2、false なら 0（アプリの `src/money.ts` の `shiftIncome`。MCP も同じものを読む）

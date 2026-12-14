@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>maney iPhone 案</title>
-<meta name="claude:search" content="家計簿アプリ maney の全画面の見本（5回目）。背景は「景色」。ホームの棒人間が丘を歩き・自転車・車でぶらぶらし、押すとしゃべる。週1回、Claude のふりかえりと提案を棒人間が知らせる。シフトと予定は日付をいくつでも選べ、シフトの給料のカードは左右に払って月を変える。タスクはタグをボタンで付けられる。">
+<meta name="claude:search" content="家計簿アプリ maney の全画面の見本（5回目）。背景は「景色」。ホームの棒人間が丘を歩き・自転車・車でぶらぶらし、押すとしゃべる。週1回、Claude のふりかえりと提案を棒人間が知らせる。シフトと予定は日付をいくつでも選べ、シフトの給料のカードは左右に払って月を変える。タスクはタグをボタンで付けられ、取りかかったものは「着手中」としていちばん上にまとまり、途中経過のメモが出る。">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <meta name="color-scheme" content="light dark">
 <style>
 /* VOICE   毎日使うお金の道具。開くのが少し楽しみになる、色と手ざわり
    IDEA    5回目。4回目への返事（シフトの複数日・給料のカードを払う・タスクのタグ・ぶらぶらする棒人間・週1回の提案）を足した
+           6回目の案（D54）: タスクの「着手中」（いちばん上にまとめる・半分の丸・最後の途中経過・シートの段階）
    PICTURE ホームは空と丘（丘の形が90日の残高）。ほかの画面は丘の地面の深い緑を地にして、白い文字とガラスの四角を置く
    COLOUR  地面の緑に白い文字。いちばん目立つ色は、各画面の主な操作（白いボタン）だけ。予定＝桃・シフト＝青・お金＝こがね（色の検査に通した組）
    TYPE    iPhone の文字（SF Pro・ヒラギノ）。大きな数字は細い SF Pro
@@ -418,6 +419,14 @@ button.rowline:active{background:var(--pnl-on);transition:none}
 .tr .circ::before{content:"";position:absolute;inset:-12px}
 .tr .circ:active{transform:scale(.9)}
 .tr.done .grow>span{text-decoration:line-through;color:var(--label-2)}
+/* タスク: 着手中（D54）。丸の右半分を塗る。途中経過（メモの最後の行）を1行で出す */
+.tr .circ[data-doing]{background:linear-gradient(90deg,transparent 50%,var(--label) 50%);box-shadow:inset 0 0 0 1.8px var(--label)}
+.tg-h.doing .i{stroke-width:2}
+.tr .tr-b .tr-note{display:block;margin-top:3px;font-size:13px;line-height:1.35;color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .tr-b .tr-note b{font-weight:600;color:var(--label)}
+.tk-stage-w{padding:8px 16px 14px}
+.tk-stage{width:100%}
+.s-tf .doing{display:block;color:var(--label);font-weight:600}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:9px;background:var(--hl2);color:var(--label-2);margin-left:6px;vertical-align:1px}
 .small.red,.grow small.red{color:var(--red)}
 .fold{display:flex;align-items:center;gap:6px;height:44px;padding:0 4px;font-size:15px;font-weight:600;color:var(--label-2)}
@@ -648,7 +657,7 @@ const HOL={'2026-11-3':'文化の日','2026-11-23':'勤労感謝の日','2027-1-
 const PLANS=[{y:2026,m:11,d:5,t:'歯医者',time:'13:00'},{y:2026,m:11,d:12,t:'飲み会',time:'19:00',s:'予算 ¥4,000'},{y:2026,m:11,d:21,to:23,t:'旅行（箱根）',time:'終日',s:'予算 ¥30,000'},{y:2026,m:12,d:24,t:'クリスマス会',time:'18:00',s:'予算 ¥3,000'}];
 const SHIFTS=[{y:2026,m:10,d:10,job:'カフェ',a:'17:00',b:'20:00',br:0},{y:2026,m:10,d:24,job:'カフェ',a:'10:00',b:'12:00',br:0},{y:2026,m:11,d:7,job:'カフェ',a:'17:00',b:'20:00',br:0},{y:2026,m:11,d:28,job:'カフェ',a:'10:00',b:'12:00',br:0},{y:2026,m:12,d:5,job:'カフェ',a:'17:00',b:'20:00',br:0},{y:2026,m:12,d:19,job:'カフェ',a:'10:00',b:'12:00',br:0}];
 const CARD={'2026-11':-46629,'2026-12':-62400,'2027-1':-30000};
-const TASKS=[{id:1,t:'シフト希望を出す',due:[2026,11,10],tags:['バイト']},{id:2,t:'レポートを提出',due:[2026,11,12],tags:['大学']},{id:3,t:'旅行の宿を予約',due:[2026,11,18],tags:['旅行'],plan:'旅行（箱根）'},{id:4,t:'図書館の本を返す',due:[2026,11,20],tags:['大学']},{id:5,t:'部屋の片付け'},{id:6,t:'歯医者の予約',due:[2026,11,2],done:true}];
+const TASKS=[{id:1,t:'シフト希望を出す',due:[2026,11,10],tags:['バイト']},{id:2,t:'レポートを提出',due:[2026,11,12],tags:['大学'],start:[2026,11,10],memo:'11/10 構成を決めた\n11/11 2章まで書いた。次は3章とまとめ'},{id:3,t:'旅行の宿を予約',due:[2026,11,18],tags:['旅行'],plan:'旅行（箱根）',start:[2026,11,11],memo:'11/11 候補を3つにしぼった。次は空きと値段を比べる'},{id:4,t:'図書館の本を返す',due:[2026,11,20],tags:['大学']},{id:5,t:'部屋の片付け'},{id:6,t:'歯医者の予約',due:[2026,11,2],done:true}];
 const LEDGER=[{d:12,n:'ランチ',cat:'食費',pay:'現金',v:800},{d:11,n:'ドラッグストア',cat:'日用品',pay:'カード',v:1280},{d:11,n:'コンビニ',cat:'食費',pay:'現金',v:450},{d:10,n:'美容院',cat:'その他',pay:'カード',v:4800},{d:9,n:'カラオケ',cat:'交際費',pay:'現金',v:2000},{d:8,n:'本',cat:'趣味',pay:'カード',v:1650},{d:7,n:'服',cat:'趣味',pay:'カード',v:6990},{d:6,n:'IC カードのチャージ',cat:'交通',pay:'カード',v:3000},{d:5,n:'サークルの飲み会',cat:'交際費',pay:'現金',v:4500},{d:4,n:'スーパー',cat:'食費',pay:'現金',v:2150},{d:3,n:'映画',cat:'趣味',pay:'カード',v:1900},{d:2,n:'スーパー',cat:'食費',pay:'現金',v:1800},{d:1,n:'ランチ',cat:'食費',pay:'現金',v:1100},{d:1,n:'サークルの会費',cat:'その他',pay:'口座',v:6000},{d:1,n:'おばあちゃんから',cat:'お小遣い',pay:'現金',inc:1,v:5000}];
 const INC=[{k:'給料',c:'#34C759',i:'coin'},{k:'仕送り',c:'#30B0C7',i:'wallet'},{k:'お小遣い',c:'#FF9500',i:'star'},{k:'その他',c:'#8E8E93',i:'dots'}];
 const MSP=[[6,52300],[7,61800],[8,70450],[9,48900],[10,55600],[11,0]];
@@ -670,7 +679,7 @@ const MON=[{m:'11月',i:'coin',k:'in',lo:175971,hi:222600,now:185700},{m:'12月'
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---- 部品 ----
-const I={home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',ledger:'<path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>',shift:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',task:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 5l7 7-7 7"/>',back:'<path d="M15 4.5 7.5 12l7.5 7.5"/>',x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',alert:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',yen:'<path d="M7 4.5l5 6.5 5-6.5M12 11v8.5M8 13h8M8 16.5h8"/>',calplus:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>',wallet:'<rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M3.5 10.5h17M15.5 15h2"/>',bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',flow:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',coin:'<circle cx="12" cy="12" r="8.5"/><path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5"/>',card:'<rect x="3" y="6" width="18" height="12.5" rx="2.5"/><path d="M3 10h18M6.5 15h4"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',cup:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5v2.5M11.5 3.5v2.5"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',train:'<rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M6 10.5h12M9.5 20.5l1-4M14.5 20.5l-1-4"/>',cheers:'<path d="M7 3.5h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14.5v6M8.5 20.5h7"/>',star:'<path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z"/>',dots:'<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',up:'<path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"/>',down:'<path d="M12 6v12M6.5 12.5 12 18l5.5-5.5"/>',right:'<path d="M6 12h12M12.5 6.5 18 12l-5.5 5.5"/>',del:'<path d="M9 5.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9L3.5 12z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/>'};
+const I={home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',ledger:'<path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>',shift:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',task:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12.5l3 3 5-6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',doing:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',chev:'<path d="M9 5l7 7-7 7"/>',back:'<path d="M15 4.5 7.5 12l7.5 7.5"/>',x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',alert:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',yen:'<path d="M7 4.5l5 6.5 5-6.5M12 11v8.5M8 13h8M8 16.5h8"/>',calplus:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>',wallet:'<rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M3.5 10.5h17M15.5 15h2"/>',bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',flow:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',coin:'<circle cx="12" cy="12" r="8.5"/><path d="M9 8.5l3 4 3-4M12 12.5v4.5M9.5 13.5h5"/>',card:'<rect x="3" y="6" width="18" height="12.5" rx="2.5"/><path d="M3 10h18M6.5 15h4"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',cup:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5v2.5M11.5 3.5v2.5"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',train:'<rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M6 10.5h12M9.5 20.5l1-4M14.5 20.5l-1-4"/>',cheers:'<path d="M7 3.5h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14.5v6M8.5 20.5h7"/>',star:'<path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z"/>',dots:'<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',up:'<path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"/>',down:'<path d="M12 6v12M6.5 12.5 12 18l5.5-5.5"/>',right:'<path d="M6 12h12M12.5 6.5 18 12l-5.5 5.5"/>',del:'<path d="M9 5.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9L3.5 12z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/>'};
 Object.assign(I,{tag:'<path d="M3.5 12.2V4.5a1 1 0 011-1h7.7l8.3 8.3a1 1 0 010 1.4l-7.3 7.3a1 1 0 01-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>',dl:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 16.5V20h15v-3.5"/>',people:'<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.6 14.6c2.4-.3 4.4 1.2 4.9 4.4"/>',spark:'<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/>'});
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const CHEV=ic('chev','i chev');
@@ -727,7 +736,7 @@ function home(t){
 ${flow}
 <section class="s-panel rise" style="--i:3">${ph('cal','月ごとの残高（低い〜高い）')}${mons}</section>
 <div class="s-tiles">
-<button class="s-panel s-tile rise" style="--i:4" data-act="tab" data-tab="task">${ph('task','タスク')}<span class="s-tv">1<small>件</small></span><span class="s-tt">今日のタスク</span><span class="s-tf red">期限切れ 1件</span></button>
+<button class="s-panel s-tile rise" style="--i:4" data-act="tab" data-tab="task">${ph('task','タスク')}<span class="s-tv">1<small>件</small></span><span class="s-tt">今日のタスク</span><span class="s-tf red"><span class="doing">着手中 ${TASKS.filter(x=>!x.done&&x.start).length}件</span>期限切れ 1件</span></button>
 <div class="s-panel s-tile rise" style="--i:5">${ph('coin','給料日まで')}<span class="s-tv">13<small>日</small></span>${arc}<span class="s-tf">11/25（水）仕送りと給料</span></div>
 <div class="s-panel s-tile rise" style="--i:6">${ph('bell','今日の予定')}<span class="s-tv s-tv2">飲み会</span><span class="s-tt">19:00から</span><span class="s-tf">予算 ¥4,000</span></div>
 <div class="s-panel s-tile rise" style="--i:7">${ph('wallet','口座の残高')}<span class="s-tv s-tv2 num" data-bank>¥${fmt(S.bank)}</span><span class="s-tf">現金の支出は、ATM で引き出したときに口座から引きます</span></div>
@@ -1014,11 +1023,15 @@ function taskGroups(){
   const t0=new Date(2026,10,12),days=x=>x.due?Math.round((new Date(x.due[0],x.due[1]-1,x.due[2])-t0)/864e5):null;
   const vis=TASKS.filter(x=>TK.tag==='すべて'||(x.tags||[]).includes(TK.tag));
   const g=[['late','期限切れ',x=>x.due&&days(x)<0],['today','今日',x=>x.due&&days(x)===0],['soon','2週間以内',x=>x.due&&days(x)>0&&days(x)<=14],['later','それより先',x=>x.due&&days(x)>14],['none','期限なし',x=>!x.due]];
-  return {g:g.map(([k,l,f])=>[k,l,vis.filter(x=>!x.done&&f(x))]).filter(x=>x[2].length),done:vis.filter(x=>x.done),days};
+  // 着手中（D54）は期限にかかわらず、いちばん上にまとめる
+  const doing=x=>!x.done&&!!x.start;
+  return {g:[['doing','着手中',doing],...g.map(([k,l,f])=>[k,l,x=>!doing(x)&&f(x)])].map(([k,l,f])=>[k,l,vis.filter(x=>!x.done&&f(x))]).filter(x=>x[2].length),done:vis.filter(x=>x.done),days};
 }
 function trow(x,days){
   const d=days(x),late=d!=null&&d<0&&!x.done,dl=x.due?`${md(x.due[1],x.due[2],x.due[0])}まで${late?`・${-d}日すぎています`:''}`:'',sub=[dl,x.plan?`「${x.plan}」の準備`:''].filter(Boolean).join('・'),tg=(x.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
-  return `<div class="rowline tr${x.done?' done':''}" style="--inset:54px" data-tr="${x.id}"><button class="circ" role="checkbox" aria-checked="${!!x.done}" data-act="tcheck" data-id="${x.id}" aria-label="${esc(x.t)}を済みにする"></button><button type="button" class="grow tr-b" data-act="tedit" data-id="${x.id}"><span>${esc(x.t)}</span>${sub||tg?`<small class="${late?'red':''}">${sub?`<span>${sub}</span>`:''}${tg}</small>`:''}</button></div>`;
+  const dg=!x.done&&x.start,last=dg&&x.memo?x.memo.trim().split('\n').pop():'';
+  const sub2=[dg?`${md(x.start[1],x.start[2],x.start[0])}から着手`:'',sub].filter(Boolean).join('・');
+  return `<div class="rowline tr${x.done?' done':''}" style="--inset:54px" data-tr="${x.id}"><button class="circ" role="checkbox" aria-checked="${!!x.done}"${dg?' data-doing':''} data-act="tcheck" data-id="${x.id}" aria-label="${esc(x.t)}${dg?'（着手中）':''}を済みにする"></button><button type="button" class="grow tr-b" data-act="tedit" data-id="${x.id}"><span>${esc(x.t)}</span>${sub2||tg?`<small class="${late?'red':''}">${sub2?`<span>${sub2}</span>`:''}${tg}</small>`:''}${last?`<span class="tr-note">${esc(last)}</span>`:''}</button></div>`;
 }
 const allTags=()=>[...new Set([...TASKS.flatMap(x=>x.tags||[]),...TK.xtags])];
 const tagChips=(sel,g)=>`${allTags().map(t=>`<button type="button" class="chip" role="checkbox" aria-checked="${sel.includes(t)}" data-act="tagt" data-g="${g}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}<button type="button" class="chip chip-new" data-act="tagnew" data-g="${g}">${ic('plus')}新しいタグ</button>`;
@@ -1028,7 +1041,7 @@ function scrTask(){
 <div class="t-opts"><div class="chips" role="radiogroup" aria-label="期限"><span class="chip-l">期限</span>${['なし','今日','明日','日付'].map(o=>`<button type="button" class="chip" role="radio" aria-checked="${TK.due===o}" data-act="chip" data-g="due" data-v="${o}">${o==='日付'?'日付…':o}</button>`).join('')}${TK.due==='日付'?'<input type="date" class="chip-date" id="t-date" value="2026-11-14" aria-label="期限の日付">':''}</div>
 <div class="chips" role="group" aria-label="タグ（いくつでも）" data-tagrow="n"><span class="chip-l">タグ</span>${tagChips(TK.ntags,'n')}</div></div>
 <div class="chips t-filt" role="radiogroup" aria-label="タグで絞る"><span class="chip-l">絞る</span>${tags.map(o=>`<button type="button" class="chip" role="radio" aria-checked="${TK.tag===o}" data-act="chip" data-g="tag" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
-  const secs=g.map(([k,l,xs])=>`<section class="s-panel"><h2 class="tg-h${k==='late'?' late':''}"><span>${k==='late'?ic('alert'):''}${l}</span><span class="num">${xs.length}件</span></h2>${xs.map(x=>trow(x,days)).join('')}</section>`).join('')||'<p class="empty">タスクはありません</p>';
+  const secs=g.map(([k,l,xs])=>`<section class="s-panel"><h2 class="tg-h${k==='late'?' late':k==='doing'?' doing':''}"><span>${k==='late'?ic('alert'):k==='doing'?ic('doing'):''}${l}</span><span class="num">${xs.length}件</span></h2>${xs.map(x=>trow(x,days)).join('')}</section>`).join('')||'<p class="empty">タスクはありません</p>';
   const dn=done.length?`<button class="fold" data-act="fold" aria-expanded="${TK.fold}">${ic('chev')}完了したタスク（${done.length}件）</button>${TK.fold?`<section class="s-panel">${done.map(x=>trow(x,days)).join('')}</section>`:''}`:'';
   return `<h1 class="lt">タスク</h1>${add}${secs}${dn}${SAMPLE}`;
 }
@@ -1173,9 +1186,10 @@ function sheetInner(mode){
   if(mode==='plan')body=`<div class="sh-body">${PLAN()}</div>`;
   else if(mode==='task'){const x=TASKS.find(t=>t.id===K.tid)||{t:''};
     body=`<div class="sh-body"><div class="group"><label class="row"><input id="tk-t" class="plain" value="${esc(x.t)}" placeholder="やること" autocomplete="off" enterkeyhint="done" aria-label="やること"></label></div>
+<div class="group"><p class="g-l">段階</p><div class="tk-stage-w">${seg('tk-stage','段階',['未着手','着手中','済み'],x.done?'済み':x.start?'着手中':'未着手').replace('class="seg"','class="seg tk-stage"')}</div></div>
 <div class="group"><p class="g-l">期限</p><div class="chips wrap" role="radiogroup" aria-label="期限">${['なし','今日','明日','日付'].map(o=>`<button type="button" class="chip" role="radio" aria-checked="${K.due===o}" data-act="kdue" data-v="${o}">${o==='日付'?'日付…':o}</button>`).join('')}</div><label class="row" data-tkd${K.due==='日付'?'':' hidden'}><span class="grow">日付</span><input id="tk-date" type="date" value="${K.dueDate}"></label></div>
 <div class="group"><p class="g-l">タグ（いくつでも）</p><div class="chips wrap" role="group" aria-label="タグ" data-tagrow="e">${tagChips(K.etags,'e')}</div></div>
-<div class="group"><label class="row"><textarea id="tk-memo" class="plain tk-memo" rows="3" placeholder="メモ" aria-label="メモ">${esc(x.memo||'')}</textarea></label></div>
+<div class="group"><p class="g-l">メモ・途中経過（Claude とのチャットで進めると、ここに足していきます）</p><label class="row"><textarea id="tk-memo" class="plain tk-memo" rows="4" placeholder="メモ" aria-label="メモ・途中経過">${esc(x.memo||'')}</textarea></label></div>
 <button type="button" class="btn tk-del" data-act="tdel">このタスクを消す</button></div>`}
   else if(mode==='weekly'){const n=pendN();
     body=`<div class="sh-body wk"><div class="wk-hd">${FIG}<p class="bubble">今週もおつかれさま！ ふりかえりと、Claude からの提案だよ</p></div>
@@ -1233,7 +1247,7 @@ function submit(){
     else{S.money+=n;LEDGER.unshift({d:TODAY.d,n:K.cat,cat:K.cat,pay:K.pay,inc:1,v:n});line=`+¥${fmt(n)} 入ったね`}}
   else if(K.mode==='atm'){const n=+K.amt;S.bank-=n;line=`¥${fmt(n)} 引き出したね`}
   else if(K.mode==='shift'){const x=readShift(f),ks=dsort(K.days);ks.forEach(k=>{const [y,m,d]=dsplit(k);SHIFTS.push({...x,y,m,d})});const [fy,fm,fd]=dsplit(ks[0]);SH.y=fy;SH.m=fm;line=ks.length>1?`${x.job}のシフトを${ks.length}日分入れたよ`:`${fm}/${fd} の${x.job}を入れたよ`}
-  else if(K.mode==='task'){const x=TASKS.find(t=>t.id===K.tid);if(x){x.t=f.querySelector('#tk-t').value.trim();x.due=K.due==='今日'?[2026,11,12]:K.due==='明日'?[2026,11,13]:K.due==='日付'?(f.querySelector('#tk-date').value||'2026-11-14').split('-').map(Number):null;x.tags=[...K.etags];x.memo=f.querySelector('#tk-memo').value.trim()}closeSheet();setTimeout(()=>renderScr(false),300);return}
+  else if(K.mode==='task'){const x=TASKS.find(t=>t.id===K.tid);if(x){x.t=f.querySelector('#tk-t').value.trim();x.due=K.due==='今日'?[2026,11,12]:K.due==='明日'?[2026,11,13]:K.due==='日付'?(f.querySelector('#tk-date').value||'2026-11-14').split('-').map(Number):null;x.tags=[...K.etags];x.memo=f.querySelector('#tk-memo').value.trim();const st=f.querySelector('#tk-stage [aria-checked=true]');if(st){const v=st.textContent;x.done=v==='済み';x.start=v==='未着手'?null:(x.start||[2026,11,12])}}closeSheet();setTimeout(()=>renderScr(false),300);return}
   else{const t=f.querySelector('#sh-title').value.trim(),ks=dsort(K.days),time=f.querySelector('#sh-time').value||'終日',bud=+(f.querySelector('#sh-bud').value.replace(/\D/g,''))||0;
     ks.forEach((k,i)=>{const [y,m,d]=dsplit(k);PLANS.push({y,m,d,t,time,s:bud&&i===0?`予算 ¥${fmt(bud)}`:''})});line=ks.length>1?`「${t}」を${ks.length}日に入れたよ`:`「${t}」を入れたよ`}
   closeSheet();setTimeout(()=>{refresh(prev);say(line);renderScr(false)},360);

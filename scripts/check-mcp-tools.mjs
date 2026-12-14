@@ -164,7 +164,11 @@ try {
   step('add_task（同じタスク）', await call('add_task', { title: ttitle, due_date: '2026-12-25' }));
   step('update_task（期限を変える）', await call('update_task', { id: taskId, due_date: '2026-12-28' }));
   step('update_task（期限を消す）', await call('update_task', { id: taskId, due_date: null }));
+  step('start_task（着手中にする）', await call('start_task', { id: taskId }));
+  step('start_task（もう一度 → すでに着手中）', await call('start_task', { id: taskId }));
+  step('list_tasks（着手中だけ）', await call('list_tasks', { status: 'doing', query: '検証のレポート' }));
   step('complete_task（済み）', await call('complete_task', { id: taskId }));
+  step('start_task（済みのタスク → 変えない）', await call('start_task', { id: taskId }));
   step('complete_task（もう一度 → すでに済み）', await call('complete_task', { id: taskId }));
   step('list_tasks（済みも）', await call('list_tasks', { include_done: true, query: '検証のレポート' }));
   step('complete_task（未完了に戻す）', await call('complete_task', { id: taskId, done: false }));
@@ -300,7 +304,7 @@ try {
   const roTools = (await rpc('tools/list', {}, roToken)).json.result.tools.map(x => x.name);
   console.log('読むだけのつなぎ先のツール:', roTools.join('、'));
   assert.ok(roTools.includes('list_plans') && roTools.includes('list_tasks'));
-  for (const w of ['add_plan', 'update_plan', 'delete_plan', 'add_task', 'update_task', 'complete_task', 'delete_task', 'add_shift', 'update_shift', 'delete_shift', 'add_fixed_cost', 'update_fixed_cost', 'switch_fixed_cost', 'delete_fixed_cost']) assert.ok(!roTools.includes(w), `${w} が出ている`);
+  for (const w of ['add_plan', 'update_plan', 'delete_plan', 'add_task', 'update_task', 'start_task', 'complete_task', 'delete_task', 'add_shift', 'update_shift', 'delete_shift', 'add_fixed_cost', 'update_fixed_cost', 'switch_fixed_cost', 'delete_fixed_cost']) assert.ok(!roTools.includes(w), `${w} が出ている`);
   const ro = createClient(API, KEY, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${roToken}` } } });
   const { data: kind } = await ro.rpc('request_client_kind');
   assert.equal(kind, 'other');

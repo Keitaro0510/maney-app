@@ -167,6 +167,57 @@ test('タグはボタンで付け外しする（文字で打たない）。タ�
   await expect(filter).toHaveCount(0); // タグがなくなったら、絞り込みも出さない
 });
 
+test('着手中（D54）: シートの段階で着手中にすると、いちばん上にまとまり、途中経過（メモの最後の行）が出る', async ({ page }) => {
+  await open(page);
+  await page.locator('#task-startup [data-task-action="all"]').click();
+  const title = '着手の確認';
+  await page.locator('#task-add-title').fill(title);
+  await page.locator('#task-add-btn').click();
+  await page.locator('#sec-task h1').click();
+  const row = page.locator('#task-list .tr').filter({ hasText: title });
+  await expect(row).not.toHaveClass(/doing/);
+
+  // 新しく足すシートには段階を出さない。直すシートは「未着手」から
+  const sheet = page.locator('#task-sheet');
+  await row.locator('.tr-b').click();
+  const stage = page.locator('#task-stage');
+  await expect(stage.getByRole('radio', { name: '未着手' })).toBeChecked();
+  await stage.getByRole('radio', { name: '着手中' }).click();
+  await page.locator('#task-memo').fill('受付の場所を調べた\n申込書を書いた。次は提出');
+  await sheet.getByRole('button', { name: '保存' }).click();
+  await expect(sheet).toBeHidden();
+
+  const doing = page.locator('#task-list .task-doing');
+  await expect(doing.locator('.tg-h')).toHaveText(/着手中\s*1件/);
+  await expect(doing.locator('.tr').filter({ hasText: title })).toHaveClass(/doing/);
+  await expect(row.locator('small')).toContainText('11/12（木）から着手');
+  await expect(row.locator('.task-note')).toHaveText('申込書を書いた。次は提出');
+  await expect(row.getByRole('checkbox', { name: `「${title}」（着手中）を完了にする` })).toHaveAttribute('data-doing', 'true');
+
+  // ホームの四角に、着手中の件数
+  await page.locator('#nav-home').click();
+  await expect(page.locator('#home-tasks')).toContainText('着手中 1件');
+  await page.locator('#nav-task').click();
+
+  // 丸で済みにすると、着手中から外れる。シートで「着手中」に戻すと、また上にまとまる
+  await row.getByRole('checkbox').click();
+  await expect(doing).toHaveCount(0);
+  await row.locator('.tr-b').click();
+  await expect(stage.getByRole('radio', { name: '済み' })).toBeChecked();
+  await stage.getByRole('radio', { name: '着手中' }).click();
+  await sheet.getByRole('button', { name: '保存' }).click();
+  await expect(doing.locator('.tr').filter({ hasText: title })).toBeVisible();
+
+  // 未着手に戻して、消す
+  await row.locator('.tr-b').click();
+  await stage.getByRole('radio', { name: '未着手' }).click();
+  await sheet.getByRole('button', { name: '保存' }).click();
+  await expect(doing).toHaveCount(0);
+  await row.locator('.tr-b').click();
+  await sheet.locator('[data-task-action="delete"]').click();
+  await expect(row).toHaveCount(0);
+});
+
 test('今日のタスク: 長い一覧でも画面に収まり、中で送れる。「今日は表示しない」を覚える', async ({ page }) => {
   await open(page);
   const startup = page.locator('#task-startup');
