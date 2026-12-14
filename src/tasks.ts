@@ -5,6 +5,7 @@
 export interface TaskLike {
   id: string;
   due_date?: string | null;
+  started_at?: string | null;
   completed_at?: string | null;
   created_at?: string | null;
   position?: number | null;
@@ -32,7 +33,36 @@ export function taskTags(tasks: TaskRow[]): string[] {
   return [...new Set(tasks.flatMap(task => task.tags || []))].sort((a, b) => a.localeCompare(b, 'ja'));
 }
 
-export type SectionKey = 'overdue' | 'today' | 'tomorrow' | 'soon' | 'later' | 'none';
+export type SectionKey = 'doing' | 'overdue' | 'today' | 'tomorrow' | 'soon' | 'later' | 'none';
+
+/** タスクの段階（D54）。済み（completed_at あり）が先。取りかかった日時（started_at）があって済みでなければ着手中 */
+export type TaskStage = 'todo' | 'doing' | 'done';
+export function stageOf(task: TaskLike): TaskStage {
+  if (task.completed_at) return 'done';
+  return task.started_at ? 'doing' : 'todo';
+}
+export const isDoing = (task: TaskLike): boolean => stageOf(task) === 'doing';
+
+/**
+ * 段階を変えるときに保存する列（D54）。今と同じ列は入れない（ほかの端末・Claude の変更とぶつかりにくくする）。
+ * - 未着手: 両方を空に。着手中: 取りかかった日時（なければ今）を入れ、済みを外す。済み: 終えた日時（なければ今）を入れる（取りかかった日時は残す）
+ */
+export function stageChanges(task: TaskLike, stage: TaskStage, nowIso: string): { started_at?: string | null; completed_at?: string | null } {
+  const want = {
+    started_at: stage === 'todo' ? null : stage === 'doing' ? (task.started_at || nowIso) : (task.started_at ?? null),
+    completed_at: stage === 'done' ? (task.completed_at || nowIso) : null,
+  };
+  const out: { started_at?: string | null; completed_at?: string | null } = {};
+  if ((task.started_at ?? null) !== want.started_at) out.started_at = want.started_at;
+  if ((task.completed_at ?? null) !== want.completed_at) out.completed_at = want.completed_at;
+  return out;
+}
+
+/** 途中経過（D54）: メモのいちばん下の行（Claude とのチャットで、メモの末尾に足していく）。空の行は飛ばす */
+export function lastNote(memo: string | null | undefined): string {
+  const lines = String(memo || '').split('\n').map(l => l.trim()).filter(Boolean);
+  return lines.length ? lines[lines.length - 1] : '';
+}
 export interface Section { key: SectionKey; title: string }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -65,7 +95,9 @@ export function isFolded(task: TaskLike, now: Date): boolean {
 
 // タスクのタブの区切り。期限で分け、完了して7日たったものは「完了したタスク」にたたむ。
 // 完了して7日たっていないものは、その場（期限の区切りの中）に残す（D3）
+// 着手中（D54）は、期限にかかわらずいちばん上にまとめる
 export const SECTIONS: Section[] = [
+  { key: 'doing', title: '着手中' },
   { key: 'overdue', title: '期限切れ' },
   { key: 'today', title: '今日' },
   { key: 'tomorrow', title: '明日' },
@@ -74,6 +106,7 @@ export const SECTIONS: Section[] = [
   { key: 'none', title: '期限なし' },
 ];
 export function sectionOf(task: TaskLike, today: string): SectionKey {
+  if (isDoing(task)) return 'doing';
   if (!task.due_date) return 'none';
   const d = daysBetween(today, task.due_date);
   if (d < 0) return 'overdue'; // 完了しても、その場に残す（D3）
@@ -158,16 +191,17 @@ export function countByDay(tasks: TaskLike[]): Map<string, { open: number; done:
   return counts;
 }
 
-// ホームの1行用（D10）: 終えていないタスクのうち、今日が期限のものと、期限切れのものの件数
-export function homeSummary(tasks: TaskLike[], today: string): { today: number; overdue: number } {
-  let todayCount = 0, overdue = 0;
+// ホームの1行用（D10）: 終えていないタスクのうち、今日が期限のものと、期限切れのものの件数。着手中（D54）の件数も
+export function homeSummary(tasks: TaskLike[], today: string): { today: number; overdue: number; doing: number } {
+  let todayCount = 0, overdue = 0, doing = 0;
   for (const t of tasks) {
+    if (isDoing(t)) doing++;
     if (t.completed_at || !t.due_date) continue;
     const d = daysBetween(today, t.due_date);
     if (d === 0) todayCount++;
     else if (d < 0) overdue++;
   }
-  return { today: todayCount, overdue };
+  return { today: todayCount, overdue, doing };
 }
 
 // ---------- 予定にひもづく準備のタスク（D44） ----------

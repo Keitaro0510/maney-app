@@ -1,7 +1,8 @@
 // タスクの画面（D3・D10・D50・D51）。計算は src/tasks.ts、部品は src/react/parts.tsx、見た目は src/styles/screens/task.css。
 // - タスクのタブ（#sec-task）: 上の欄で足す（書きはじめると、期限とタグのボタンが出る）・期限ごとのまとまり・丸で完了・タグで絞る。
 //   完了したものは横線で残し、7日たったらいちばん下の「完了したタスク」にたたむ
-// - タスクを直すシート（#task-sheet）: 名前・期限・予定の準備・タグ・メモ・消す。予定の詳細から、準備のタスクを足すときにも使う（D44）
+// - 着手中（D54）: 取りかかったもの（started_at あり・未完了）は、期限にかかわらずいちばん上にまとめる。丸の右半分を塗り、メモの最後の行（途中経過）を出す
+// - タスクを直すシート（#task-sheet）: 名前・段階（未着手｜着手中｜済み。D54）・期限・予定の準備・タグ・メモ・消す。予定の詳細から、準備のタスクを足すときにも使う（D44）
 // - 開いたときの「今日のタスク」（#task-startup）: 期限切れ・今日・2週間以内。開くたびに出し、「今日は表示しない」で止める（D10）
 // - ホームの四角（#home-tasks）: 今日のタスクと期限切れの件数
 // タグは文字で打たずに、ボタン（Chip）で付け外しする（D51。5回目でユーザーが頼んだ）。保存の形（tags の配列）は今までと同じ。
@@ -22,7 +23,7 @@ import type { PlanRow } from '../rows.ts';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
-import { BottomSheet, Chip, GlassButton, Icon, LargeTitle, Page, Panel, Switch, cssVars } from '../react/parts.tsx';
+import { BottomSheet, Chip, GlassButton, Icon, LargeTitle, Page, Panel, SmallSeg, Switch, cssVars } from '../react/parts.tsx';
 
 /** 今のタスクの行（サーバーの写しに、送信待ちを重ねたもの） */
 export function taskRows(): TaskRow[] {
@@ -38,6 +39,8 @@ export function planRows(): PlanRow[] {
 const WEEK = '日月火水木金土';
 const md = (ds: string): string => { const [, m, d] = ds.split('-').map(Number); return `${m}/${d}`; };
 const mdw = (ds: string): string => { const [y, m, d] = ds.split('-').map(Number); return `${m}/${d}（${WEEK[new Date(y, m - 1, d).getDay()]}）`; };
+/** 日時（ISO）を、端末の時刻での「12/14（月）」にする */
+const mdwOf = (iso: string): string => mdw(dayKey(new Date(iso)));
 
 /** key の日から n 日あとの日付 */
 function addDays(key: string, n: number): string {
@@ -134,19 +137,24 @@ function TagChips({ selected, onChange, id, className = '', lead }: {
 export function TaskRowView({ t }: { t: TaskRow }) {
   const today = getToday();
   const done = !!t.completed_at;
+  const doing = calc.isDoing(t);
   const overdue = !done && !!t.due_date && calc.daysBetween(today, t.due_date) < 0;
   const plan = t.plan_id ? planRows().find(p => p.id === t.plan_id) : undefined;
-  // 期限・準備の予定・メモの1行目・作成元（Claude が追加・Muse の提案。D46）を、名前の下に小さく
+  // 着手中（D54）は、メモの最後の行（途中経過）を別の行に出す。ほかはメモの1行目を、名前の下の小さな行に
+  const note = doing ? calc.lastNote(t.memo) : '';
+  // 取りかかった日・期限・準備の予定・メモの1行目・作成元（Claude が追加・Muse の提案。D46）を、名前の下に小さく
   const parts: ReactNode[] = [
+    doing && t.started_at && `${mdwOf(t.started_at)}から着手`,
     calc.dueLabel(t.due_date, today, done),
     plan && <span key="plan" className="task-plan-link">{`${md(plan.start_date)}「${plan.title}」の準備`}</span>,
-    (t.memo || '').split('\n')[0],
+    !doing && (t.memo || '').split('\n')[0],
     rowVia('tasks', t as unknown as Record<string, unknown>),
   ].filter(Boolean);
   const tags = t.tags || [];
   return (
-    <div className={'rowline tr task-row' + (done ? ' done' : '') + (overdue ? ' overdue' : '')} style={cssVars({ '--inset': '54px' })}>
-      <button type="button" className="circ" role="checkbox" aria-checked={done} aria-label={`「${t.title}」を完了にする`} onClick={() => setTaskDone(t.id, !done)} />
+    <div className={'rowline tr task-row' + (done ? ' done' : '') + (doing ? ' doing' : '') + (overdue ? ' overdue' : '')} style={cssVars({ '--inset': '54px' })}>
+      <button type="button" className="circ" role="checkbox" aria-checked={done} data-doing={doing || undefined}
+        aria-label={`「${t.title}」${doing ? '（着手中）' : ''}を完了にする`} onClick={() => setTaskDone(t.id, !done)} />
       <button type="button" className="grow tr-b" onClick={e => openTaskSheet(t.id, e.currentTarget)}>
         <span>{t.title}</span>
         {!!(parts.length || tags.length) && (
@@ -155,6 +163,7 @@ export function TaskRowView({ t }: { t: TaskRow }) {
             {tags.map(tag => <span key={tag} className="tag task-tag">{tag}</span>)}
           </small>
         )}
+        {!!note && <span className="tr-note task-note">{note}</span>}
       </button>
     </div>
   );
@@ -162,7 +171,7 @@ export function TaskRowView({ t }: { t: TaskRow }) {
 
 /** まとまりの見出し（「期限切れ　1件」）。期限切れは赤と注意の絵 */
 function GroupHead({ k, title, count, as: H = 'h2' }: { k: string; title: string; count: string; as?: 'h2' | 'h3' }) {
-  return <H className={'tg-h' + (k === 'overdue' ? ' late' : '')}><span>{k === 'overdue' && <Icon name="alert" />}{title}</span><span className="num">{count}</span></H>;
+  return <H className={'tg-h' + (k === 'overdue' ? ' late' : k === 'doing' ? ' doing' : '')}><span>{k === 'overdue' && <Icon name="alert" />}{k === 'doing' && <Icon name="doing" />}{title}</span><span className="num">{count}</span></H>;
 }
 
 // ---------- タスクのタブ ----------
@@ -313,12 +322,16 @@ export function openNewTaskSheet({ planId = null, opener }: { planId?: string | 
 const closeTaskSheet = (): void => taskSheetStore.set(s => (s.open ? { ...s, open: false } : s));
 
 /** シートの入力の途中（開くたびに、そのタスクの今の値から作り直す） */
-interface TaskForm { title: string; dueMode: DueMode; pick: string; planId: string; memo: string; tags: string[] }
+interface TaskForm { title: string; stage: calc.TaskStage; dueMode: DueMode; pick: string; planId: string; memo: string; tags: string[] }
+/** 段階の切り替え（D54。直すときだけ出す） */
+const STAGES: readonly { value: calc.TaskStage; label: string }[] = [
+  { value: 'todo', label: '未着手' }, { value: 'doing', label: '着手中' }, { value: 'done', label: '済み' },
+];
 function formFor(s: TaskSheetState): TaskForm {
   const t = s.id ? findTask(s.id) : undefined;
   const choices = planChoices(planRows(), getToday(), s.planId);
   return {
-    title: t?.title || '', dueMode: modeOf(t?.due_date), pick: firstPick(t?.due_date),
+    title: t?.title || '', stage: t ? calc.stageOf(t) : 'todo', dueMode: modeOf(t?.due_date), pick: firstPick(t?.due_date),
     planId: s.planId && choices.some(c => c.plan.id === s.planId) ? s.planId : '',
     memo: t?.memo || '', tags: [...(t?.tags || [])],
   };
@@ -361,8 +374,11 @@ export function TaskSheet() {
       closeTaskSheet();
       return;
     }
-    if (!findTask(s.id)) { closeTaskSheet(); return; }
-    if (!saveRows([{ table: 'tasks', action: 'update', id: s.id, row: fields }])) return;
+    const current = findTask(s.id);
+    if (!current) { closeTaskSheet(); return; }
+    // 段階は、変えた列だけ送る（取りかかった日時・終えた日時は、今あるものを書き直さない。D54）
+    const row = { ...fields, ...calc.stageChanges(current, f.stage, new Date().toISOString()) };
+    if (!saveRows([{ table: 'tasks', action: 'update', id: s.id, row }])) return;
     closeTaskSheet();
   };
 
@@ -395,6 +411,12 @@ export function TaskSheet() {
             value={f.title} onChange={e => set('title', e.currentTarget.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) save(e); }} /></label>
         </div>
+        {mode === 'edit' && (
+          <div className="group">
+            <p className="g-l" aria-hidden="true">段階</p>
+            <div className="tk-stage-w"><SmallSeg id="task-stage" label="段階" options={STAGES} value={f.stage} onChange={v => set('stage', v)} /></div>
+          </div>
+        )}
         <div className="group">
           <p className="g-l" aria-hidden="true">期限</p>
           <DueChips mode={f.dueMode} onMode={m => { pickFocus.current = m === 'pick'; set('dueMode', m); }} id="task-due-chips" className="wrap" />
@@ -417,7 +439,8 @@ export function TaskSheet() {
           <TagChips selected={f.tags} onChange={v => set('tags', v)} id="task-tag-chips" className="wrap" />
         </div>
         <div className="group">
-          <label className="row"><textarea id="task-memo" className="plain tk-memo" rows={3} placeholder="メモ" aria-label="メモ"
+          <p className="g-l" id="task-memo-label">メモ・途中経過（Claude とのチャットで進めると、ここに足していきます）</p>
+          <label className="row"><textarea id="task-memo" className="plain tk-memo" rows={4} placeholder="メモ" aria-labelledby="task-memo-label"
             value={f.memo} onChange={e => set('memo', e.currentTarget.value)} /></label>
         </div>
         {mode === 'edit' && <button type="button" className="btn tk-del" data-task-action="delete" onClick={remove}>このタスクを消す</button>}
@@ -523,17 +546,20 @@ export function StartupTasks() {
  */
 export function HomeTasks() {
   useAppState();
-  const { today, overdue } = calc.homeSummary(taskRows(), getToday());
+  const { today, overdue, doing } = calc.homeSummary(taskRows(), getToday());
   const go = (): void => {
     if (calc.startupGroups(taskRows(), getToday()).length) openStartupTasks(document.getElementById('home-tasks'));
     else sw('task');
   };
   return (
     <Panel as="button" icon="task" title="タスク" className="s-tile home-tasks" id="home-tasks" onClick={go}
-      label={`タスク: 今日 ${today}件${overdue ? `、期限切れ ${overdue}件` : ''}。一覧を開く`}>
+      label={`タスク: 今日 ${today}件${doing ? `、着手中 ${doing}件` : ''}${overdue ? `、期限切れ ${overdue}件` : ''}。一覧を開く`}>
       <span className="s-tv">{today}<small>件</small></span>
       <span className="s-tt">今日のタスク</span>
-      <span className={'s-tf' + (overdue ? ' red' : '')}>{overdue ? `期限切れ ${overdue}件` : '期限切れはありません'}</span>
+      <span className={'s-tf' + (overdue ? ' red' : '')}>
+        {!!doing && <span className="doing home-tasks-doing">{`着手中 ${doing}件`}</span>}
+        {overdue ? `期限切れ ${overdue}件` : '期限切れはありません'}
+      </span>
     </Panel>
   );
 }

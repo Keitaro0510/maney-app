@@ -156,8 +156,8 @@ test('ホームの1行: 終えていないタスクのうち、今日が期限�
     task({ due_date: '2026-10-30', completed_at: '2026-10-31T00:00:00Z' }),
     task({ due_date: '2026-11-03' }),
     task({}),
-  ], TODAY), { today: 2, overdue: 1 });
-  assert.deepEqual(homeSummary([], TODAY), { today: 0, overdue: 0 });
+  ], TODAY), { today: 2, overdue: 1, doing: 0 });
+  assert.deepEqual(homeSummary([], TODAY), { today: 0, overdue: 0, doing: 0 });
 });
 
 // ---------- 予定にひもづく準備のタスク（D44） ----------
@@ -176,4 +176,61 @@ test('prepTasksOf: まとまりのどれかにひもづくタスクだけを、�
   assert.deepEqual(prep.map(t => t.id), ['b', 'a', 'f']);
   assert.equal(openCount(prep), 2);
   assert.deepEqual(prepTasksOf(list, []), []);
+});
+
+// ---------- 着手中（D54） ----------
+import { stageOf, isDoing, stageChanges, lastNote } from '../src/tasks.ts';
+
+test('段階: 未着手・着手中・済み（済みが先。取りかかった日時は済みにしても残る）', () => {
+  assert.equal(stageOf(task({})), 'todo');
+  assert.equal(stageOf(task({ started_at: '2026-11-01T00:00:00Z' })), 'doing');
+  assert.equal(stageOf(task({ started_at: '2026-11-01T00:00:00Z', completed_at: '2026-11-02T00:00:00Z' })), 'done');
+  assert.equal(stageOf(task({ completed_at: '2026-11-02T00:00:00Z' })), 'done', '着手を飛ばして済みにしてもよい');
+  assert.equal(isDoing(task({ started_at: '2026-11-01T00:00:00Z' })), true);
+});
+
+test('タスクのタブ: 着手中は期限にかかわらず、いちばん上にまとめる。済んだものはもとの区切りに残す', () => {
+  const list = [
+    task({ title: '期限切れ', due_date: '2026-10-30' }),
+    task({ title: '着手中・期限切れ', due_date: '2026-10-30', started_at: '2026-10-29T00:00:00Z' }),
+    task({ title: '着手中・期限なし', started_at: '2026-11-01T00:00:00Z' }),
+    task({ title: '着手して済み', due_date: '2026-11-02', started_at: '2026-11-01T00:00:00Z', completed_at: '2026-11-02T00:00:00Z' }),
+  ];
+  const { sections } = groupForTab(list, TODAY, NOW);
+  assert.deepEqual(sections.map(s => [s.key, titles(s.tasks)]), [
+    ['doing', ['着手中・期限切れ', '着手中・期限なし']],
+    ['overdue', ['期限切れ']],
+    ['today', ['着手して済み']],
+  ]);
+});
+
+test('ホームの1行: 着手中の件数', () => {
+  assert.deepEqual(homeSummary([
+    task({ due_date: '2026-10-30', started_at: '2026-10-29T00:00:00Z' }),
+    task({ started_at: '2026-10-29T00:00:00Z' }),
+    task({ started_at: '2026-10-29T00:00:00Z', completed_at: '2026-10-31T00:00:00Z' }),
+  ], TODAY), { today: 0, overdue: 1, doing: 2 });
+});
+
+test('段階を変えるときに保存する列: 今と同じ列は入れない', () => {
+  const NOW_ISO = '2026-11-02T00:00:00.000Z';
+  const todo = task({});
+  const doing = task({ started_at: '2026-11-01T00:00:00Z' });
+  const done = task({ started_at: '2026-11-01T00:00:00Z', completed_at: '2026-11-01T12:00:00Z' });
+  assert.deepEqual(stageChanges(todo, 'todo', NOW_ISO), {});
+  assert.deepEqual(stageChanges(todo, 'doing', NOW_ISO), { started_at: NOW_ISO });
+  assert.deepEqual(stageChanges(todo, 'done', NOW_ISO), { completed_at: NOW_ISO });
+  assert.deepEqual(stageChanges(doing, 'doing', NOW_ISO), {}, '取りかかった日時は書き直さない');
+  assert.deepEqual(stageChanges(doing, 'todo', NOW_ISO), { started_at: null });
+  assert.deepEqual(stageChanges(doing, 'done', NOW_ISO), { completed_at: NOW_ISO });
+  assert.deepEqual(stageChanges(done, 'doing', NOW_ISO), { completed_at: null }, '済みから着手中に戻すと、取りかかった日時は残る');
+  assert.deepEqual(stageChanges(done, 'todo', NOW_ISO), { started_at: null, completed_at: null });
+  assert.deepEqual(stageChanges(done, 'done', NOW_ISO), {});
+});
+
+test('途中経過: メモのいちばん下の行（空の行は飛ばす）', () => {
+  assert.equal(lastNote('12/10 構成を決めた\n12/11 2章まで書いた。次は3章\n\n'), '12/11 2章まで書いた。次は3章');
+  assert.equal(lastNote(''), '');
+  assert.equal(lastNote(null), '');
+  assert.equal(lastNote('1行だけ'), '1行だけ');
 });

@@ -47,6 +47,7 @@
 /* タスク（見るだけ。D10）の丸は、済みかどうかの印 */
 .ag-tc{width:24px;height:24px}
 .ag-tc[data-on=true]{background:var(--tint);box-shadow:none}
+.ag-tc[data-doing]{background:linear-gradient(90deg,transparent 50%,var(--label) 50%);box-shadow:inset 0 0 0 1.5px var(--label)}
 .ag-tc[data-on=true]::after{content:"";width:6px;height:10px;border:solid var(--pri-fg);border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg)}
 .ag-task{min-height:54px}
 /* 予定の準備のタスク（D44）。予定の名前の列にそろえる */
@@ -58,6 +59,7 @@
 .prep-t:active{background:var(--pnl-on);transition:none}
 .prep-c{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--label-2)}
 .prep-t.done .prep-c{background:var(--label-2);box-shadow:none}
+.prep-c[data-doing]{background:linear-gradient(90deg,transparent 50%,var(--label) 50%);box-shadow:inset 0 0 0 1.5px var(--label)}
 .prep-t.done .prep-name{text-decoration:line-through;color:var(--label-2)}
 .prep-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prep-due{flex:none;font-size:13px;color:var(--label-2)}

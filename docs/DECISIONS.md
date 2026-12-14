@@ -2015,7 +2015,9 @@ PayPayカード（2026-12-12 にユーザーが決めた）:
 **作り**（Claude。2026-12-14）:
 - DB（`20261214090000_task_started.sql`）: `tasks.started_at timestamptz`（空を許す・既定なし）。関数は変えない（`apply_op`・履歴・写し・復元・読み込みは列を DB から読む）。テスト `24_task_started`（16件）。前後（`started_at` ≦ `completed_at`）は検査しない（端末の時計のずれで保存が止まらないように）
 - MCP: `start_task`（済みのタスクには使えない）・`list_tasks` の `status`・`formatTask` の `status`・`started_at`、確認の文に「（着手中）」（`supabase/functions/mcp/logic.ts` の `taskStatus`）。途中経過の書き方を `update_task`・`start_task` の説明に入れた
-- アプリ: 行の型（`TaskRow.started_at`）と、消したタスクを元に戻すときに `started_at` も戻すようにした。画面は見本が決まってから
+- アプリ: 行の型（`TaskRow.started_at`）と、消したタスクを元に戻すときに `started_at` も戻すようにした
+- 見本の形で決まり（ユーザー。2026-12-14）、アプリの画面を作った: 段階の計算は `src/tasks.ts`（`stageOf`・`isDoing`・`stageChanges`・`lastNote`。テストは `tests/tasks.test.mjs`）。タスクのタブのいちばん上に「着手中」（`groupForTab` の `doing`）、丸の右半分を塗る（`data-doing`）、名前の下に「◯/◯（◯）から着手」とメモの最後の行。「タスクを直す」シートに段階（`#task-stage`。直すときだけ。新しく足すときは出さない）。段階は、変えた列だけ送る（取りかかった日時・終えた日時は、今あるものを書き直さない）。ホームの四角に「着手中 ◯件」。カレンダーの日の詳細と、予定の準備のタスクの丸も半分を塗る
+- 確かめたこと（画面）: 架空のデータで画面だけを描く確認用のページ（コミットしない）を Playwright で開き、見た目と、シートで段階を変えたときに保存する列を確かめた。画面比較（`tests/screens/task.spec.mjs` に着手中の流れを足した）は、この環境ではローカルの Supabase を立てられないので CI で流す
 - 見本（`docs/design/ios-mock.html` の6回目の案）: タスク画面のいちばん上に「着手中」をまとめる（期限にかかわらず）。丸の右半分を塗る。下に「11/10（火）から着手・11/12（木）まで」と、メモの最後の行（途中経過）を1行で出す。「タスクを直す」シートに「段階（未着手｜着手中｜済み）」と「メモ・途中経過」。ホームのタスクの四角に「着手中 2件」
 - 確かめたこと: Node のテスト（`tests/mcp-logic.test.mjs` に段階のテスト）・型の検査。DB のテストは、この環境では Docker のイメージが取れなかったので、Postgres 16 に Supabase の認証などを最小限まねた DB で、全マイグレーションと全テストを流した（`24` を含めて通った。`03_user_data_frozen` の1件だけ、まねた DB の既定の権限が足りずに落ちる。今回の変更とは関係ない）
 
