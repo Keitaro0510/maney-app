@@ -242,7 +242,7 @@ D45 の「文房具ノート」を置き換える。棒人間は残す。進め�
 - [x] 見本をユーザーが見て、形を決める（2026-12-14。見本のとおり）
 - [x] アプリの画面（2026-12-14。タスク・ホームの四角・タスクを直すシート・カレンダーの日の詳細と準備のタスク）
 - [x] 本番に出す（2026-12-14。マイグレーション `20261214090000` → MCP のデプロイ（バージョン 17。Supabase のコネクタから、PR #284 のコミット 6a42c39 の `index.ts` を固定の URL で読み込む入口を送った。`list_tasks` が `status`・`started_at` を返すのを確かめた）→ アプリの公開（PR #284 のマージ））
-- [ ] Duet の使い方を合わせる（タスクは maney に `add_task` で作る。取りかかったら `start_task`、途中経過は `update_task` でメモに足す、終えたら `complete_task`。コネクタで `start_task`・`complete_task` を「常に許可」にするか決める）
+- [x] Duet の使い方を合わせる（2026-12-14。タスクは maney に `add_task` で作る。取りかかったら `start_task`、途中経過は `update_task` でメモに足す、終えたら `complete_task`。Duet から `start_task` が見えることを確かめた。コネクタでは `start_task`・`complete_task`・`update_task` を「常に許可」、`delete_task` は確認のまま）
 
 ## gymapp との連携（D23。2026-11-05）
 
