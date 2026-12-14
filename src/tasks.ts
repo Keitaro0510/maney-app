@@ -14,6 +14,7 @@ export interface TaskLike {
 export interface TaskRow extends TaskLike {
   title: string;
   due_date: string | null;
+  started_at?: string | null; // 取りかかった日時（D54。空なら未着手）。古い端末の写しにはまだないことがある
   completed_at: string | null;
   memo: string;
   position: number;

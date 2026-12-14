@@ -233,6 +233,17 @@ D45 の「文房具ノート」を置き換える。棒人間は残す。進め�
 - [ ] ~~ショートカットの受け口（専用の鍵・受け口の関数・設定の画面・ショートカットの作り方）~~ → 保留（同上）
 - [x] PayPayカードの明細（2026-12-12。PayPayアプリから申し込んだので Moneytree に足せない → 利用速報のメールを毎朝の Claude が Gmail から読む。QR 払いは手入力のまま、合計は確定額で合わせる）
 
+## タスクの着手中と、Claude（Duet）とのチャットでの進め方（D54。2026-12-14）
+
+- [x] 決める（2026-12-14。maney を正本にする・`started_at` の列・`start_task`・途中経過はメモに足す・見せ方は見本で決める）
+- [x] DB: `tasks.started_at`（`20261214090000_task_started.sql`・`24_task_started`）
+- [x] MCP: `start_task`・`list_tasks` の段階（`status`）・途中経過をメモに足す説明
+- [x] 見本（`docs/design/ios-mock.html` の6回目の案）: 着手中をいちばん上にまとめる・半分の丸・最後の途中経過・シートの段階・ホームの四角
+- [ ] 見本をユーザーが iPhone で見て、形を決める
+- [ ] アプリの画面（タスク・ホームの四角・タスクを直すシート・カレンダーの日の詳細）
+- [ ] 本番に出す（マイグレーション → MCP のデプロイ → アプリの公開）
+- [ ] Duet の使い方を合わせる（タスクは maney に `add_task` で作る。取りかかったら `start_task`、途中経過は `update_task` でメモに足す、終えたら `complete_task`。コネクタで `start_task`・`complete_task` を「常に許可」にするか決める）
+
 ## gymapp との連携（D23。2026-11-05）
 
 進め方と順番は [gymapp の PLAN](https://github.com/Keitaro0510/gymapp/blob/main/docs/PLAN.md)。ここでの作業は、DB と、maney-app 側の連携。

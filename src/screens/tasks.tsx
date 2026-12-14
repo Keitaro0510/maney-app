@@ -372,14 +372,14 @@ export function TaskSheet() {
     closeTaskSheet();
     if (!row) return;
     if (!saveRows([{ table: 'tasks', action: 'delete', id: row.id }])) return;
-    const { title: name, due_date, completed_at, memo: note, position, tags, plan_id } = row;
+    const { title: name, due_date, started_at, completed_at, memo: note, position, tags, plan_id } = row;
     toast(`「${name}」を消しました`, {
       actionLabel: '元に戻す',
       onAction: () => {
         if (findTask(row.id)) return;
         // ひもづいていた予定が、そのあいだに消えていたら、ひもづけずに戻す
         const plan = plan_id && planRows().some(p => p.id === plan_id) ? plan_id : null;
-        saveRows([{ table: 'tasks', action: 'insert', id: row.id, row: { title: name, due_date, completed_at, memo: note, position, tags: tags || [], plan_id: plan } }]);
+        saveRows([{ table: 'tasks', action: 'insert', id: row.id, row: { title: name, due_date, started_at: started_at ?? null, completed_at, memo: note, position, tags: tags || [], plan_id: plan } }]);
       },
     });
   };

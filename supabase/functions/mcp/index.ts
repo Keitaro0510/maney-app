@@ -175,19 +175,22 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   server.registerTool('list_tasks', {
-    description: 'タスクの一覧（変える・消す・済みにする相手の id を調べるときにも使う）。省くと、まだ終えていないタスクを、期限の近い順に。',
+    description: 'タスクの一覧（変える・消す・着手する・済みにする相手の id を調べるときにも使う）。省くと、まだ終えていないタスクを、期限の近い順に。それぞれ status（todo: 未着手・doing: 着手中・done: 済み）と、取りかかった日時（started_at）を返す。今取りかかっているものは status に doing。',
     inputSchema: z.object({
       include_done: z.boolean().default(false).describe('済みのタスクも含める'),
+      status: z.enum(['todo', 'doing']).optional().describe('この段階のものだけ（todo: 未着手・doing: 着手中）'),
       due_before: date.optional().describe('この日までが期限のもの（期限なしは含めない）'),
       query: z.string().max(100).optional().describe('タイトル・メモに含まれる言葉'),
       plan_id: z.string().uuid().optional().describe('この予定の準備のタスクだけ（list_plans で確かめた id。何日もある予定は、どの日の id でもよい）'),
       limit: z.number().int().min(1).max(100).default(50),
     }),
     annotations: { readOnlyHint: true },
-  }, async ({ include_done, due_before, query, plan_id, limit }) => {
+  }, async ({ include_done, status, due_before, query, plan_id, limit }) => {
     const plans = await plansForGroup(db)
     let q = db.from('tasks').select('*')
-    if (!include_done) q = q.is('completed_at', null)
+    if (!include_done || status) q = q.is('completed_at', null)
+    if (status === 'doing') q = q.not('started_at', 'is', null)
+    if (status === 'todo') q = q.is('started_at', null)
     if (due_before) q = q.lte('due_date', due_before)
     if (plan_id) {
       const group = planGroupOf(plans, plan_id)
@@ -486,6 +489,8 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   // ---------- タスク ----------
+  // タスクの途中経過（D54）。Claude とのチャットで進めることが多いので、どこまで進んだかをメモに残す
+  const TASK_PROGRESS_NOTE = '途中経過（どこまで進んだか・次にやること）は、update_task でメモ（memo）の末尾に「12/14 〜まで済み。次は〜」のように日付と一言を足して残す。今のメモは消さず、list_tasks で読んだメモの後ろに足す。'
   writeTool('add_task', {
     description: 'タスク（やること）を1件追加する。期限（日付）は、ユーザーが言っていなければ、聞いてよい（なければ省く）。日付は YYYY-MM-DD（今日の日付から計算して渡す）。同じタイトル・同じ期限の、まだ終えていないタスクがあるときは、入れずに知らせる。予定の準備（「旅行の前に宿を予約する」など）なら、list_plans で予定の id を確かめて plan_id に渡すと、その予定の準備のタスクになる（アプリの予定の詳細に出る）。何日もある予定は、どの日の id を渡しても、初日の予定にひもづく。',
     inputSchema: z.object({
@@ -513,7 +518,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   writeTool('update_task', {
-    description: 'タスクを変える（タイトル・期限・メモ・タグ・ひもづく予定）。変えたい項目だけ渡す。期限をなくすときは due_date に null。予定の準備にするときは plan_id に予定の id（何日もある予定は初日にひもづく）、ひもづけを外すときは null。id は list_tasks で確かめる。済みにするときは complete_task を使う。',
+    description: `タスクを変える（タイトル・期限・メモ・タグ・ひもづく予定）。変えたい項目だけ渡す。期限をなくすときは due_date に null。予定の準備にするときは plan_id に予定の id（何日もある予定は初日にひもづく）、ひもづけを外すときは null。id は list_tasks で確かめる。取りかかったときは start_task、済みにするときは complete_task を使う。${TASK_PROGRESS_NOTE}`,
     inputSchema: z.object({
       id,
       title: z.string().min(1).max(200).optional(),
@@ -537,8 +542,23 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     return text(`タスクを変えました: ${describeTask(formatTask({ ...current, ...built.value.merged }, await plansForGroup(db)))}`)
   })
 
+  writeTool('start_task', {
+    description: `タスクに取りかかった（着手中にする）と記録する。ユーザーとの会話でタスクを進め始めたら呼ぶ（アプリに「着手中」と出る）。started を false にすると、未着手に戻す。済みのタスクには使えない（未完了に戻すなら complete_task の done: false）。id は list_tasks で確かめる。${TASK_PROGRESS_NOTE}`,
+    inputSchema: z.object({ id, started: z.boolean().default(true) }),
+    annotations: { idempotentHint: true },
+  }, async ({ id: taskId, started }) => {
+    const current = await getRow(db, 'tasks', taskId)
+    if (!current) return notFound('タスク', 'list_tasks')
+    if (current.completed_at) return text(`済みのタスクなので、変えませんでした: ${describeTask(formatTask(current))}。まだ終わっていないなら、complete_task で done を false にしてください（着手中に戻ります）。`)
+    if (!!current.started_at === started) return text(`すでに${started ? '着手中' : '未着手'}です: ${describeTask(formatTask(current))}`)
+    const started_at = started ? new Date().toISOString() : null
+    const failed = await applyOp(db, [{ table: 'tasks', action: 'update', id: taskId, base: current.updated_at, row: { started_at } }])
+    if (failed) return problem(failed)
+    return text(`タスクを${started ? '着手中にしました' : '未着手に戻しました'}: ${describeTask(formatTask({ ...current, started_at }))}`)
+  })
+
   writeTool('complete_task', {
-    description: 'タスクを済みにする（done を false にすると、未完了に戻す）。id は list_tasks で確かめる。',
+    description: 'タスクを済みにする（done を false にすると、未完了に戻す。取りかかった日時は残るので、着手していたものは着手中に戻る）。着手（start_task）を飛ばして済みにしてもよい。id は list_tasks で確かめる。',
     inputSchema: z.object({ id, done: z.boolean().default(true) }),
     annotations: { idempotentHint: true },
   }, async ({ id: taskId, done }) => {
