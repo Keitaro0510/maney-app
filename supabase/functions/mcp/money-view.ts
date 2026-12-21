@@ -5,6 +5,7 @@
 import * as Money from '../../../src/money.ts';
 import * as Clock from '../../../src/clock.ts';
 import type { Rows } from '../../../src/money.ts';
+import { dayBlocks, titleOf, whatOf, type CopyEvent } from '../../../src/overlap.ts';
 
 export type Row = Record<string, unknown>;
 export type { Rows };
@@ -182,7 +183,8 @@ export function gymView(workouts: Row[], sets: Row[], exercises: Row[]): Row {
 
 // ---------------- 1日の予定と空いている時間 ----------------
 
-export type DayOptions = { dayStart?: string; dayEnd?: string; assumeMinutes?: number };
+/** copies: 会社の予定の写し（D55）。予定と同じように混ぜる（出力の列は増やさない） */
+export type DayOptions = { dayStart?: string; dayEnd?: string; assumeMinutes?: number; copies?: CopyEvent[] };
 
 /** 日ごとの、埋まっている時間（時刻のある予定・シフト）と、空いている時間（dayStart〜dayEnd の中）。
  *  終わりの時刻がない予定は assumeMinutes 分（既定 60）とみなし、end_known: false を付ける。終日の予定は all_day に出し、空きの計算には入れない */
@@ -191,7 +193,7 @@ export function daySchedule(plans: Row[], shifts: Row[], jobs: Row[], from: stri
   const out: Row[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const todays = plans.filter(p => !p.done && String(p.start_date) <= d && d <= String(p.end_date));
-    const allDay = todays.filter(p => !p.start_time).map(p => ({ title: p.title }));
+    const allDay: Row[] = todays.filter(p => !p.start_time).map(p => ({ title: p.title }));
     const busy: { start: number; end: number; what: string; end_known: boolean }[] = [];
     for (const p of todays) {
       const st = hm(p.start_time); if (!st) continue;
@@ -202,6 +204,9 @@ export function daySchedule(plans: Row[], shifts: Row[], jobs: Row[], from: stri
       const st = hm(s.start_time), et = hm(s.end_time); if (!st || !et) continue;
       busy.push({ start: toMin(st), end: toMin(et) > toMin(st) ? toMin(et) : 24 * 60, what: `バイト（${nameOf(jobs, s.job_id) ?? 'バイト先不明'}）`, end_known: true });
     }
+    const copies = dayBlocks({ plans: [], shifts: [], jobs: [], copies: opts.copies ?? [] }, d);
+    allDay.push(...copies.allDay.map(b => ({ title: titleOf(b) })));
+    busy.push(...copies.timed.map(b => ({ start: b.from, end: b.to, what: whatOf(b), end_known: b.endKnown })));
     busy.sort((a, b) => a.start - b.start);
     const free: { from: string; to: string }[] = [];
     let cur = dayStart;

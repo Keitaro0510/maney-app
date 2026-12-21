@@ -63,7 +63,7 @@ async function call(name, args = {}) {
 const idOf = text => (text.match(/"id": "([0-9a-f-]{36})"/) || [])[1];
 const step = (title, r) => console.log(`■ ${title}\n  ${r.error ? '【エラー】' : ''}${r.text.replace(/\n/g, '\n  ')}\n`);
 
-const created = { plans: [], tasks: [], shifts: [], jobs: [], fixed_costs: [], cards: [] };
+const created = { plans: [], tasks: [], shifts: [], jobs: [], fixed_costs: [], cards: [], calendars: [] };
 try {
   const tools = await rpc('tools/list', {});
   console.log('ツール:', tools.json.result.tools.map(t => t.name).join('、'), '\n');
@@ -332,6 +332,59 @@ try {
     console.log(`■ ${name}（読むだけのつなぎ先）\n  ${out.split('\n').slice(0, 6).join('\n  ')}\n`);
   }
   console.log('読むだけのつなぎ先: 家計簿・お金・ジム・1日の予定のツールが動くことを確かめました');
+  // ---- 会社のカレンダー（D55）: 見せる範囲で絞った予定が混ざり、空きと重なりに答える ----
+  for (const t of ['get_free_time', 'check_overlap']) assert.ok(roTools.includes(t) && claudeTools.includes(t), `${t} が出ていない`);
+  const calDay = '2027-04-06', linkedName = `検証A${Date.now() % 10000}`, busyName = `検証B${Date.now() % 10000}`;
+  const { data: cals, error: calErr } = await supa.from('calendars').insert([
+    { name: linkedName, color: 'blue', store_level: 'title', ai_level: 'title', job_id: jobId },
+    { name: busyName, color: 'green', store_level: 'title', ai_level: 'busy' },
+  ]).select('id, name');
+  assert.equal(calErr, null, JSON.stringify(calErr));
+  created.calendars.push(...cals.map(c => c.id));
+  const calId = name => cals.find(c => c.name === name).id;
+  const before55 = await call('get_day_schedule', { from: calDay });
+  for (const [name, events] of [
+    [linkedName, [{ date: calDay, start_time: '11:00', end_time: '12:00', title: '定例' }, { date: calDay, title: '全社の日' }]],
+    [busyName, [{ date: calDay, start_time: '14:00', end_time: '15:00', title: 'AIに見せない名前' }]],
+  ]) {
+    const { data, error } = await supa.rpc('replace_calendar_events', { p_calendar_id: calId(name), p_from: calDay, p_to: calDay, p_events: events });
+    assert.equal(error, null, JSON.stringify(error)); assert.equal(data.inserted, events.length);
+  }
+  const workShift = crypto.randomUUID();
+  const ws = await supa.rpc('apply_op', { op: { id: crypto.randomUUID(), epoch: 1, changes: [{ table: 'shifts', action: 'insert', id: workShift, row: { date: calDay, job_id: jobId, start_time: '10:00', end_time: '19:00', wage: 1200, rest_minutes: 0, position: 9 } }] } });
+  assert.equal(ws.data?.status, 'applied', JSON.stringify(ws)); created.shifts.push(workShift);
+  const jsonOf = t => JSON.parse(t.slice(t.search(/[[{]/)));
+  assert.deepEqual(jsonOf(before55.text), [{ date: calDay, weekday: '火', all_day: [], busy: [], free: [{ from: '07:00', to: '23:00' }] }]);
+  for (const [who, run] of [['Claude', async (n, a) => (await call(n, a)).text], ['読むだけのつなぎ先', roCall]]) {
+    const day = await run('get_day_schedule', { from: calDay });
+    assert.doesNotMatch(day, /AIに見せない名前/, `${who}: 見せない名前が出た`);
+    assert.deepEqual(jsonOf(day)[0].busy.map(b => b.what), [`バイト（${jobName}）`, `予定「定例（${linkedName}）」`, `予定「予定あり（${busyName}）」`]);
+    assert.deepEqual(jsonOf(day)[0].all_day, [{ title: `全社の日（${linkedName}）` }]);
+    const free = jsonOf(await run('get_free_time', { date: calDay }));
+    assert.deepEqual(free.free, [{ from: '07:00', to: '10:00' }, { from: '19:00', to: '23:00' }]);
+    assert.deepEqual(free.work_free.map(f => `${f.from}-${f.to}`), ['10:00-11:00', '12:00-14:00', '15:00-19:00']);
+    const hit = await run('check_overlap', { date: calDay, start_time: '11:30', end_time: '12:00' });
+    assert.equal(jsonOf(hit).overlap, true); assert.equal(jsonOf(hit).overlaps.length, 2);
+    assert.equal(jsonOf(await run('check_overlap', { date: calDay, start_time: '19:00' })).overlap, false);
+  }
+  step('get_free_time', await call('get_free_time', { date: calDay }));
+  step('check_overlap', await call('check_overlap', { date: calDay, start_time: '11:30', end_time: '12:00' }));
+  assert.ok((await call('check_overlap', { date: calDay, start_time: '12:00', end_time: '11:00' })).error, '終わりが前でも答えた');
+  assert.ok((await call('get_free_time', { date: '2027-02-30' })).error, 'ない日付に答えた');
+  const hitPlan = await call('add_plan', { title: '検証の歯医者', start_date: calDay, start_time: '11:30', end_time: '12:00' });
+  step('add_plan（重なる → 入れて、重なりを知らせる）', hitPlan);
+  created.plans.push(idOf(hitPlan.text));
+  assert.match(hitPlan.text, /予定を追加しました.*重なり: バイト/s); assert.match(hitPlan.text, /"overlaps"/);
+  const movedPlan = await call('update_plan', { id: idOf(hitPlan.text), start_time: '20:00', end_time: '21:00' });
+  step('update_plan（重ならない時間へ）', movedPlan);
+  assert.doesNotMatch(movedPlan.text, /重なり/);
+  assert.match((await call('update_plan', { id: idOf(hitPlan.text), start_time: '14:30', end_time: '15:30' })).text, /重なり: バイト/);
+  assert.doesNotMatch((await call('update_plan', { id: idOf(hitPlan.text), memo: 'メモだけ' })).text, /重なり/, '時刻を変えていないのに調べた');
+  // トークンで直接読んでも、表は空
+  const cl = createClient(API, KEY, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${tok.access_token}` } } });
+  for (const c of [ro, cl]) for (const t of ['calendars', 'calendar_events']) assert.deepEqual((await c.from(t).select('*')).data, [], `${t} を直接読めた`);
+  assert.doesNotMatch((await call('list_plans', { from: calDay, to: calDay })).text, /定例|全社の日/);
+  console.log('会社のカレンダー: 見せる範囲で絞った予定だけが出て、空きと重なりに答え、表は直接読めないことを確かめました');
   // 提案（D46）: 読むだけのつなぎ先にも Claude にも出る（Claude には 2026-12-10 に足した）。出した提案は承認待ちになり、データはまだ変わらない
   for (const p of ['propose_plan', 'propose_task', 'propose_card_bill', 'propose_salary', 'list_proposals']) {
     assert.ok(roTools.includes(p), `${p} が読むだけのつなぎ先に出ていない`);
@@ -429,6 +482,7 @@ try {
 } finally {
   // 片付け（途中で止まったときも）
   for (const id of created.plans) await supa.from('plans').delete().eq('id', id);
+  for (const id of created.calendars) await supa.from('calendars').delete().eq('id', id);
   for (const id of created.tasks) await supa.from('tasks').delete().eq('id', id);
   for (const id of created.shifts) await supa.from('shifts').delete().eq('id', id);
   for (const id of created.jobs) await supa.from('jobs').delete().eq('id', id);

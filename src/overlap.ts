@@ -102,11 +102,11 @@ export function freeTimes(day: DayBlocks, dayStart: number, dayEnd: number, link
   };
 }
 
+/** 題名。写しには、どのカレンダーの予定か分かるように名前を付ける */
+export const titleOf = (b: Block): string => (b.kind === 'copy' ? `${b.title || '予定あり'}（${b.calendar}）` : b.title);
+
 /** MCP の what。カレンダーの名前は「」の中に書く（JARVIS は「」の中を題名として読む） */
-export function whatOf(b: Block): string {
-  if (b.kind === 'shift') return `バイト（${b.title}）`;
-  return b.kind === 'copy' ? `予定「${b.title || '予定あり'}（${b.calendar}）」` : `予定「${b.title}」`;
-}
+export const whatOf = (b: Block): string => (b.kind === 'shift' ? `バイト（${b.title}）` : `予定「${titleOf(b)}」`);
 
 /** アプリの知らせに出す呼び名 */
 export function labelOf(b: Block): string {

@@ -2048,3 +2048,5 @@ PayPayカード（2026-12-12 にユーザーが決めた）:
 **作り**（Claude。2026-12-21）:
 - 設計は [calendar-foundation-design](superpowers/specs/2026-12-21-calendar-foundation-design.md)、計画は [calendar-foundation](superpowers/plans/2026-12-21-calendar-foundation.md)
 - DB（`20261221120000_calendars.sql`・`25_calendars`）: `calendars`・`calendar_events`・`replace_calendar_events`・`calendar_events_for_ai`。`apply_op`・行の履歴・毎日の写し・書き出しには入れない（消した会議の名前を履歴に残さない。写しから戻したときに、AI への範囲が前の広い設定に戻るのも防ぐ）。[SCHEMA.md](db/SCHEMA.md)
+- 計算（`src/overlap.ts`・`tests/overlap.test.mjs`）: アプリと MCP が同じものを使う。結び付けたバイト先のシフトの中の会議は、重なりに数えない。終日は数えずに添える。端が接するだけなら重ならない
+- MCP（`schedule-logic.ts`・`tests/mcp-schedule.test.mjs`・`check-mcp-tools.mjs`）: `get_day_schedule` に写しを混ぜる（写しがなければ、出力は1文字も変わらない）。`get_free_time`・`check_overlap` を足す。`add_plan`・`update_plan` は、保存したあとに重なりを知らせる。どれか読めないときは「空いている」と答えず、誤りを返す
