@@ -30,7 +30,7 @@ const WEEKDAYS = '日月火水木金土';
 const pad = (n: number): string => String(n).padStart(2, '0');
 const toMs = (ds: string): number => Date.parse(`${ds}T00:00:00Z`);
 const toDs = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
-const addDays = (ds: string, n: number): string => toDs(toMs(ds) + n * DAY);
+export const addDays = (ds: string, n: number): string => toDs(toMs(ds) + n * DAY);
 const gap = (a: string, b: string): number => Math.round((toMs(b) - toMs(a)) / DAY);
 const weekday = (ds: string): number => new Date(toMs(ds)).getUTCDay();
 const md = (ds: string): string => `${+ds.slice(5, 7)}/${+ds.slice(8)}`;

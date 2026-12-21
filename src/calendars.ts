@@ -8,6 +8,7 @@ import { loadTable } from './data.ts';
 import { loadStored, store } from './sync.ts';
 import { state } from './state.ts';
 import type { CopyEvent } from './overlap.ts';
+import { addDays, dayLabel, type EventInput } from './paste-parse.ts';
 import type { CalendarEventRow, CalendarRow } from './rows.ts';
 
 /** loadedAt: サーバーから読んだ時刻（ISO） */
@@ -78,11 +79,14 @@ export function calendarProblem(i: CalendarInput, others: readonly CalendarRow[]
   return null;
 }
 
+const GONE = 'このカレンダーは、もうありません。設定を開き直してください';
+
 /** 足す（id が null）・直す。誤りの文を返す。成功なら null。送信待ちには入れないので、つながらなければ保存しない。
  *  直すときは、変えた列だけを渡す（ほかの列は送らない。別の端末でせばめた範囲を、古い中身で元に戻さないため） */
 export async function saveCalendar(input: CalendarInput, id: null): Promise<string | null>;
 export async function saveCalendar(changes: Partial<CalendarInput>, id: string): Promise<string | null>;
 export async function saveCalendar(input: Partial<CalendarInput>, id: string | null): Promise<string | null> {
+  const userId = state.currentUser?.id;
   const row = input.name === undefined ? input : { ...input, name: input.name.trim() };
   const list = calendarStore.get().data?.calendars ?? [];
   const table = need().from('calendars');
@@ -90,11 +94,12 @@ export async function saveCalendar(input: Partial<CalendarInput>, id: string | n
     ? await table.update(row).eq('id', id).select()
     : await table.insert({ ...row, position: list.reduce((max, c) => Math.max(max, c.position + 1), 0) }).select();
   const saved = (data as CalendarRow[] | null)?.[0];
+  if (!error && !saved && id) { void loadCalendars(); return GONE; } // 別の端末で消されていた
   if (error || !saved) {
     console.warn('カレンダーを保存できませんでした:', error);
     return error?.code === '23505' ? '同じ名前のカレンダーがあります。別の名前にしてください' : '保存できませんでした。通信できるところで、もう一度試してください';
   }
-  patch(d => ({
+  patch(userId, d => ({
     ...d,
     calendars: id ? d.calendars.map(c => (c.id === id ? saved : c)) : [...d.calendars, saved],
     // 予定ありだけにしたら、DB と同じく、入っている名前もすぐ消す
@@ -105,18 +110,19 @@ export async function saveCalendar(input: Partial<CalendarInput>, id: string | n
 
 /** 消す。写しも一緒に消える（戻せない）。誤りの文を返す。成功なら null */
 export async function deleteCalendar(id: string): Promise<string | null> {
+  const userId = state.currentUser?.id;
   const { error } = await need().from('calendars').delete().eq('id', id).select('id');
   if (error) {
     console.warn('カレンダーを消せませんでした:', error);
     return '消せませんでした。通信できるところで、もう一度試してください';
   }
-  patch(d => ({ ...d, calendars: d.calendars.filter(c => c.id !== id), events: d.events.filter(e => e.calendar_id !== id) }));
+  patch(userId, d => ({ ...d, calendars: d.calendars.filter(c => c.id !== id), events: d.events.filter(e => e.calendar_id !== id) }));
   return null;
 }
 
-/** 保存できた変更を手元に重ねてから、サーバーの中身を読み直す */
-function patch(change: (d: CalendarData) => CalendarData): void {
-  if (!state.currentUser) return;
+/** 保存できた変更を手元に重ねてから、サーバーの中身を読み直す。待つ間に利用者が替わっていたら（userId は頼んだ人）、何もしない */
+function patch(userId: string | undefined, change: (d: CalendarData) => CalendarData): void {
+  if (!state.currentUser || state.currentUser.id !== userId) return;
   const { data, stale } = calendarStore.get();
   keep(change(data ?? { calendars: [], events: [], loadedAt: new Date().toISOString() }), stale);
   void loadCalendars();
@@ -135,5 +141,64 @@ export function copiesOf(d: CalendarData | null): CopyEvent[] {
   return d.events.flatMap(e => {
     const c = byId.get(e.calendar_id);
     return c ? [{ date: e.date, start_time: e.start_time, end_time: e.end_time, title: e.title, calendar: c.name, job_id: c.job_id }] : [];
+  });
+}
+
+// ---------- 予定の貼り付け（D55 の2つ目。読み取りは src/paste-parse.ts） ----------
+/** 期間を丸ごと入れ替える。予定ありだけのカレンダーなら、名前は送らない（DB のトリガーは最後の備え） */
+export async function replaceEvents(id: string, from: string, to: string, events: EventInput[]): Promise<{ deleted: number; inserted: number } | { error: string }> {
+  const calendar = calendarStore.get().data?.calendars.find(c => c.id === id);
+  if (!calendar) return { error: GONE };
+  const sent = calendar.store_level === 'title' ? events : events.map(e => ({ ...e, title: null }));
+  const { data, error } = await need().rpc('replace_calendar_events', { p_calendar_id: id, p_from: from, p_to: to, p_events: sent });
+  if (error || !data) {
+    console.warn('会社の予定を入れ替えられませんでした:', error);
+    return { error: error?.code === '42501' ? GONE : '入れ替えられませんでした。通信できるところで、もう一度試してください' };
+  }
+  void loadCalendars();
+  return { deleted: data.deleted, inserted: data.inserted };
+}
+
+/** 会社の PC のページで使う番号を出す（10分・1回）。前の番号は使えなくなる */
+export async function createPasteCode(id: string): Promise<{ code: string; secondsLeft: number } | { error: string }> {
+  const { data, error } = await need().rpc('create_paste_code', { p_calendar_id: id });
+  if (error || !data) {
+    console.warn('番号を出せませんでした:', error);
+    return { error: error?.code === '42501' ? GONE : '番号を出せませんでした。通信できるところで、もう一度試してください' };
+  }
+  return { code: data.code, secondsLeft: data.seconds_left };
+}
+
+export type PasteCodeStatus =
+  | { state: 'waiting'; calendarId: string; secondsLeft: number }
+  | { state: 'used'; calendarId: string; from: string; to: string; deleted: number; inserted: number }
+  | { state: 'expired' } | { state: 'none' };
+/** 出した番号の様子。読めなければ null（つながらないだけなので、番号は使えるかもしれない） */
+export async function pasteCodeStatus(): Promise<PasteCodeStatus | null> {
+  const { data, error } = await need().rpc('get_paste_code_status');
+  if (error || !data) return null;
+  if (data.state === 'waiting') return { state: 'waiting', calendarId: data.calendar_id, secondsLeft: data.seconds_left };
+  if (data.state === 'used') return { state: 'used', calendarId: data.calendar_id, from: data.from, to: data.to, deleted: data.deleted, inserted: data.inserted };
+  return { state: data.state === 'expired' ? 'expired' : 'none' };
+}
+
+/** 写しが入っている期間（終わりの日を含む）。DB の形は '{[2026-12-21,2026-12-28),…}'（終わりの日を含まない）。古い写しには列がない */
+export const coveredRanges = (covered: string | undefined): [string, string][] =>
+  [...(covered ?? '').matchAll(/\[(\d{4}-\d{2}-\d{2}),(\d{4}-\d{2}-\d{2})\)/g)].map(m => [m[1], addDays(m[2], -1)]);
+
+const spanLabel = ([from, to]: [string, string]): string => (from === to ? dayLabel(from) : `${dayLabel(from)}〜${dayLabel(to)}`);
+/** 一覧に出す、入っている期間。low: 今日の分が入っていない（色を変える）。1度も入れていなければ、まだ使っていないとみなす */
+export function coveredLabel(covered: string | undefined, today: string): { text: string; low: boolean } {
+  const all = coveredRanges(covered), now = all.find(([from, to]) => from <= today && today <= to), later = all.filter(([from]) => from > today).map(spanLabel).join('・');
+  if (now) return { text: `${dayLabel(now[1])} まで入っています${later ? `（ほかに ${later}）` : ''}`, low: false };
+  if (later) return { text: `${later} だけ入っています`, low: true };
+  return all.length ? { text: '今日からは、まだ入っていません', low: true } : { text: 'まだ入っていません', low: false };
+}
+
+/** days のうち、写しがまだ入っていないカレンダーと日。1度も入れていないカレンダーは出さない。非表示のカレンダーは出す（見落としを防ぐため） */
+export function notImported(d: CalendarData | null, days: readonly string[]): { name: string; days: string[] }[] {
+  return (d?.calendars ?? []).flatMap(c => {
+    const ranges = coveredRanges(c.covered), left = ranges.length ? days.filter(ds => !ranges.some(([from, to]) => from <= ds && ds <= to)) : [];
+    return left.length ? [{ name: c.name, days: left }] : [];
   });
 }
