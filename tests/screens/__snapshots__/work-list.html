@@ -14,7 +14,8 @@
 </header>
 <div class="scroll">
 <h1 class="lt">会社のカレンダー</h1>
-<div class="group" id="work-list" style="--inset: 42px;">
+<div class="wc-list" id="work-list">
+<div class="group" style="--inset: 42px;">
 <button type="button" class="row two" data-calendar-id="c0000000-0000-4000-8000-000000000b01">
 <span class="wc-dot" style="--c: #A5D86A;">
 </span>
@@ -25,6 +26,18 @@
 </path>
 </svg>
 </button>
+<button type="button" class="row two" data-paste-id="c0000000-0000-4000-8000-000000000b01" aria-label="仕事A の予定を貼る（まだ入っていません）">
+<span class="wc-dot none">
+</span>
+<span class="grow">予定を貼る<small>まだ入っていません</small>
+</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
+</div>
+<div class="group" style="--inset: 42px;">
 <button type="button" class="row two" data-calendar-id="c0000000-0000-4000-8000-000000000b02">
 <span class="wc-dot" style="--c: #BDAEFF;">
 </span>
@@ -35,6 +48,17 @@
 </path>
 </svg>
 </button>
+<button type="button" class="row two" data-paste-id="c0000000-0000-4000-8000-000000000b02" aria-label="仕事B の予定を貼る（まだ入っていません）">
+<span class="wc-dot none">
+</span>
+<span class="grow">予定を貼る<small>まだ入っていません</small>
+</span>
+<svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 5l7 7-7 7">
+</path>
+</svg>
+</button>
+</div>
 </div>
 <p class="foot">会社の予定の写しです。maney では見るだけで、直すのは会社のカレンダーのほうです。参加者・資料・場所は保存しません。</p>
 <button type="button" class="s-btn s-pill full" id="work-add">

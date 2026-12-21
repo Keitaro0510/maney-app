@@ -1,7 +1,8 @@
 // 設定の「会社のカレンダー」のページと、足す・直す・消すシート（D55）。読み書きは src/calendars.ts（送信待ちを通らないので、通信が要る）
 // 見た目は見本 docs/design/ios-mock.html の workPage・wcBody。CSS は src/styles/screens/settings.css の .wc-
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { calendarStore, calendarProblem, saveCalendar, deleteCalendar, asOf, type CalendarInput } from '../calendars.ts';
+import { calendarStore, calendarProblem, saveCalendar, deleteCalendar, asOf, coveredLabel, type CalendarInput } from '../calendars.ts';
+import { getToday } from '../dates.ts';
 import type { CalendarLevel, CalendarRow } from '../rows.ts';
 import { allJobs } from '../shifts.ts';
 import { PLAN_COLORS, COLOR_NAMES, calendarTone } from '../palette.ts';
@@ -9,6 +10,7 @@ import { toast } from '../ui.ts';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
+import { openPasteSheet } from './calendar-paste.tsx';
 import { ActionButton, BottomSheet, GlassButton, Icon, SmallSeg, Switch, cssVars } from '../react/parts.tsx';
 
 /** 設定の一覧の行の右に出す文字 */
@@ -29,14 +31,24 @@ export function WorkSection() {
   if (!data) return <p className="wc-empty" role="status">{stale ? '読めませんでした。通信できるところで、設定を開き直してください' : '読み込み中…'}</p>;
   return <>
     {data.calendars.length ? (
-      <div className="group" id="work-list" style={cssVars({ '--inset': '42px' })}>
-        {data.calendars.map(c => (
-          <button key={c.id} type="button" className="row two" data-calendar-id={c.id} onClick={() => openWorkSheet(c.id)}>
-            <span className="wc-dot" style={cssVars({ '--c': calendarTone(c.color) })} />
-            <span className="grow">{c.name}<small>{levels(c)}</small></span>
-            <Icon name="chev" className="i chev" />
-          </button>
-        ))}
+      <div className="wc-list" id="work-list">
+        {data.calendars.map(c => {
+          const covered = coveredLabel(c.covered, getToday());
+          return (
+            <div key={c.id} className="group" style={cssVars({ '--inset': '42px' })}>
+              <button type="button" className="row two" data-calendar-id={c.id} onClick={() => openWorkSheet(c.id)}>
+                <span className="wc-dot" style={cssVars({ '--c': calendarTone(c.color) })} />
+                <span className="grow">{c.name}<small>{levels(c)}</small></span>
+                <Icon name="chev" className="i chev" />
+              </button>
+              <button type="button" className="row two" data-paste-id={c.id} aria-label={`${c.name} の予定を貼る（${covered.text}）`} onClick={() => openPasteSheet(c.id)}>
+                <span className="wc-dot none" />
+                <span className="grow">予定を貼る<small className={covered.low ? 'low' : undefined}>{covered.text}</small></span>
+                <Icon name="chev" className="i chev" />
+              </button>
+            </div>
+          );
+        })}
       </div>
     ) : <p className="wc-empty">まだありません。仕事ごとに1つ足すと、会議の時間がカレンダーに出て、予定を足すときに重なりを知らせます。</p>}
     <p className="foot">会社の予定の写しです。maney では見るだけで、直すのは会社のカレンダーのほうです。参加者・資料・場所は保存しません。{stale && `（${asOf(data.loadedAt)} 時点）`}</p>
@@ -94,7 +106,9 @@ function WorkForm({ seq, id, asking, busy }: { seq: number; id: string | null; a
   const lost = saved?.store_level === 'title' && f.store_level === 'busy' ? events.filter(e => e.title).length : 0;
   // 消したバイト先は、今つないでいるときだけ出す
   const jobs = allJobs().filter(j => !j.deleted_at || j.id === f.job_id);
-
+  // 確かめに入る・戻ると、押したボタンがなくなるので、焦点を移す（消すボタンには合わせない）
+  const yesNo = useRef<HTMLButtonElement>(null), del = useRef<HTMLButtonElement>(null), asked = useRef(asking);
+  useEffect(() => { if (asked.current !== asking) { asked.current = asking; (asking ? yesNo : del).current?.focus(); } }, [asking]);
 
   const setBusy = (busy: boolean): void => sheetStore.set(s => (s.seq === seq ? { ...s, busy } : s));
   /** 終わるまで、何も変えられない（見えている設定と、保存される設定をずらさない）。だめなら閉じずに知らせる（書いたものは残る） */
@@ -122,7 +136,7 @@ function WorkForm({ seq, id, asking, busy }: { seq: number; id: string | null; a
       {errorLine}
       <div className="wc-acts">
         <button type="button" className="btn wc-del" id="wc-delete-yes" disabled={busy} onClick={() => void run(deleteCalendar(id))}>消す</button>
-        <button type="button" className="btn tinted" id="wc-delete-no" onClick={() => { setFailed(''); ask(false); }}>キャンセル</button>
+        <button type="button" className="btn tinted" id="wc-delete-no" ref={yesNo} onClick={() => { setFailed(''); ask(false); }}>キャンセル</button>
       </div>
     </div>
   );
@@ -172,7 +186,7 @@ function WorkForm({ seq, id, asking, busy }: { seq: number; id: string | null; a
       <p className="foot">選ぶと、AI に空き時間を聞いたとき、その仕事の勤務中で会議のない時間も分かります。</p>
       <div className="group"><div className="row"><span className="grow">カレンダーに出す</span><Switch checked={f.visible} onChange={visible => set({ visible })} label="カレンダーに出す" id="wc-visible" /></div></div>
       <p className="foot">出さないときも、予定の重なりは知らせます。</p>
-      {id && <button type="button" className="btn wc-del wc-del-go" id="wc-delete" onClick={() => { setFailed(''); ask(true); }}>このカレンダーを消す</button>}
+      {id && <button type="button" className="btn wc-del wc-del-go" id="wc-delete" ref={del} onClick={() => { setFailed(''); ask(true); }}>このカレンダーを消す</button>}
     </div>
   );
 }

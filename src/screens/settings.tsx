@@ -24,6 +24,7 @@ import { WdHist, WdEditButton, endWdEdit } from './atm.tsx';
 import { BackupSection } from './backup.tsx';
 import { ShareSection, reloadShare, useShareLabel } from './share-settings.tsx';
 import { WorkSection, WorkSheet, useWorkLabel } from './calendar-settings.tsx';
+import { PasteSheet } from './calendar-paste.tsx';
 import { PushSection, reloadPush, usePushLabel } from './push-settings.tsx';
 import { openProposalSheet, usePendingCount } from './proposals.tsx';
 
@@ -126,6 +127,7 @@ export function SettingsSection() {
     {page('data', <BackupSection />)}
     <CategoryAddSheet />
     <WorkSheet />
+    <PasteSheet />
   </>;
 }
 
