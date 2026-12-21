@@ -2065,3 +2065,11 @@ PayPayカード（2026-12-12 にユーザーが決めた）:
 - アプリ（`src/calendars.ts`・`src/screens/calendar-settings.tsx`・`src/screens/plan-overlap.tsx`・`src/screens/calendar.tsx`・`tests/screens/work-calendar.spec.mjs`）: 送信待ちを通さず、直接読み書きする。直すときは変えた列だけを送る（別の端末でせばめた範囲を、古い画面から元に戻さない）。1度も読めていないときは「重なりは確かめられていません」と知らせる
 - 計算（`src/overlap.ts`・`tests/overlap.test.mjs`）: アプリと MCP が同じものを使う。結び付けたバイト先のシフトの中の会議は、重なりに数えない。（今は、予定を入れるときだけ重なりを調べるので、結び付けが効くのは `get_free_time` の `work_free` だけ）終日は数えずに添える。端が接するだけなら重ならない
 - MCP（`schedule-logic.ts`・`tests/mcp-schedule.test.mjs`・`check-mcp-tools.mjs`）: `get_day_schedule` に写しを混ぜる（写しがなければ、出力は1文字も変わらない）。`get_free_time`・`check_overlap` を足す。`add_plan`・`update_plan` は、保存したあとに重なりを知らせる。どれか読めないときは「空いている」と答えず、誤りを返す
+
+**作り（2つ目: 貼り付け。Claude。2026-12-21）**:
+- 設計は [calendar-paste-design](superpowers/specs/2026-12-21-calendar-paste-design.md)、計画は [calendar-paste](superpowers/plans/2026-12-21-calendar-paste.md)
+- 読み取り（`src/paste-parse.ts`・`tests/paste-parse.test.mjs`）: アプリと PC のページが同じものを使う。迷う書き方（午後3時・1行に2つの時間・曜日の食い違い）は推測せず、読めない行にする
+- DB（`20261221180000_calendar_paste.sql`・`26_calendar_paste`）: 番号は元に戻せない形（ハッシュ）で持ち、1人に1つ・10分・1回。**ログインなしで呼べるのは `open_paste_code` と `paste_calendar_events` の2つだけ**で、番号が合わなければ何も返さない。困ったら、この2つの `anon` の権限を取り上げれば、PC からの入り口だけが閉じる。`calendars.covered` に入っている期間を持つ
+- MCP: `get_free_time`・`check_overlap`・`add_plan`・`update_plan` が、まだ入っていない日を知らせる。前の DB でも動く（`missing` がなければ、何も足さない）
+- アプリ（`src/screens/calendar-paste.tsx`・`src/react/paste-view.tsx`）: 番号の残り時間は、サーバーが返す秒数で合わせる。番号は端末に保存しない
+- 会社の PC のページ（`paste.html`・`src/paste-main.tsx`・`src/paste-client.ts`）: Vite の2つ目の入口。supabase-js・ログイン・同期・端末への保存を使わない。混ざっていないことを、`scripts/check-paste-page.mjs` がビルドのたびに確かめる。通信先は CSP で、自分のファイルと maney のサーバーだけに絞る
