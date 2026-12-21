@@ -1261,7 +1261,7 @@ function wcBody(){
   return `<div class="sh-body"><div class="group"><label class="row"><input id="wc-name" class="plain" value="${esc(w.name)}" placeholder="名前（仕事A など）" autocomplete="off" enterkeyhint="done" aria-label="カレンダーの名前" aria-describedby="wc-err"></label></div><p class="foot err" id="wc-err" role="alert" hidden></p><p class="foot">カレンダーの名前は AI にも渡ります。社名を出したくないときは、「仕事A」のような名前にしてください。</p>
 <div class="group"><p class="g-l">色</p><div class="wc-cols" role="radiogroup" aria-label="色">${Object.entries(TONE).map(([k,[n,c]])=>`<button type="button" class="wc-col" role="radio" aria-checked="${w.color===k}" aria-label="${n}" style="--c:${c}" data-act="wcol" data-v="${k}"></button>`).join('')}</div></div>
 <div data-wc-lv>${wcLevels()}</div>
-<div class="group"><label class="row"><span class="grow">同じ仕事のシフト</span><select id="wc-job" class="plain r">${['なし',...Object.keys(JOBS)].map(o=>`<option${o===(w.job||'なし')?' selected':''}>${o}</option>`).join('')}</select></label></div><p class="foot">選ぶと、その仕事の勤務中の会議を、シフトとの重なりに数えません。</p>
+<div class="group"><label class="row"><span class="grow">同じ仕事のシフト</span><select id="wc-job" class="plain r">${['なし',...Object.keys(JOBS)].map(o=>`<option${o===(w.job||'なし')?' selected':''}>${o}</option>`).join('')}</select></label></div><p class="foot">選ぶと、AI に空き時間を聞いたとき、その仕事の勤務中で会議のない時間も分かります。</p>
 <div class="group"><div class="row"><span class="grow">カレンダーに出す</span><button type="button" class="sw" role="switch" aria-checked="${w.vis}" aria-label="カレンダーに出す" id="wc-vis" data-act="sw"></button></div></div><p class="foot">出さないときも、予定の重なりは知らせます。</p>
 ${w.id?'<button type="button" class="btn tk-del" data-act="wdel" data-v="ask">このカレンダーを消す</button>':''}</div>`;
 }

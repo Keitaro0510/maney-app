@@ -40,6 +40,7 @@ test('設定の一覧と、直すシート（写し）', async ({ page }) => {
   expect.soft(await dom(page, '#set-work')).toMatchSnapshot('work-list.html');
   await rows.nth(0).click();
   await sheetOpened(page, '#work-sheet');
+  await expect(page.locator('#work-sheet')).toContainText('勤務中で会議のない時間');
   expect.soft(await dom(page, '#work-sheet')).toMatchSnapshot('work-sheet.html');
   await shot(page, 'work-sheet.png', { fullPage: false });
 });
@@ -131,6 +132,38 @@ test('保存の途中でシートを閉じたとき: 保存できなかったら
   await expect(page.locator('#ui-toast')).toContainText('保存できませんでした');
 });
 
+test('保存の途中は、入力を変えられない（見えている設定と、保存される設定がずれないように）', async ({ page }) => {
+  await open(page); await closeAll(page); await openWork(page);
+  let go;
+  const held = new Promise(r => { go = r; });
+  await page.route('**/rest/v1/calendars**', async r => { if (r.request().method() !== 'GET') await held; await r.continue(); });
+  await page.locator(`[data-calendar-id="${A}"]`).click();
+  await sheetOpened(page, '#work-sheet');
+  const body = page.locator('#work-sheet .sh-body');
+  await page.locator('#wc-name').fill('仕事A2');
+  await expect(body).not.toHaveAttribute('inert');
+  await page.locator('#wc-save').click();
+  await expect(body).toHaveAttribute('inert');
+  await expect(page.locator('#work-sheet-title')).toHaveText('保存しています…');
+  go();
+  await expect(page.locator('#work-sheet')).toBeHidden();
+  await expect(page.locator(`[data-calendar-id="${A}"]`)).toContainText('仕事A2');
+});
+
+test('別の端末で AI に見せる範囲をせばめたあと、古い画面でほかの所を直しても、範囲を元に戻さない', async ({ page }) => {
+  await open(page); await closeAll(page); await openWork(page);
+  await page.locator(`[data-calendar-id="${A}"]`).click();
+  await sheetOpened(page, '#work-sheet');
+  await expect(ai(page, '名前まで')).toHaveAttribute('aria-checked', 'true');
+  runSql(`update public.calendars set ai_level = 'busy' where id = '${A}';`, A);
+  await page.locator('#work-sheet').getByRole('switch', { name: 'カレンダーに出す' }).click();
+  await page.locator('#wc-save').click();
+  await expect(page.locator('#work-sheet')).toBeHidden();
+  const row = page.locator(`[data-calendar-id="${A}"]`);
+  await expect(row).toContainText('非表示');
+  await expect(row).toContainText('短い名前まで保存・AI には「予定あり」だけ');
+});
+
 test('月の表と日の中身: 写しは見るだけ。非表示にすると出ない', async ({ page }) => {
   await open(page); await closeAll(page); await openCal(page);
   await expect(day(page, '2026-11-14')).toHaveAttribute('aria-label', /シフトと仕事Aと仕事Bあり/);
@@ -216,4 +249,24 @@ test('読めなかったとき: 前に読んだ写しで知らせ、いつの時
   await page.locator('#plan-time').getByRole('switch', { name: '終日' }).click();
   await page.locator('#plan-time-start').fill('10:30');
   await expect(page.locator('#plan-overlap')).toContainText('会社の予定は 11/12 10:00 時点');
+});
+
+test('1度も読めていないとき: 「重なりなし」に見せず、確かめられていないと知らせる', async ({ page }) => {
+  await open(page); await closeAll(page);
+  await page.route('**/rest/v1/calendar**', r => r.abort());
+  await page.evaluate(() => Object.keys(localStorage).filter(k => k.endsWith(':v2:calendars')).forEach(k => localStorage.removeItem(k)));
+  await page.reload(); await settle(page); await closeAll(page);
+  await openCal(page); await day(page, '2026-11-20').click();
+  await page.locator('#cal-add-plan').click();
+  const box = page.locator('#plan-overlap');
+  await expect(box).not.toHaveClass(/on/); // 終日のままなら、確かめるものがない
+  await page.locator('#plan-time').getByRole('switch', { name: '終日' }).click();
+  await page.locator('#plan-time-start').fill('10:30');
+  await expect(box).toContainText('会社の予定を、まだ読めていません。重なりは確かめられていません。');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#plan-sheet')).toBeHidden();
+  // 設定では「まだ」（0件）と区別する。読み込みは、何度か試し直してから「読めない」になる（7秒ほど）
+  await page.locator('#settings-btn').click();
+  await expect(page.locator('#set-go-work')).not.toContainText('まだ');
+  await expect(page.locator('#set-go-work')).toContainText('読めません', { timeout: 15000 });
 });

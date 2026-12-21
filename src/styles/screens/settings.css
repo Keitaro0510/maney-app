@@ -90,3 +90,6 @@
 .wc-acts{display:flex;flex-direction:column;gap:8px;margin-top:18px}
 .wc-del{background:var(--fill);color:var(--red)}
 .wc-del-go{width:100%;margin-top:20px}
+/* 保存を待つ間は、中身を変えられない。すぐ終わる保存では薄くしない */
+#work-sheet .sh-body{transition:opacity .2s}
+#work-sheet .sh-body[inert]{opacity:.5;transition-delay:.4s}

@@ -1,6 +1,6 @@
 // 設定の「会社のカレンダー」のページと、足す・直す・消すシート（D55）。読み書きは src/calendars.ts（送信待ちを通らないので、通信が要る）
 // 見た目は見本 docs/design/ios-mock.html の workPage・wcBody。CSS は src/styles/screens/settings.css の .wc-
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { calendarStore, calendarProblem, saveCalendar, deleteCalendar, asOf, type CalendarInput } from '../calendars.ts';
 import type { CalendarLevel, CalendarRow } from '../rows.ts';
 import { allJobs } from '../shifts.ts';
@@ -13,8 +13,9 @@ import { ActionButton, BottomSheet, GlassButton, Icon, SmallSeg, Switch, cssVars
 
 /** 設定の一覧の行の右に出す文字 */
 export function useWorkLabel(): string {
-  const n = useStore(calendarStore).data?.calendars.length;
-  return n ? `${n}件` : 'まだ';
+  const { data, stale } = useStore(calendarStore);
+  if (!data) return stale ? '読めません' : '';
+  return data.calendars.length ? `${data.calendars.length}件` : 'まだ';
 }
 
 const levels = (c: CalendarRow): string => [
@@ -44,9 +45,9 @@ export function WorkSection() {
 }
 
 // ---------- 足す・直す・消すシート ----------
-/** asking: 消す前の確かめを出している */
-const sheetStore = createStore<{ open: boolean; seq: number; id: string | null; asking: boolean }>({ open: false, seq: 0, id: null, asking: false });
-const openWorkSheet = (id: string | null): void => sheetStore.set(s => ({ open: true, seq: s.seq + 1, id, asking: false }));
+/** asking: 消す前の確かめを出している。busy: 保存か消すのを待っている */
+const sheetStore = createStore<{ open: boolean; seq: number; id: string | null; asking: boolean; busy: boolean }>({ open: false, seq: 0, id: null, asking: false, busy: false });
+const openWorkSheet = (id: string | null): void => sheetStore.set(s => ({ open: true, seq: s.seq + 1, id, asking: false, busy: false }));
 const closeWorkSheet = (): void => sheetStore.set(s => (s.open ? { ...s, open: false } : s));
 const ask = (asking: boolean): void => sheetStore.set(s => ({ ...s, asking }));
 // 右上の ✓（シートの上のバー）は、入力の中身（WorkForm）が持つ。押せるか・押したときの保存を、ここで受け渡す
@@ -55,10 +56,18 @@ const saveRef: { current: () => void } = { current: () => {} };
 
 export function WorkSheet() {
   const s = useStore(sheetStore), valid = useStore(validStore);
+  // 待たせるときだけ、題で知らせる（すぐ終わる保存で、題がちらつかないように）
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!s.busy) { setSlow(false); return; }
+    const t = setTimeout(() => setSlow(true), 400);
+    return () => clearTimeout(t);
+  }, [s.busy]);
+  const title = slow ? (s.asking ? '消しています…' : '保存しています…') : s.asking ? 'カレンダーを消す' : s.id ? 'カレンダーを直す' : 'カレンダーを足す';
   return (
-    <BottomSheet open={s.open} onClose={closeWorkSheet} id="work-sheet" title={s.asking ? 'カレンダーを消す' : s.id ? 'カレンダーを直す' : 'カレンダーを足す'}
+    <BottomSheet open={s.open} onClose={closeWorkSheet} id="work-sheet" title={<span aria-live="polite">{title}</span>}
       right={s.asking ? undefined : <GlassButton icon="check" tint label="保存" id="wc-save" disabled={!valid} onClick={() => saveRef.current()} />}>
-      <WorkForm key={s.seq} id={s.id} asking={s.asking} />
+      <WorkForm key={s.seq} seq={s.seq} id={s.id} asking={s.asking} busy={s.busy} />
     </BottomSheet>
   );
 }
@@ -66,44 +75,49 @@ export function WorkSheet() {
 const LEVELS = [{ value: 'busy', label: '「予定あり」だけ' }, { value: 'title', label: '短い名前まで' }] as const;
 const NEW: CalendarInput = { name: '', color: 'green', visible: true, store_level: 'busy', ai_level: 'busy', job_id: null };
 
-function WorkForm({ id, asking }: { id: string | null; asking: boolean }) {
+function WorkForm({ seq, id, asking, busy }: { seq: number; id: string | null; asking: boolean; busy: boolean }) {
   useAppState();
   const { data } = useStore(calendarStore);
   const all = data?.calendars ?? [], saved = all.find(c => c.id === id), others = all.filter(c => c.id !== id);
-  const [f, setF] = useState<CalendarInput>(() => (saved
-    ? { name: saved.name, color: saved.color, visible: saved.visible, store_level: saved.store_level, ai_level: saved.ai_level, job_id: saved.job_id }
-    : { ...NEW, color: PLAN_COLORS.map(c => c.key).filter(k => !all.some(c => c.color === k))[0] || NEW.color }));
-  const [busy, setBusy] = useState(false);
+  const events = data?.events.filter(e => e.calendar_id === id) ?? [];
+  // 消したあと、シートが閉じる動きの間も、消す前の名前と件数を出しておく
+  const last = useRef({ row: saved, count: 0 });
+  if (saved) last.current = { row: saved, count: events.length };
+  // 変えた所だけを持ち、保存でも変えた所だけを送る。触っていない所は、別の端末で変わったら、その中身になる
+  const [fresh] = useState<CalendarInput>(() => ({ ...NEW, color: PLAN_COLORS.map(c => c.key).filter(k => !all.some(c => c.color === k))[0] || NEW.color }));
+  const [edits, setEdits] = useState<Partial<CalendarInput>>({});
+  const f: CalendarInput = { ...(last.current.row ?? fresh), ...edits };
   const [failed, setFailed] = useState('');
-  const set = (v: Partial<CalendarInput>): void => { setFailed(''); setF(x => ({ ...x, ...v })); };
+  const set = (v: Partial<CalendarInput>): void => { setFailed(''); setEdits(x => ({ ...x, ...v })); };
   const name = f.name.trim();
   const problem = calendarProblem(f, others);
-  const events = data?.events.filter(e => e.calendar_id === id) ?? [];
   const lost = saved?.store_level === 'title' && f.store_level === 'busy' ? events.filter(e => e.title).length : 0;
   // 消したバイト先は、今つないでいるときだけ出す
   const jobs = allJobs().filter(j => !j.deleted_at || j.id === f.job_id);
 
-  // 消したあと、シートが閉じる動きの間も、消す前の名前と件数を出しておく
-  const gone = useRef({ name: '', count: 0 });
-  if (saved) gone.current = { name: saved.name, count: events.length };
 
-  /** 終わるまで、もう一度は押せない。だめなら閉じずに知らせる（書いたものは残る）。うまくいけば、押せないまま閉じる */
+  const setBusy = (busy: boolean): void => sheetStore.set(s => (s.seq === seq ? { ...s, busy } : s));
+  /** 終わるまで、何も変えられない（見えている設定と、保存される設定をずらさない）。だめなら閉じずに知らせる（書いたものは残る） */
   const run = async (task: Promise<string | null>): Promise<void> => {
     setBusy(true); setFailed('');
-    const seq = sheetStore.get().seq, error = await task;
-    const now = sheetStore.get(), here = now.open && now.seq === seq;
+    const error = await task, now = sheetStore.get(), here = now.open && now.seq === seq;
     if (error) { setBusy(false); setFailed(error); if (!here) toast(error); } else if (here) closeWorkSheet(); // 途中でシートを閉じていたら、画面の知らせで伝える
   };
+  const save = (): void => {
+    if (!id) void run(saveCalendar(f, null));
+    else if (Object.keys(edits).length) void run(saveCalendar(edits, id));
+    else closeWorkSheet();
+  };
   const valid = !problem && !busy;
-  useLayoutEffect(() => { saveRef.current = () => { if (valid) void run(saveCalendar(f, id)); }; validStore.set(valid); });
+  useLayoutEffect(() => { saveRef.current = () => { if (valid) save(); }; validStore.set(valid); });
 
   // まだ何も書いていないうちは、叱らない。保存できたあと閉じるまでの間も（自分と同じ名前がもうあるため）
   const error = failed || (name && !busy ? problem : '');
   const errorLine = error ? <p className="foot wc-err" id="wc-err" role="alert">{error}</p> : null;
 
   if (asking && id) return (
-    <div className="sh-body">
-      <p className="wc-ask">「{gone.current.name}」と、入っている会社の予定 {gone.current.count}件を消します。元に戻せません。</p>
+    <div className="sh-body" inert={busy}>
+      <p className="wc-ask">「{last.current.row?.name}」と、入っている会社の予定 {last.current.count}件を消します。元に戻せません。</p>
       <p className="foot">会社のカレンダーのほうは、そのまま残ります。</p>
       {errorLine}
       <div className="wc-acts">
@@ -114,7 +128,7 @@ function WorkForm({ id, asking }: { id: string | null; asking: boolean }) {
   );
   const example = (level: CalendarLevel): string => `${level === 'busy' ? '予定あり' : '定例'}（${name || '仕事A'}）`;
   return (
-    <div className="sh-body">
+    <div className="sh-body" inert={busy}>
       <div className="group"><label className="row"><input id="wc-name" className="plain" placeholder="名前（仕事A など）" aria-label="カレンダーの名前" aria-invalid={!!error} aria-describedby={error ? 'wc-err' : undefined}
         autoComplete="off" enterKeyHint="done" value={f.name} onChange={e => set({ name: e.currentTarget.value })}
         onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }} /></label></div>
@@ -155,7 +169,7 @@ function WorkForm({ id, asking }: { id: string | null; asking: boolean }) {
           <option value="">なし</option>
           {jobs.map(j => <option key={j.id} value={j.id}>{j.name}</option>)}
         </select></label></div>
-      <p className="foot">選ぶと、その仕事の勤務中の会議を、シフトとの重なりに数えません。</p>
+      <p className="foot">選ぶと、AI に空き時間を聞いたとき、その仕事の勤務中で会議のない時間も分かります。</p>
       <div className="group"><div className="row"><span className="grow">カレンダーに出す</span><Switch checked={f.visible} onChange={visible => set({ visible })} label="カレンダーに出す" id="wc-visible" /></div></div>
       <p className="foot">出さないときも、予定の重なりは知らせます。</p>
       {id && <button type="button" className="btn wc-del wc-del-go" id="wc-delete" onClick={() => { setFailed(''); ask(true); }}>このカレンダーを消す</button>}

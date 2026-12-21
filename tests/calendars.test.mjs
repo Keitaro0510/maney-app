@@ -119,6 +119,16 @@ test('直す: 予定ありだけに変えると、端末の写しからも名前
   assert.deepEqual(calendarStore.get().data.events.map(e => e.title), [null, null]);
   assert.doesNotMatch(JSON.stringify(saved()), /定例/);
 });
+test('直す: 変えた列だけを送る（別の端末で変えた設定を、古い中身で上書きしない）', async () => {
+  const { db } = setup();
+  await loadCalendars();
+  db.calendars[0].ai_level = 'busy'; // 別の端末でせばめた
+  assert.equal(await saveCalendar({ visible: false }, 'a'), null);
+  assert.deepEqual(db.writes, [['update', 'calendars', { visible: false }]]);
+  assert.deepEqual([db.calendars[0].visible, db.calendars[0].ai_level], [false, 'busy']);
+  assert.equal(calendarStore.get().data.calendars[0].ai_level, 'busy');
+});
+
 test('直す前に始まった読み込みが、あとから届いても、直した中身を戻さない', async () => {
   const { db } = setup();
   await loadCalendars();

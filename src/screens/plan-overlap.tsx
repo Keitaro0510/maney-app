@@ -18,7 +18,8 @@ export function PlanOverlap({ drafts, excludeId }: { drafts: OverlapPlan[]; excl
   const n = overlapNotice({ plans: rowsOf('plans'), shifts: rowsOf('shifts'), jobs: rowsOf('jobs'), copies: copiesOf(data) }, drafts, excludeId);
   const timed = drafts.some(d => d.start_time);
   const old = timed && stale && !!data?.calendars.length;
-  const on = n.rows.length > 0 || n.allDay.length > 0 || old;
+  const unread = timed && !data; // 1度も読めていない。黙っていると「重なりなし」に見える
+  const on = n.rows.length > 0 || n.allDay.length > 0 || old || unread;
   const tone = (kind: string, calendar: string | null): string => (kind === 'copy' ? calendarTone(data?.calendars.find(c => c.name === calendar)?.color) : `var(--c-${kind})`);
 
   const now: ReactNode = on ? (
@@ -31,6 +32,7 @@ export function PlanOverlap({ drafts, excludeId }: { drafts: OverlapPlan[]; excl
       {n.allDay.map(a => <p key={a.date ?? ''} className="ov-n">{a.date ? `${md(a.date)} は` : 'この日は'}、終日の予定があります（{a.labels.join('・')}）</p>)}
       {n.rows.length > 0 && <p className="ov-n">このまま{excludeId ? '保存' : '追加'}もできます。</p>}
       {old && data && <p className="ov-n">会社の予定は {asOf(data.loadedAt)} 時点</p>}
+      {unread && <p className="ov-n">会社の予定を、まだ読めていません。重なりは確かめられていません。</p>}
     </div>
   ) : null;
   // 閉じる動きの間は、最後の中身を出したままにする

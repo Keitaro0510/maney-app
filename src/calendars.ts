@@ -78,9 +78,12 @@ export function calendarProblem(i: CalendarInput, others: readonly CalendarRow[]
   return null;
 }
 
-/** 足す（id が null）・直す。誤りの文を返す。成功なら null。送信待ちには入れないので、つながらなければ保存しない */
-export async function saveCalendar(input: CalendarInput, id: string | null): Promise<string | null> {
-  const row = { ...input, name: input.name.trim() };
+/** 足す（id が null）・直す。誤りの文を返す。成功なら null。送信待ちには入れないので、つながらなければ保存しない。
+ *  直すときは、変えた列だけを渡す（ほかの列は送らない。別の端末でせばめた範囲を、古い中身で元に戻さないため） */
+export async function saveCalendar(input: CalendarInput, id: null): Promise<string | null>;
+export async function saveCalendar(changes: Partial<CalendarInput>, id: string): Promise<string | null>;
+export async function saveCalendar(input: Partial<CalendarInput>, id: string | null): Promise<string | null> {
+  const row = input.name === undefined ? input : { ...input, name: input.name.trim() };
   const list = calendarStore.get().data?.calendars ?? [];
   const table = need().from('calendars');
   const { data, error } = id
