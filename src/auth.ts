@@ -6,6 +6,7 @@ import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { Op, Server } from './data.ts';
 import { state } from './state.ts';
 import { flushOutbox, loadRemote, loadStored, type UiPort } from './sync.ts';
+import { CALENDARS_KEY, clearCalendars, loadCalendars, restoreCalendars } from './calendars.ts';
 
 /** 流れが画面に頼むこと（UiPort に、ログインと起動の分を足したもの） */
 export interface AuthUi extends Pick<UiPort, 'showBanner' | 'hideBanner' | 'updateSyncStatus' | 'downloadJson'> {
@@ -68,7 +69,7 @@ export async function reallyLogout(): Promise<void> {
   const { supa, storage, storagePrefix, ui } = need();
   const userId = state.currentUser && state.currentUser.id;
   await supa.auth.signOut();
-  if (userId) ['server', 'outbox'].forEach(name => storage.removeItem(`${storagePrefix}${userId}:v2:${name}`));
+  if (userId) ['server', 'outbox', CALENDARS_KEY].forEach(name => storage.removeItem(`${storagePrefix}${userId}:v2:${name}`));
   ui.reload();
 }
 
@@ -81,8 +82,10 @@ export async function startWithUser(user: User): Promise<void> {
   ui.hideLogin(user);
   state.server = loadStored<Server>('server');
   state.outbox = loadStored<Op[]>('outbox') || [];
+  restoreCalendars();
   ui.updateSyncStatus();
   ui.renderFirst();
+  void loadCalendars(); // 会社のカレンダー（D55）。読めなくても、ほかの読み込みは止めない
   await loadRemote();
   ui.showStartupTasks(); // 開いたときのタスクの一覧（D10。開くたびに出す）
   await flushOutbox();
@@ -117,6 +120,7 @@ export async function loadData(): Promise<void> {
       state.remoteReady = false;
       state.server = null;
       state.outbox = [];
+      clearCalendars();
       ui.showLogin();
     }
   });

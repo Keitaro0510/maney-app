@@ -5,6 +5,7 @@ import { createDayWatcher, msUntilNextDay } from './clock.ts';
 import { notifyChange, state } from './state.ts';
 import { resyncRemote } from './sync.ts';
 import { loadData } from './auth.ts';
+import { loadCalendars } from './calendars.ts';
 import { renderCurrentSection, sw } from './navigation.ts';
 import { tabFromMessage } from './push.ts';
 import { onCalendarDayChanged } from './screens/calendar.tsx';
@@ -53,10 +54,11 @@ export function startBootstrap(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     watcher.check();
+    void loadCalendars(); // 会社のカレンダー（D55）
     void resyncRemote().then(() => { maybeShowStartupTasks(true); void maybeShowWeeklyReview(); }).then(refreshProposals); // Muse などからの提案も読み直す（D46）
   });
   window.addEventListener('focus', () => watcher.check());
-  window.addEventListener('online', resyncRemote);
+  window.addEventListener('online', () => { void resyncRemote(); void loadCalendars(); });
   captureAuthorizationId(); // Claude などからの許可の依頼（?authorization_id=...）。ログインを挟んでも忘れないよう、先に端末に置く（D37）
   void loadData().then(maybeAskConsent).then(refreshProposals);
 }

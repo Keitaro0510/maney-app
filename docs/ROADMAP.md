@@ -255,7 +255,7 @@ D45 の「文房具ノート」を置き換える。棒人間は残す。進め�
    - [x] 重なりと空きの計算（`src/overlap.ts`）
    - [x] MCP: `get_day_schedule` に写しを混ぜる・`get_free_time`・`check_overlap`・`add_plan` の重なりの知らせ
    - [ ] DB と MCP を本番に出す
-   - [ ] アプリの読み書き（`src/calendars.ts`）
+   - [x] アプリの読み書き（`src/calendars.ts`）
    - [ ] 見本をユーザーが見て、形を決める
    - [ ] アプリの画面（設定・予定のシートの知らせ・月の表と日の中身）と、本番に出す
 2. [ ] 仕事B の予定を、行でまとめて貼り付ける
