@@ -252,7 +252,7 @@ D45 の「文房具ノート」を置き換える。棒人間は残す。進め�
 1. 土台（[設計](superpowers/specs/2026-12-21-calendar-foundation-design.md)・[計画](superpowers/plans/2026-12-21-calendar-foundation.md)）
    - [x] 決める（2026-12-21。会社の会議は見るだけの写し・別の表・空きと勤務中の空きを分ける）
    - [x] DB: `calendars`・`calendar_events` と関数（`20261221120000_calendars.sql`・`25_calendars`）
-   - [ ] 重なりと空きの計算（`src/overlap.ts`）
+   - [x] 重なりと空きの計算（`src/overlap.ts`）
    - [ ] MCP: `get_day_schedule` に写しを混ぜる・`get_free_time`・`check_overlap`・`add_plan` の重なりの知らせ
    - [ ] DB と MCP を本番に出す
    - [ ] アプリの読み書き（`src/calendars.ts`）
