@@ -43,7 +43,7 @@ select set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-0000000
 select is((select count(*)::int from public.weekly_reviews), 0, 'ほかの人の行は見えない');
 update public.weekly_reviews set body = 'ほかの人が変えた';
 reset role;
-select is((select body from public.weekly_reviews), '書き直した文', 'ほかの人は書き直せない');
+select is((select body from public.weekly_reviews where user_id = 'a0000000-0000-4000-8000-000000000001'), '書き直した文', 'ほかの人は書き直せない');
 
 select * from finish();
 rollback;

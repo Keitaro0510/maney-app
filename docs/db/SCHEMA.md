@@ -24,6 +24,8 @@ erDiagram
   cards ||--o{ card_bill_actuals : "card_id"
   jobs ||--o{ shifts : "job_id"
   jobs ||--o{ salary_actuals : "job_id"
+  jobs |o--o{ calendars : "job_id（結び付けたバイト先。D55）"
+  calendars ||--o{ calendar_events : "calendar_id（消すと写しも消える）"
   gym_exercises ||--o{ gym_sets : "exercise_id"
   gym_workouts ||--o{ gym_sets : "workout_id"
 
@@ -262,6 +264,18 @@ flowchart LR
 | `public.weekly_reviews` | 週1回のふりかえりの、Claude が書いた文（D49 の段階2）。週の月曜（`week_start`）・文（3000字まで）。1人・1週に1行 | 書けるのは Claude だけ（RLS で `request_client_kind() = 'claude'`。Muse は `guard_client_write` でも止まる）。アプリは読むだけで、ポップアップでこの文を先に出す。数字から作り直せる読むための文なので、**写し・読み込み・行の履歴・`apply_op` には入れない** |
 | `public.proposals` | Muse・Claude からの提案（予定・タスクの追加、カードの引き落とし額・給料の実額の確定、家計簿の記録の追加・明細で置き換え〈D52〉）。出どころ・中身（`payload`）・相手のメモ・状態（承認待ち・承認済み・却下）・承認の結果 | Muse の書き込みの代わり（D46）。足すのは関数 `propose` だけ（承認待ちは50件まで）、承認・却下は関数 `decide_proposal` だけ（アプリのログインだけが呼べる）。承認すると、`payload` の決まった項目から変更を作り、アプリと同じ `apply_op` で保存し、同じ取引で「承認済み」にする（二重に保存されない）。一時的なものなので、**毎日の写し・読み込み・行の履歴には入れない**。明細の行（`payload` の `statement_ref`）は1回しか提案できない（却下したものも。一意の索引）。「明細で置き換え」は、承認のときに置き換える（`p_mode` = `replace`）か別に足す（`add`）かを選ぶ（D52） |
 | `private.push_cron` | 朝の通知を呼ぶ設定（1行）。送り先の URL（空なら送らない）と、`push` 関数との合言葉 | `pg_cron` の `push-daily`（毎日 23:00 UTC ＝ 日本時間の朝8:00）が、`pg_net` で関数を呼ぶ（D36）。合言葉は DB ごとにランダムで、アプリは読めない |
+
+**会社のカレンダー（D55。2026-12-21）**: 会社の会議は `plans` に入れず、見るだけの写しとして別の2つの表に持つ。
+
+| テーブル | 中身 | 使いみち |
+|---|---|---|
+| `public.calendars` | 会社のカレンダー。名前（1〜20文字）・色・画面に出すか（`visible`）・保存する範囲（`store_level`）・AI に見せる範囲（`ai_level`）・結び付けたバイト先（`job_id`）。範囲は `title`（短い名前まで）か `busy`（予定ありだけ。既定）。保存しない名前を AI に見せる組み合わせは作れない | 直接読み書きできるのはアプリの本人だけ（RLS で `request_client_kind() = 'app'`） |
+| `public.calendar_events` | 会社の予定の写し。1行は1日の中だけ（日をまたぐ・何日もある予定は、日ごとに分ける）。日付・始まり・終わり（両方空なら終日。`24:00` まで）・名前（40文字まで。空なら「予定あり」） | 同じ。参加者・場所・説明・URL の列は持たない。90日より前は `pg_cron` の `purge-calendar-events` が毎日消す |
+
+- 写しは、関数 `replace_calendar_events` で期間ごとに丸ごと入れ替える（1つの取引。期間の外が1件でも混ざれば、何も変えない）
+- AI（Claude・JARVIS・Muse）が読めるのは、関数 `calendar_events_for_ai` が `ai_level` で絞ったものだけ
+- 予定ありだけのカレンダーの名前は、トリガーが空にする。あとから予定ありだけに変えたときも、入っている名前を同じ取引で消す
+- **`apply_op`・行の履歴・毎日の写し・書き出しと読み込みには入れない**。消した会議の名前が履歴やバックアップに残るのと、写しから戻したときに AI への範囲が前の広い設定に戻るのを防ぐため
 
 カレンダーの共有（D39）の2つの表は、アプリが直接は読み書きできず、関数（`get_my_share_code`・`get_my_share_name`・`set_my_share_name`・`request_calendar_share`・`list_calendar_shares`・`respond_calendar_share`・`revoke_calendar_share`・`shared_calendar` など）だけを通す。`shared_calendar` が返すのは、承認済みの相手の予定（id・タイトル・日付・時刻・色）とシフト（id・日付・時刻・バイト先の名前）だけで、予算・カード・メモ・時給などは返さない。
 
