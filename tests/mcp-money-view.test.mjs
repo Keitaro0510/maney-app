@@ -137,3 +137,29 @@ test('addDays・weekday: 月をまたぐ', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
   assert.equal(weekday('2026-12-04'), '金');
 });
+
+// 会社の予定の写し（D55）。JARVIS が読む形なので、写しがないときは1文字も変えない
+const COPIES = [
+  { date: '2026-12-22', start_time: '13:00:00', end_time: '14:00:00', title: null, calendar: '仕事B', job_id: null },
+  { date: '2026-12-22', start_time: '10:00:00', end_time: '11:00:00', title: '定例', calendar: '仕事A', job_id: 'j1' },
+  { date: '2026-12-22', start_time: null, end_time: null, title: '出張', calendar: '仕事A', job_id: 'j1' },
+  { date: '2026-12-23', start_time: '23:00:00', end_time: '24:00:00', title: '夜間', calendar: '仕事A', job_id: 'j1' },
+];
+test('daySchedule: 写しがなければ、今と1文字も変わらない', () => {
+  const args = [ROWS.plans, ROWS.shifts, ROWS.jobs, '2026-12-05', '2026-12-07'];
+  assert.equal(JSON.stringify(daySchedule(...args, { copies: [] })), JSON.stringify(daySchedule(...args)));
+});
+test('daySchedule: 写しは what の「」の中にカレンダーの名前が付き、列は増えない', () => {
+  const [d] = daySchedule([], [], [], '2026-12-22', '2026-12-22', { copies: COPIES });
+  assert.deepEqual(d.busy, [
+    { from: '10:00', to: '11:00', what: '予定「定例（仕事A）」', end_known: true },
+    { from: '13:00', to: '14:00', what: '予定「予定あり（仕事B）」', end_known: true },
+  ]);
+  assert.deepEqual(d.all_day, [{ title: '出張（仕事A）' }]);
+  assert.deepEqual(d.free, [{ from: '07:00', to: '10:00' }, { from: '11:00', to: '13:00' }, { from: '14:00', to: '23:00' }]);
+  assert.deepEqual(Object.keys(d), ['date', 'weekday', 'all_day', 'busy', 'free']);
+});
+test('daySchedule: 24時に終わる写しは 24:00 と返る。ほかの日の写しは混ざらない', () => {
+  const [d] = daySchedule([], [], [], '2026-12-23', '2026-12-23', { copies: COPIES });
+  assert.deepEqual(d.busy, [{ from: '23:00', to: '24:00', what: '予定「夜間（仕事A）」', end_known: true }]);
+});

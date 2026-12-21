@@ -12,7 +12,7 @@ import { z } from 'npm:zod@^4.3.6'
 
 import {
   addDays, applyOpProblem, buildNewPlan, buildNewTask, buildPlanUpdate, buildTaskUpdate, describePlan, describeTask,
-  findDuplicatePlan, findDuplicateTask, formatPlan, formatTask, formatShift, describeShift, buildNewShift, buildShiftUpdate, findDuplicateShift, norm, todayJst, MAX_BUDGET,
+  findDuplicatePlan, findDuplicateTask, formatPlan, formatTask, formatShift, describeShift, buildNewShift, buildShiftUpdate, findDuplicateShift, isValidDate, isValidTime, norm, todayJst, MAX_BUDGET,
   planGroupOf, openPrepCount, prepChangesForPlanDelete,
   type CardRef, type JobFull, type JobRef, type Row,
 } from './logic.ts'
@@ -22,6 +22,8 @@ import {
 } from './money-view.ts'
 import { weeklyReview, reviewWeekStart, reviewInputFromRows, gymFromRows, type GymRows } from '../../../src/weekly-review.ts'
 import type { DbRows } from '../../../src/rows.ts'
+import { planOverlaps, type Block, type CopyEvent, type OverlapPlan, type OverlapSource } from '../../../src/overlap.ts'
+import { freeTimeView, overlapNote, overlapRows, overlapView } from './schedule-logic.ts'
 import { buildCardBillProposal, buildSalaryProposal, planPayload, taskPayload, formatProposal } from './proposal-logic.ts'
 import { planStatement, describeStatementPlan } from './statement-logic.ts'
 import {
@@ -108,6 +110,8 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD の形で')
 const time = z.string().regex(/^\d{2}:\d{2}$/, 'HH:MM の形で（24時間）')
 const id = z.string().uuid().describe('list_plans / list_tasks で確かめた id')
 const tags = z.array(z.string().min(1).max(60)).max(20)
+/** 終わりの時刻は 24:00 も使える */
+const isEndTime = (t: string): boolean => t === '24:00' || isValidTime(t)
 
 const PLAN_ASK = '時間（開始・終了）、予算（金額）、払い方（現金かカードか。カードならどのカードか）を、ユーザーが言っていないときは、呼ぶ前に必ず聞くこと。聞いて「なし」「決まっていない」と言われたら、省いて呼ぶ。'
 
@@ -121,6 +125,39 @@ async function selectAll(db: Db, table: string, columns: string, build: (q: Db) 
     if ((data as Row[]).length < 1000) return out
   }
 }
+
+/** 会社の予定の写し（D55）。カレンダーごとの「AI に見せる範囲」で絞った分だけが、DB の関数から返る。
+ *  読めないときは投げる（空にすると「重なりなし・空いている」と答えてしまう） */
+async function copiesOf(db: Db, from: string, to: string): Promise<{ copies: CopyEvent[]; linkedJobIds: string[] }> {
+  const { data, error } = await db.rpc('calendar_events_for_ai', { p_from: from, p_to: to })
+  if (error || !data) throw new Error(`会社のカレンダーを読めませんでした: ${error?.message ?? '応答が空です'}`)
+  return { copies: data.events as CopyEvent[], linkedJobIds: data.linked_job_ids as string[] }
+}
+
+/** from〜to の、予定・シフト・写し。どれか1つでも読めなければ投げる */
+async function scheduleRows(db: Db, from: string, to: string): Promise<{ plans: Row[]; shifts: Row[]; jobs: Row[]; copies: CopyEvent[]; linkedJobIds: string[] }> {
+  const [plans, shifts, jobs, copied] = await Promise.all([
+    selectAll(db, 'plans', 'id, title, start_date, end_date, start_time, end_time, done', q => q.lte('start_date', to).gte('end_date', from)),
+    selectAll(db, 'shifts', 'id, date, job_id, start_time, end_time', q => q.gte('date', from).lte('date', to)),
+    selectAll(db, 'jobs', 'id, name'),
+    copiesOf(db, from, to),
+  ])
+  return { plans, shifts, jobs, ...copied }
+}
+
+/** 保存した予定に重なるもの（初日と最終日）。調べられなければ null（保存は取り消さない） */
+async function overlapsOfSaved(db: Db, plan: Row): Promise<{ date: string; block: Block }[] | null> {
+  try {
+    const p = plan as unknown as OverlapPlan
+    const days = [...new Set([p.start_date, p.end_date])]
+    const found = await Promise.all(days.map(async d => planOverlaps(await scheduleRows(db, d, d) as unknown as OverlapSource, p).filter(f => f.date === d)))
+    return found.flat()
+  } catch (e) {
+    console.error('重なりを調べられませんでした', e)
+    return null
+  }
+}
+const OVERLAP_UNKNOWN = '（重なりは確かめられませんでした）'
 
 /** お金の計算（src/money.ts）に渡す行。アプリの currentRows() と同じ形。家計簿は、残高の基準日と、カードの集計に要る2か月前より後だけ、シフトは半年前より後だけ読む */
 async function moneyRows(db: Db, today: string): Promise<Rows & Record<string, Row[]>> {
@@ -154,7 +191,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   server.registerTool('list_plans', {
-    description: '予定の一覧（変える・消す・済みにする相手の id を調べるときにも使う）。期間は、その期間に重なる予定。省くと、今日から60日先まで。',
+    description: '予定の一覧（変える・消す・済みにする相手の id を調べるときにも使う）。期間は、その期間に重なる予定。省くと、今日から60日先まで。会社のカレンダーの予定は含まない（それは get_day_schedule で読む）。',
     inputSchema: z.object({
       from: date.optional().describe('この日から（省くと今日）'),
       to: date.optional().describe('この日まで（省くと from の60日後）'),
@@ -324,7 +361,9 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     const rowId = crypto.randomUUID()
     const failed = await applyOp(db, [{ table: 'plans', action: 'insert', id: rowId, row: built.value }])
     if (failed) return problem(failed)
-    return text(`予定を追加しました: ${describePlan(formatPlan({ ...built.value, id: rowId }, cards))}`, { id: rowId })
+    const found = await overlapsOfSaved(db, { ...built.value, id: rowId })
+    return text(`予定を追加しました: ${describePlan(formatPlan({ ...built.value, id: rowId }, cards))}${found ? overlapNote(found) : OVERLAP_UNKNOWN}`,
+      { id: rowId, ...(found?.length ? { overlaps: overlapRows(found) } : {}) })
   })
 
   writeTool('update_plan', {
@@ -360,7 +399,12 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
       const left = openPrepCount(await prepTasksOf(db, ids), ids)
       if (left) note = `\nこの予定の準備のタスクが、まだ ${left} 件終わっていません（list_tasks の plan_id で確かめられます）。ユーザーに伝えてください。`
     }
-    return text(`予定を変えました: ${describePlan(formatPlan({ ...current, ...built.value.merged }, cards))}${note}`)
+    // 日付か時刻を変えたときだけ、重なりを調べる（D55）
+    const merged: Row = { ...current, ...built.value.merged }
+    const moved = !merged.done && ['start_date', 'end_date', 'start_time', 'end_time'].some(k => k in built.value.changes)
+    const found = moved ? await overlapsOfSaved(db, merged) : []
+    return text(`予定を変えました: ${describePlan(formatPlan(merged, cards))}${found ? overlapNote(found) : OVERLAP_UNKNOWN}${note}`,
+      found?.length ? { overlaps: overlapRows(found) } : undefined)
   })
 
   writeTool('delete_plan', {
@@ -585,7 +629,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
 
   // ---------- 1日の予定と空いている時間（予定とシフトだけを使う。だれにでも出す） ----------
   server.registerTool('get_day_schedule', {
-    description: '日ごとの、埋まっている時間（時刻のある予定・バイトのシフト）と、空いている時間。「この日は何時が空いている？」に答えるときに使う。終わりの時刻がない予定は1時間とみなす（end_known: false）。終日の予定は all_day に出し、空きの計算には入れない。期間は14日まで。',
+    description: '日ごとの、埋まっている時間（時刻のある予定・バイトのシフト）と、空いている時間。「この日は何時が空いている？」に答えるときに使う。終わりの時刻がない予定は1時間とみなす（end_known: false）。終日の予定は all_day に出し、空きの計算には入れない。会社のカレンダーの予定も含み、「名前（カレンダー名）」の形で出る（名前を見せない設定なら「予定あり（カレンダー名）」）。期間は14日まで。',
     inputSchema: z.object({
       from: date.optional().describe('この日から（省くと今日）'),
       to: date.optional().describe('この日まで（省くと from と同じ日。from から13日後まで）'),
@@ -598,12 +642,42 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     const end = to ?? start
     if (end < start) return problem('to は from と同じ日か、それより後にしてください')
     if (end > addDays(start, 13)) return problem('期間は14日までにしてください')
-    const [plans, shifts, jobs] = await Promise.all([
-      selectAll(db, 'plans', 'id, title, start_date, end_date, start_time, end_time, done', q => q.lte('start_date', end).gte('end_date', start)),
-      selectAll(db, 'shifts', 'id, date, job_id, start_time, end_time', q => q.gte('date', start).lte('date', end)),
-      selectAll(db, 'jobs', 'id, name'),
-    ])
-    return text(`${start}〜${end} の予定と空いている時間です。`, daySchedule(plans, shifts, jobs, start, end, { dayStart: day_start, dayEnd: day_end }))
+    const { plans, shifts, jobs, copies } = await scheduleRows(db, start, end)
+    return text(`${start}〜${end} の予定と空いている時間です。`, daySchedule(plans, shifts, jobs, start, end, { dayStart: day_start, dayEnd: day_end, copies }))
+  })
+
+  server.registerTool('get_free_time', {
+    description: '指定した日の空き時間。「明日空いてる？」「会議を入れられる時間は？」に答えるときに使う。free は何も入っていない時間、work_free は勤務中（シフトの中）だが会議のない時間。「空いてる？」には free を答え、work_free は会議を入れられる時間を聞かれたときに使う。終日の予定は all_day に出し、空きの計算には入れない。',
+    inputSchema: z.object({
+      date: date.optional().describe('調べる日（省くと今日）'),
+      day_start: time.optional().describe('空きを数える始まり（省くと 07:00）'),
+      day_end: time.optional().describe('空きを数える終わり（省くと 23:00。24:00 まで）'),
+    }),
+    annotations: { readOnlyHint: true },
+  }, async ({ date: day, day_start, day_end }) => {
+    const ds = day ?? todayJst()
+    const from = day_start ?? '07:00', to = day_end ?? '23:00'
+    if (!isValidDate(ds)) return problem(`日付が正しくありません: ${ds}`)
+    if (!isValidTime(from) || !isEndTime(to) || to <= from) return problem('day_start と day_end は 00:00〜24:00 で、day_end を後にしてください')
+    const { linkedJobIds, ...rows } = await scheduleRows(db, ds, ds)
+    return text(`${ds} の空き時間です。`, freeTimeView(rows as unknown as OverlapSource, ds, { dayStart: from, dayEnd: to, linkedJobIds }))
+  })
+
+  server.registerTool('check_overlap', {
+    description: '指定した時間に、予定・シフト・会社のカレンダーの予定が重なっているか。予定を入れる前に「その時間かぶってない？」を確かめるときに使う。シフトの時間も重なりに数える。10:00 に終わるものと 10:00 に始まるものは重ならない。終日の予定は重なりに数えず、all_day に出す。',
+    inputSchema: z.object({
+      date: date.describe('調べる日'),
+      start_time: time.describe('始まり'),
+      end_time: time.optional().describe('終わり（省くと1時間。24:00 まで）'),
+    }),
+    annotations: { readOnlyHint: true },
+  }, async ({ date: ds, start_time, end_time }) => {
+    if (!isValidDate(ds)) return problem(`日付が正しくありません: ${ds}`)
+    if (!isValidTime(start_time)) return problem(`時刻が正しくありません: ${start_time}`)
+    if (end_time !== undefined && (!isEndTime(end_time) || end_time <= start_time)) return problem('end_time は start_time より後で、24:00 までにしてください')
+    const { linkedJobIds: _linked, ...rows } = await scheduleRows(db, ds, ds)
+    const view = overlapView(rows as unknown as OverlapSource, ds, start_time, end_time)
+    return text(view.overlap ? `${ds} ${view.from}〜${view.to} は重なっています。` : `${ds} ${view.from}〜${view.to} に重なりはありません。`, view)
   })
 
   registerMoneyTools(server, db)

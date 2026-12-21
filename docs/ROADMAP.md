@@ -245,6 +245,23 @@ D45 の「文房具ノート」を置き換える。棒人間は残す。進め�
 - [x] Duet の使い方を合わせる（2026-12-14。タスクは maney に `add_task` で作る。取りかかったら `start_task`、途中経過は `update_task` でメモに足す、終えたら `complete_task`。Duet から `start_task` が見えることを確かめた。コネクタでは `start_task`・`complete_task`・`update_task` を「常に許可」、`delete_task` は確認のまま）
 - [x] 見張りとタスクの分け方を決める（2026-12-14。1件ごとにどちらか1か所に置く: Claude が確かめられることは Duet の見張り、自分でやることは maney のタスク。セットにする案は同じ日にやめた。D54 の7。重なっていた maney のタスク3つを消した）
 
+## Google カレンダーのような予定表（D55。2026-12-21）
+
+個人・仕事A・仕事B の予定を1か所で見て、重なりと空きが分かるようにする。4つに分けて、順に設計から作る。
+
+1. 土台（[設計](superpowers/specs/2026-12-21-calendar-foundation-design.md)・[計画](superpowers/plans/2026-12-21-calendar-foundation.md)）
+   - [x] 決める（2026-12-21。会社の会議は見るだけの写し・別の表・空きと勤務中の空きを分ける）
+   - [x] DB: `calendars`・`calendar_events` と関数（`20261221120000_calendars.sql`・`25_calendars`）
+   - [x] 重なりと空きの計算（`src/overlap.ts`）
+   - [x] MCP: `get_day_schedule` に写しを混ぜる・`get_free_time`・`check_overlap`・`add_plan` の重なりの知らせ
+   - [ ] DB と MCP を本番に出す
+   - [ ] アプリの読み書き（`src/calendars.ts`）
+   - [ ] 見本をユーザーが見て、形を決める
+   - [ ] アプリの画面（設定・予定のシートの知らせ・月の表と日の中身）と、本番に出す
+2. [ ] 仕事B の予定を、行でまとめて貼り付ける
+3. [ ] 日・週・月の画面（時間の枠・ドラッグで移動と長さの変更・色分け・表示のオンとオフ）
+4. [ ] 仕事A の自動の取り込み（方法ごとに必要な許可を整理してから決める）
+
 ## gymapp との連携（D23。2026-11-05）
 
 進め方と順番は [gymapp の PLAN](https://github.com/Keitaro0510/gymapp/blob/main/docs/PLAN.md)。ここでの作業は、DB と、maney-app 側の連携。
