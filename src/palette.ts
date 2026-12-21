@@ -20,6 +20,10 @@ export const PLAN_COLORS: PlanColor[] = [
 /** 色の名前（key）から色を引く。なければ最初の色 */
 export const planColor = (key: string | undefined): PlanColor => PLAN_COLORS.find(c => c.key === key) || PLAN_COLORS[0];
 
+/** 会社のカレンダー（D55）の点と帯の色。深い緑の地で見分けられる明るさにした組（見本の TONE） */
+const CALENDAR_TONES: Record<string, string> = { pink: '#F58FB0', blue: '#7CC0FF', green: '#A5D86A', orange: '#FFB45C', purple: '#BDAEFF', teal: '#62E0D0' };
+export const calendarTone = (key: string | undefined): string => CALENDAR_TONES[key ?? ''] || CALENDAR_TONES.green;
+
 type JobLike = { id: string; color?: string | null };
 /** バイト先の色。色の指定がなければ、並び（jobs。削除済みも含めた並び順）の順に色を割り当てる。バイト先がなければ最初の色 */
 export function jobColorObj(job: JobLike | null | undefined, jobs: readonly JobLike[]): PlanColor {

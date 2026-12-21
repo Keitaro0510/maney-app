@@ -119,6 +119,12 @@ function patch(change: (d: CalendarData) => CalendarData): void {
   void loadCalendars();
 }
 
+/** 読んだ時刻（ISO）→「11/12 8:05」（端末の時刻） */
+export function asOf(loadedAt: string): string {
+  const d = new Date(loadedAt);
+  return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /** 重なりの計算（src/overlap.ts）に渡す形。非表示のカレンダーも含める（見落としを防ぐため） */
 export function copiesOf(d: CalendarData | null): CopyEvent[] {
   if (!d) return [];

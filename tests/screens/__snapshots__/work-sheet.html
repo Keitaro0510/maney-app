@@ -1,0 +1,94 @@
+<div data-open="" data-swipe-direction="down" id="work-sheet" aria-labelledby="work-sheet-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet" style="--nested-drawers: 0;">
+<div class="grab" aria-hidden="true">
+</div>
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
+</path>
+</svg>
+</button>
+<h2 id="work-sheet-title">カレンダーを直す</h2>
+<button type="button" class="gcirc tintc" id="wc-save" aria-label="保存">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M5 12.5l4.5 4.5L19 7.5">
+</path>
+</svg>
+</button>
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="sh-body">
+<div class="group">
+<label class="row">
+<input id="wc-name" class="plain" placeholder="名前（仕事A など）" aria-label="カレンダーの名前" aria-invalid="false" autocomplete="off" enterkeyhint="done" value="仕事A">
+</label>
+</div>
+<p class="foot">カレンダーの名前は AI にも渡ります。社名を出したくないときは、「仕事A」のような名前にしてください。</p>
+<div class="group">
+<p class="pl-g-l" id="wc-color-label">色</p>
+<div class="pl-colors" role="radiogroup" aria-labelledby="wc-color-label">
+<button type="button" role="radio" class="pl-color" data-color="pink" aria-label="ピンク" aria-checked="false" style="--c: #F58FB0;">
+</button>
+<button type="button" role="radio" class="pl-color" data-color="blue" aria-label="青" aria-checked="false" style="--c: #7CC0FF;">
+</button>
+<button type="button" role="radio" class="pl-color" data-color="green" aria-label="緑" aria-checked="true" style="--c: #A5D86A;">
+</button>
+<button type="button" role="radio" class="pl-color" data-color="orange" aria-label="オレンジ" aria-checked="false" style="--c: #FFB45C;">
+</button>
+<button type="button" role="radio" class="pl-color" data-color="purple" aria-label="紫" aria-checked="false" style="--c: #BDAEFF;">
+</button>
+<button type="button" role="radio" class="pl-color" data-color="teal" aria-label="青緑" aria-checked="false" style="--c: #62E0D0;">
+</button>
+</div>
+</div>
+<div class="group wc-seg">
+<p class="pl-g-l">maney に保存する範囲</p>
+<div class="seg" role="radiogroup" aria-label="maney に保存する範囲" id="wc-store" style="--n: 2;">
+<button type="button" role="radio" aria-checked="false">「予定あり」だけ</button>
+<button type="button" role="radio" aria-checked="true">短い名前まで</button>
+</div>
+</div>
+<div class="group wc-seg">
+<p class="pl-g-l">AI に見せる範囲</p>
+<div class="seg" role="radiogroup" aria-label="AI に見せる範囲" id="wc-ai" style="--n: 2;">
+<button type="button" role="radio" aria-checked="false">「予定あり」だけ</button>
+<button type="button" role="radio" aria-checked="true">名前まで</button>
+</div>
+</div>
+<p class="foot">AI に見せる範囲は、Claude・JARVIS などすべての AI に効きます。</p>
+<div class="group">
+<p class="pl-g-l">見え方の例</p>
+<dl class="wc-see" id="wc-see">
+<dt>会社の予定</dt>
+<dd>10:00〜11:00 定例</dd>
+<dt>maney では</dt>
+<dd>定例（仕事A）</dd>
+<dt>AI には</dt>
+<dd>定例（仕事A）</dd>
+</dl>
+</div>
+<div class="group">
+<label class="row" for="wc-job">
+<span class="grow">同じ仕事のシフト</span>
+<select id="wc-job" class="plain r">
+<option value="">なし</option>
+<option value="c0000000-0000-4000-8000-0000000000b1">カフェ</option>
+</select>
+</label>
+</div>
+<p class="foot">選ぶと、その仕事の勤務中の会議を、シフトとの重なりに数えません。</p>
+<div class="group">
+<div class="row">
+<span class="grow">カレンダーに出す</span>
+<span data-checked="" role="switch" tabindex="0" id="base-ui-id" aria-checked="true" aria-label="カレンダーに出す" class="sw">
+<span data-checked="" class="sw-thumb">
+</span>
+</span>
+<input id="wc-visible" tabindex="-1" aria-hidden="true" type="checkbox" checked="" style="clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;">
+</div>
+</div>
+<p class="foot">出さないときも、予定の重なりは知らせます。</p>
+<button type="button" class="btn wc-del wc-del-go" id="wc-delete">このカレンダーを消す</button>
+</div>
+</div>
+</div>

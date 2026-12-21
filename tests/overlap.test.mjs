@@ -1,7 +1,7 @@
 // 重なりと空きの計算（src/overlap.ts。D55）。アプリと MCP が同じものを使う
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayBlocks, overlaps, planOverlaps, freeTimes, whatOf, labelOf } from '../src/overlap.ts';
+import { dayBlocks, overlaps, planOverlaps, overlapNotice, freeTimes, whatOf, labelOf } from '../src/overlap.ts';
 
 const D = '2026-12-22';
 const plan = (start, end, o = {}) => ({ id: 'new', title: '歯医者', start_date: D, end_date: D, start_time: start, end_time: end, done: false, ...o });
@@ -112,4 +112,33 @@ test('呼び名: MCP 用とアプリ用', () => {
   const day = dayBlocks({ ...SRC, plans: [plan('20:00', '21:00')] }, D);
   assert.deepEqual(day.timed.map(whatOf), ['バイト（仕事A）', '予定「定例（仕事A）」', '予定「予定あり（仕事B）」', '予定「歯医者」']);
   assert.deepEqual(day.timed.map(labelOf), ['仕事A のシフト', '仕事A の定例', '仕事B の予定', '「歯医者」']);
+});
+
+test('知らせ: 重なるものを、呼び名と時刻で出す。1日だけなら日付は付けない', () => {
+  const n = overlapNotice(SRC, [plan('11:30', '12:00')]);
+  assert.deepEqual(n.rows.map(r => [r.date, r.label, r.span]), [[null, '仕事A のシフト', '10:00〜19:00'], [null, '仕事A の定例', '11:00〜12:00']]);
+  assert.deepEqual([n.more, n.allDay], [0, []]);
+});
+test('知らせ: 日付がいくつもあるときは、日付の順に3件まで。残りは件数だけ', () => {
+  const days = ['2026-12-25', '2026-12-22', '2026-12-24', '2026-12-23'];
+  const src = { ...EMPTY, copies: days.map(date => copy('10:00', '11:00', { date })) };
+  const n = overlapNotice(src, days.map(d => plan('10:30', null, { start_date: d, end_date: d })));
+  assert.deepEqual(n.rows.map(r => r.date), ['2026-12-22', '2026-12-23', '2026-12-24']);
+  assert.equal(n.more, 1);
+});
+test('知らせ: 終日の予定は、重なりに数えずに添える。3日分まで', () => {
+  const days = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
+  const src = { ...EMPTY, plans: [plan(null, null, { id: 'trip', title: '旅行', start_date: days[0], end_date: days[3] })], copies: [copy(null, null, { date: D, title: null, calendar: '仕事B' })] };
+  assert.deepEqual(overlapNotice(src, [plan('10:00', '11:00')]), { rows: [], more: 0, allDay: [{ date: null, labels: ['「旅行」', '仕事B の予定'] }] });
+  assert.deepEqual(overlapNotice(src, days.map(d => plan('10:00', '11:00', { start_date: d, end_date: d }))).allDay.map(a => a.date), days.slice(0, 3));
+});
+test('知らせ: 終日の予定を入れるときは、何も出さない。直すときは、自分自身を数えない', () => {
+  assert.deepEqual(overlapNotice(SRC, [plan(null, null)]), { rows: [], more: 0, allDay: [] });
+  const src = { ...EMPTY, plans: [plan('10:00', '11:00', { id: 'self' }), plan(null, null, { id: 'day' })] };
+  assert.deepEqual(overlapNotice(src, [plan('10:30', null)], 'self').rows, []);
+  assert.deepEqual(overlapNotice(src, [plan('10:30', null)], 'day').allDay, []);
+});
+test('知らせ: 終わりの時刻がない予定は、始まりだけを出す', () => {
+  const src = { ...EMPTY, plans: [plan('10:00', null, { id: 'x' })] };
+  assert.deepEqual(overlapNotice(src, [plan('10:30', '11:00')]).rows.map(r => r.span), ['10:00〜']);
 });

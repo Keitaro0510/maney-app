@@ -18,7 +18,8 @@ import { monthlyRowsIn, monthlyPayLabel } from './monthly.tsx';
 import { plansOnDay, planTimeOnDay, hm2min, planGroup, updatePlan } from '../plans.ts';
 import { ledgerEntries, onDay, payLabel } from '../ledger.ts';
 import { allCards, cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
-import { jobColorById, planColor } from '../palette.ts';
+import { jobColorById, planColor, calendarTone } from '../palette.ts';
+import { calendarStore } from '../calendars.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
 import { openPlanModal, openPlanEdit } from './plans.tsx';
 import { openShiftModal } from './shift.tsx';
@@ -211,6 +212,7 @@ export function CalendarSection() {
         <p className="legend cal-legend">
           <span><i style={cv('var(--c-plan)')} />予定</span><span><i style={cv('var(--c-shift)')} />シフト</span>
           {!viewing && <><span><i style={cv('var(--c-money)')} />お金（入金・引き落とし）</span><span><b className="cal-tk-l" aria-hidden="true">1</b>タスク</span></>}
+          {!viewing && <WorkLegend />}
         </p>
       </section>
 
@@ -232,6 +234,11 @@ export function CalendarSection() {
 const cv = (c: string): CSSProperties => ({ '--c': c } as CSSProperties);
 const mdLabel = (ds: string): string => { const d = ds2d(ds); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 
+/** 凡例の、会社のカレンダー（D55） */
+function WorkLegend() {
+  return <>{useStore(calendarStore).data?.calendars.filter(c => c.visible).map(c => <span key={c.id}><i style={cv(calendarTone(c.color))} />{c.name}</span>)}</>;
+}
+
 /** 月の表のマス（見本の calCells）。日曜・祝日は赤、土曜は青。下に、予定・シフト・お金の点。横に払うと月が変わる */
 function MonthGrid({ s, sel, onDay }: { s: CalState; sel: string; onDay: (ds: string) => void }) {
   const { y, m } = s;
@@ -248,6 +255,8 @@ function MonthGrid({ s, sel, onDay }: { s: CalState; sel: string; onDay: (ds: st
   const fcDays = new Set(monthlyRowsIn(y, m).map(fc => monthDay(y, m, fc.day))); // 毎月のお金がある日（D14）
   const shimeD = jobs.map(j => jobCloseDayNum(j, y, m)), payD = (jobs.length ? jobs.map(jobPayDay) : [currentSettings().shift_pay_day || 10]).map(p => monthDay(y, m, p));
   const taskCount = MoneyTasks.countByDay(taskRows()); // タスクの件数（期限の日ごと。D10）
+  // 会社のカレンダー（D55）。画面に出すものだけ。点は、カレンダーの色
+  const work = useStore(calendarStore).data, workDays = new Set(work?.events.map(e => `${e.calendar_id} ${e.date}`));
 
   const cells: ReactNode[] = [];
   for (let i = 0; i < first; i++) cells.push(<span key={'e' + i} aria-hidden="true" />);
@@ -255,6 +264,7 @@ function MonthGrid({ s, sel, onDay }: { s: CalState; sel: string; onDay: (ds: st
     const ds = toDS(y, m, day), w = (first + day - 1) % 7, holiday = getHoliday(ds), isT = ds === today;
     let hasPlan: boolean, hasShift: boolean, hasMoney = false;
     let mark: ReactNode = null, markLabel = '';
+    const works = partner ? [] : (work?.calendars ?? []).filter(c => c.visible && workDays.has(`${c.id} ${ds}`));
     if (partner) {
       // 相手のカレンダー: 祝日・予定・シフトだけ（見るだけ。自分のお金・タスクは出さない）
       hasPlan = sharedPlansOnDay(partner.plans, ds).length > 0;
@@ -274,12 +284,13 @@ function MonthGrid({ s, sel, onDay }: { s: CalState; sel: string; onDay: (ds: st
     }
     const kinds = [hasPlan && ['plan', '予定'], hasShift && ['shift', 'シフト'], hasMoney && ['money', 'お金']].filter(Boolean) as [string, string][];
     const cls = ['cal-d', w === 0 ? 'su' : w === 6 ? 'sa' : '', holiday ? 'hol' : '', isT ? 'today' : ''].filter(Boolean).join(' ');
-    const label = `${m + 1}月${day}日（${DAYS[w]}）${isT ? '・今日' : ''}${holiday ? `・${holiday}` : ''}${kinds.length ? '・' + kinds.map(k => k[1]).join('と') + 'あり' : ''}${markLabel}`;
+    const names = [...kinds.map(k => k[1]), ...works.map(c => c.name)];
+    const label = `${m + 1}月${day}日（${DAYS[w]}）${isT ? '・今日' : ''}${holiday ? `・${holiday}` : ''}${names.length ? '・' + names.join('と') + 'あり' : ''}${markLabel}`;
     cells.push(
       <button key={ds} type="button" className={cls} data-day={ds} aria-pressed={ds === sel} aria-label={label}
         onClick={() => { if (Date.now() - swiped.current < 350) return; onDay(ds); }}>
         <span className="cn">{day}{mark}</span>
-        <span className="cal-dots" aria-hidden="true">{kinds.map(([k]) => <i key={k} style={cv(`var(--c-${k})`)} />)}</span>
+        <span className="cal-dots" aria-hidden="true">{[...kinds.map(([k]) => `var(--c-${k})`), ...works.map(c => calendarTone(c.color))].slice(0, 5).map((c, i) => <i key={i} style={cv(c)} />)}</span>
       </button>,
     );
   }
@@ -418,6 +429,12 @@ function buildDay(ds: string): AgItem[] {
     const sub = join(`${start}〜${end}`, r.restMin > 0 && `休憩${r.restMin}分`, r.nightH > 0 && `深夜${r.nightH.toFixed(1)}h`, r.transport > 0 && `交通費 ${yen(r.transport)}`, '給料の見込み', viaOf(rows, 'shifts', s.id));
     items.push({ rank: 1, min: hm2min(start), count: true, node: <AgRow time={start} color={c.dot} title={jobName(s.job_id)} sub={sub} amt={yen(r.total)} plain /> });
   });
+  // 会社の予定の写し（D55）。見るだけなので、押せない
+  const work = calendarStore.get().data;
+  work?.calendars.filter(c => c.visible).forEach(c => work.events.filter(e => e.calendar_id === c.id && e.date === ds).forEach(e => {
+    const start = hhmm(e.start_time), end = hhmm(e.end_time);
+    items.push({ rank: 1, min: start ? hm2min(start) : -1, count: true, node: <AgRow className="ag-copy" time={start || '終日'} color={calendarTone(c.color)} title={e.title || '予定あり'} sub={join(start && `${start}〜${end}`, c.name)} /> });
+  }));
   const cards = rowsOf('cards');
   lds.forEach(l => {
     const inc = l.kind !== 'expense';
@@ -462,6 +479,7 @@ function buildPartnerDay(ds: string, data: SharedCalendar | undefined): AgItem[]
 
 /** 選んだ日の中身（見本の agendaInner。#day-detail） */
 function Agenda({ ds, s }: { ds: string; s: CalState }) {
+  useStore(calendarStore); // 会社の予定（D55）が届いたら描き直す
   const d = ds2d(ds), hd = getHoliday(ds), isT = ds === getToday();
   const items = s.owner ? buildPartnerDay(ds, s.partner?.data) : buildDay(ds);
   if (hd) items.push({ rank: 0, min: 0, count: false, node: <AgRow color="var(--red)" title={hd} sub="祝日" /> });
