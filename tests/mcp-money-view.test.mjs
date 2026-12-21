@@ -145,7 +145,7 @@ const COPIES = [
   { date: '2026-12-22', start_time: null, end_time: null, title: '出張', calendar: '仕事A', job_id: 'j1' },
   { date: '2026-12-23', start_time: '23:00:00', end_time: '24:00:00', title: '夜間', calendar: '仕事A', job_id: 'j1' },
 ];
-test('daySchedule: 写しがなければ、今と1文字も変わらない', () => {
+test('daySchedule: 写しが空なら、写しを渡さないときと同じ', () => {
   const args = [ROWS.plans, ROWS.shifts, ROWS.jobs, '2026-12-05', '2026-12-07'];
   assert.equal(JSON.stringify(daySchedule(...args, { copies: [] })), JSON.stringify(daySchedule(...args)));
 });

@@ -22,8 +22,8 @@ import {
 } from './money-view.ts'
 import { weeklyReview, reviewWeekStart, reviewInputFromRows, gymFromRows, type GymRows } from '../../../src/weekly-review.ts'
 import type { DbRows } from '../../../src/rows.ts'
-import { planOverlaps, type Block, type CopyEvent, type OverlapPlan, type OverlapSource } from '../../../src/overlap.ts'
-import { freeTimeView, overlapNote, overlapRows, overlapView } from './schedule-logic.ts'
+import type { CopyEvent, OverlapPlan, OverlapSource } from '../../../src/overlap.ts'
+import { freeTimeView, notImportedNote, overlapRows, overlapView, savedCheck, savedNotes, type Missing, type SavedCheck } from './schedule-logic.ts'
 import { buildCardBillProposal, buildSalaryProposal, planPayload, taskPayload, formatProposal } from './proposal-logic.ts'
 import { planStatement, describeStatementPlan } from './statement-logic.ts'
 import {
@@ -128,14 +128,14 @@ async function selectAll(db: Db, table: string, columns: string, build: (q: Db) 
 
 /** 会社の予定の写し（D55）。カレンダーごとの「AI に見せる範囲」で絞った分だけが、DB の関数から返る。
  *  読めないときは投げる（空にすると「重なりなし・空いている」と答えてしまう） */
-async function copiesOf(db: Db, from: string, to: string): Promise<{ copies: CopyEvent[]; linkedJobIds: string[] }> {
+async function copiesOf(db: Db, from: string, to: string): Promise<{ copies: CopyEvent[]; linkedJobIds: string[]; missing: Missing[] }> {
   const { data, error } = await db.rpc('calendar_events_for_ai', { p_from: from, p_to: to })
   if (error || !data) throw new Error(`会社のカレンダーを読めませんでした: ${error?.message ?? '応答が空です'}`)
-  return { copies: data.events as CopyEvent[], linkedJobIds: data.linked_job_ids as string[] }
+  return { copies: data.events as CopyEvent[], linkedJobIds: data.linked_job_ids as string[], missing: (data.missing ?? []) as Missing[] }
 }
 
 /** from〜to の、予定・シフト・写し。どれか1つでも読めなければ投げる */
-async function scheduleRows(db: Db, from: string, to: string): Promise<{ plans: Row[]; shifts: Row[]; jobs: Row[]; copies: CopyEvent[]; linkedJobIds: string[] }> {
+async function scheduleRows(db: Db, from: string, to: string): Promise<{ plans: Row[]; shifts: Row[]; jobs: Row[]; copies: CopyEvent[]; linkedJobIds: string[]; missing: Missing[] }> {
   const [plans, shifts, jobs, copied] = await Promise.all([
     selectAll(db, 'plans', 'id, title, start_date, end_date, start_time, end_time, done', q => q.lte('start_date', to).gte('end_date', from)),
     selectAll(db, 'shifts', 'id, date, job_id, start_time, end_time', q => q.gte('date', from).lte('date', to)),
@@ -145,13 +145,14 @@ async function scheduleRows(db: Db, from: string, to: string): Promise<{ plans: 
   return { plans, shifts, jobs, ...copied }
 }
 
-/** 保存した予定に重なるもの（初日と最終日）。調べられなければ null（保存は取り消さない） */
-async function overlapsOfSaved(db: Db, plan: Row): Promise<{ date: string; block: Block }[] | null> {
+/** 保存した予定の、初日と最終日を調べる（重なり・終日の予定・まだ入っていない会社の予定）。調べられなければ null（保存は取り消さない） */
+async function checkSaved(db: Db, plan: Row): Promise<SavedCheck | null> {
   try {
     const p = plan as unknown as OverlapPlan
-    const days = [...new Set([p.start_date, p.end_date])]
-    const found = await Promise.all(days.map(async d => planOverlaps(await scheduleRows(db, d, d) as unknown as OverlapSource, p).filter(f => f.date === d)))
-    return found.flat()
+    const [first, last] = await Promise.all([...new Set([p.start_date, p.end_date])].map(d => scheduleRows(db, d, d)))
+    const rows = last ? { plans: [...first.plans, ...last.plans.filter(x => !first.plans.some(y => y.id === x.id))], shifts: [...first.shifts, ...last.shifts],
+      jobs: first.jobs, copies: [...first.copies, ...last.copies] } : first
+    return savedCheck(rows as unknown as OverlapSource, p, [...first.missing, ...(last?.missing ?? [])])
   } catch (e) {
     console.error('重なりを調べられませんでした', e)
     return null
@@ -361,9 +362,9 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     const rowId = crypto.randomUUID()
     const failed = await applyOp(db, [{ table: 'plans', action: 'insert', id: rowId, row: built.value }])
     if (failed) return problem(failed)
-    const found = await overlapsOfSaved(db, { ...built.value, id: rowId })
-    return text(`予定を追加しました: ${describePlan(formatPlan({ ...built.value, id: rowId }, cards))}${found ? overlapNote(found) : OVERLAP_UNKNOWN}`,
-      { id: rowId, ...(found?.length ? { overlaps: overlapRows(found) } : {}) })
+    const check = await checkSaved(db, { ...built.value, id: rowId })
+    return text(`予定を追加しました: ${describePlan(formatPlan({ ...built.value, id: rowId }, cards))}${check ? savedNotes(check) : OVERLAP_UNKNOWN}`,
+      { id: rowId, ...(check?.found.length ? { overlaps: overlapRows(check.found) } : {}) })
   })
 
   writeTool('update_plan', {
@@ -402,9 +403,9 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     // 日付か時刻を変えたときだけ、重なりを調べる（D55）
     const merged: Row = { ...current, ...built.value.merged }
     const moved = !merged.done && ['start_date', 'end_date', 'start_time', 'end_time'].some(k => k in built.value.changes)
-    const found = moved ? await overlapsOfSaved(db, merged) : []
-    return text(`予定を変えました: ${describePlan(formatPlan(merged, cards))}${found ? overlapNote(found) : OVERLAP_UNKNOWN}${note}`,
-      found?.length ? { overlaps: overlapRows(found) } : undefined)
+    const check = moved ? await checkSaved(db, merged) : undefined
+    return text(`予定を変えました: ${describePlan(formatPlan(merged, cards))}${check ? savedNotes(check) : check === null ? OVERLAP_UNKNOWN : ''}${note}`,
+      check?.found.length ? { overlaps: overlapRows(check.found) } : undefined)
   })
 
   writeTool('delete_plan', {
@@ -647,7 +648,7 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
   })
 
   server.registerTool('get_free_time', {
-    description: '指定した日の空き時間。「明日空いてる？」「会議を入れられる時間は？」に答えるときに使う。free は何も入っていない時間、work_free は勤務中（シフトの中）だが会議のない時間。「空いてる？」には free を答え、work_free は会議を入れられる時間を聞かれたときに使う。終日の予定は all_day に出し、空きの計算には入れない。',
+    description: '指定した日の空き時間。「明日空いてる？」「会議を入れられる時間は？」に答えるときに使う。free は何も入っていない時間、work_free は勤務中（シフトの中）だが会議のない時間。「空いてる？」には free を答え、work_free は会議を入れられる時間を聞かれたときに使う。終日の予定は all_day に出し、空きの計算には入れない。not_imported があれば、その会社の予定はまだ入っていないので、空いていると言い切らず、そのことも伝える。',
     inputSchema: z.object({
       date: date.optional().describe('調べる日（省くと今日）'),
       day_start: time.optional().describe('空きを数える始まり（省くと 07:00）'),
@@ -659,12 +660,13 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     const from = day_start ?? '07:00', to = day_end ?? '23:00'
     if (!isValidDate(ds)) return problem(`日付が正しくありません: ${ds}`)
     if (!isValidTime(from) || !isEndTime(to) || to <= from) return problem('day_start と day_end は 00:00〜24:00 で、day_end を後にしてください')
-    const { linkedJobIds, ...rows } = await scheduleRows(db, ds, ds)
-    return text(`${ds} の空き時間です。`, freeTimeView(rows as unknown as OverlapSource, ds, { dayStart: from, dayEnd: to, linkedJobIds }))
+    const { linkedJobIds, missing, ...rows } = await scheduleRows(db, ds, ds)
+    const notImported = missing.map(m => m.calendar)
+    return text(`${ds} の空き時間です。${notImportedNote(notImported)}`, freeTimeView(rows as unknown as OverlapSource, ds, { dayStart: from, dayEnd: to, linkedJobIds, notImported }))
   })
 
   server.registerTool('check_overlap', {
-    description: '指定した時間に、予定・シフト・会社のカレンダーの予定が重なっているか。予定を入れる前に「その時間かぶってない？」を確かめるときに使う。シフトの時間も重なりに数える。10:00 に終わるものと 10:00 に始まるものは重ならない。終日の予定は重なりに数えず、all_day に出す。',
+    description: '指定した時間に、予定・シフト・会社のカレンダーの予定が重なっているか。予定を入れる前に「その時間かぶってない？」を確かめるときに使う。シフトの時間も重なりに数える。10:00 に終わるものと 10:00 に始まるものは重ならない。終日の予定は重なりに数えず、all_day に出す。not_imported があれば、その会社の予定はまだ入っていないので、重なりがないと言い切らず、そのことも伝える。',
     inputSchema: z.object({
       date: date.describe('調べる日'),
       start_time: time.describe('始まり'),
@@ -675,9 +677,10 @@ function registerTools(server: McpServer, db: Db, canWrite: boolean): void {
     if (!isValidDate(ds)) return problem(`日付が正しくありません: ${ds}`)
     if (!isValidTime(start_time)) return problem(`時刻が正しくありません: ${start_time}`)
     if (end_time !== undefined && (!isEndTime(end_time) || end_time <= start_time)) return problem('end_time は start_time より後で、24:00 までにしてください')
-    const { linkedJobIds: _linked, ...rows } = await scheduleRows(db, ds, ds)
-    const view = overlapView(rows as unknown as OverlapSource, ds, start_time, end_time)
-    return text(view.overlap ? `${ds} ${view.from}〜${view.to} は重なっています。` : `${ds} ${view.from}〜${view.to} に重なりはありません。`, view)
+    const { linkedJobIds: _linked, missing, ...rows } = await scheduleRows(db, ds, ds)
+    const notImported = missing.map(m => m.calendar)
+    const view = overlapView(rows as unknown as OverlapSource, ds, start_time, end_time, notImported)
+    return text(`${ds} ${view.from}〜${view.to} ${view.overlap ? 'は重なっています。' : 'に重なりはありません。'}${notImportedNote(notImported)}`, view)
   })
 
   registerMoneyTools(server, db)

@@ -25,10 +25,12 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `delete_task` | タスクを削除 |
 | `whoami` | 動作確認。ログイン中のメールを返す |
 | `get_day_schedule` | 日ごとの埋まっている時間（時刻のある予定・シフト）と空いている時間（既定 07:00〜23:00。14日まで）。終わりの時刻がない予定は1時間とみなす。終日の予定は別に出す。会社のカレンダーの予定も、「名前（カレンダー名）」の形で混ざる（D55。見せない設定なら「予定あり（カレンダー名）」。出力の列は変えていない）（D46。だれにでも出す） |
-| `get_free_time` | 指定した日の空き（`free`）と、勤務中だが会議のない時間（`work_free`。カレンダーに結び付けたバイト先のシフトだけ）。省くと今日の 07:00〜23:00（D55。だれにでも出す） |
-| `check_overlap` | 指定した時間に重なる予定・シフト・会社の予定（`end_time` を省くと1時間）。予定を入れる前に調べる。終日の予定は `all_day` に添えるだけ（D55。だれにでも出す） |
+| `get_free_time` | 指定した日の空き（`free`）と、勤務中だが会議のない時間（`work_free`。カレンダーに結び付けたバイト先のシフトだけ）。省くと今日の 07:00〜23:00。会社の予定がまだ入っていない日なら、文と `not_imported`（カレンダーの名前）で知らせる（D55。だれにでも出す） |
+| `check_overlap` | 指定した時間に重なる予定・シフト・会社の予定（`end_time` を省くと1時間）。予定を入れる前に調べる。終日の予定は `all_day` に添えるだけ。`not_imported` は `get_free_time` と同じ（D55。だれにでも出す） |
 
-**会社のカレンダー（D55。2026-12-21）**: MCP は `calendars`・`calendar_events` を直接読めない。DB の関数 `calendar_events_for_ai` が、カレンダーごとの「AI に見せる範囲」で絞ったものだけを返す。予定・シフト・会社の予定のどれか1つでも読めなければ、`get_day_schedule`・`get_free_time`・`check_overlap` は答えずに誤りを返す（「空いている」と間違えて答えないため）。`add_plan`・`update_plan` は保存したうえで「重なりは確かめられませんでした」と添える。数え方は `src/overlap.ts`（アプリと同じ）、返す形は `schedule-logic.ts`（`tests/mcp-schedule.test.mjs`）。
+**会社のカレンダー（D55。2026-12-21）**: MCP は `calendars`・`calendar_events` を直接読めない。DB の関数 `calendar_events_for_ai` が、カレンダーごとの「AI に見せる範囲」で絞ったものだけを返す。予定・シフト・会社の予定のどれか1つでも読めなければ、`get_day_schedule`・`get_free_time`・`check_overlap` は答えずに誤りを返す（「空いている」と間違えて答えないため）。`add_plan`・`update_plan` は保存したうえで「重なりは確かめられませんでした」と添える。
+
+**まだ入っていない日**（D55 の2つ目）: 1度でも予定を入れたカレンダーに、まだ入っていない日があれば、`get_free_time`・`check_overlap` は「仕事B の予定は、この日はまだ入っていません。」と `not_imported: ["仕事B"]` を足す。全部入っていれば、どちらも付かない（形は変わらない）。`add_plan`・`update_plan` は、時刻のある予定なら、重なりに続けて、終日の予定とまだ入っていないことを文に添える。**`get_day_schedule` は変えていない**（まだ入っていない日も、その印は出ない）。数え方は `src/overlap.ts`（アプリと同じ）、返す形は `schedule-logic.ts`（`tests/mcp-schedule.test.mjs`）。
 
 **家計簿・お金・ジムを読むツール**（D46。2026-12-04。読むだけ。Claude にも Muse にも出す）。数え方はアプリと同じ `src/money.ts`（`supabase/functions/mcp/money-view.ts` が読み込む）:
 

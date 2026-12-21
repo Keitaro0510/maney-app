@@ -1,7 +1,7 @@
 // MCP の、空き時間と重なりの道具の返す形（supabase/functions/mcp/schedule-logic.ts。D55）。数え方は src/overlap.ts（tests/overlap.test.mjs）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freeTimeView, overlapView, overlapNote, overlapRows } from '../supabase/functions/mcp/schedule-logic.ts';
+import { freeTimeView, overlapView, overlapNote, overlapRows, notImportedNote, savedCheck, savedNotes } from '../supabase/functions/mcp/schedule-logic.ts';
 import { planOverlaps } from '../src/overlap.ts';
 
 const D = '2026-12-22';
@@ -62,4 +62,38 @@ test('overlapNote: 日付が2つにまたがるときは、日付も書く', () 
   const src = { ...SRC, shifts: [], copies: [{ ...SRC.copies[0] }, { ...SRC.copies[0], date: '2026-12-23' }] };
   const found = planOverlaps(src, { ...TRIP, id: 'new', end_date: '2026-12-23', start_time: '11:30', end_time: '12:00' });
   assert.equal(overlapNote(found), '（重なり: 2026-12-22 予定「定例（仕事A）」11:00〜12:00、2026-12-23 予定「定例（仕事A）」11:00〜12:00）');
+});
+
+// まだ入っていない日（D55 の2つ目）。「空いています」と言い切らないための印
+test('まだ入っていない会社の予定がなければ、答えは今と1文字も変わらない', () => {
+  const free = opts => JSON.stringify(freeTimeView(SRC, D, { linkedJobIds: ['job-a'], ...opts }));
+  assert.equal(free({ notImported: [] }), free({}));
+  assert.equal(JSON.stringify(overlapView(SRC, D, '11:30', '12:00', [])), JSON.stringify(overlapView(SRC, D, '11:30', '12:00')));
+  assert.equal(free({}).includes('not_imported'), false);
+  assert.equal(notImportedNote([]), '');
+});
+test('まだ入っていない会社の予定があれば、not_imported と文で知らせる', () => {
+  assert.deepEqual(Object.entries(freeTimeView(SRC, D, { linkedJobIds: [], notImported: ['仕事B'] })).at(-1), ['not_imported', ['仕事B']]);
+  assert.deepEqual(Object.entries(overlapView(SRC, D, '19:00', undefined, ['仕事A', '仕事B'])).at(-1), ['not_imported', ['仕事A', '仕事B']]);
+  assert.equal(notImportedNote(['仕事B']), '仕事B の予定は、この日はまだ入っていません。');
+  assert.equal(notImportedNote(['仕事A', '仕事B']), '仕事A・仕事B の予定は、この日はまだ入っていません。');
+});
+
+const TIMED = { ...TRIP, id: 'new', title: '歯医者', start_time: '11:30:00', end_time: '12:00:00' };
+const MISSING = [{ calendar: '仕事B', date: D }, { calendar: '仕事C', date: '2026-12-24' }];
+test('予定を入れたあと: 重なりに、終日の予定と、まだ入っていないことを添える', () => {
+  const src = { ...SRC, plans: [TRIP, TIMED], copies: [...SRC.copies, { ...SRC.copies[0], start_time: null, end_time: null, title: '出張' }] };
+  const check = savedCheck(src, TIMED, MISSING);
+  assert.equal(check.found.length, 2);
+  assert.equal(savedNotes(check), '（重なり: バイト（仕事A）10:00〜19:00、予定「定例（仕事A）」11:00〜12:00）（この日は終日の予定があります: 旅行・出張（仕事A））（仕事B の予定は、この日はまだ入っていません）');
+});
+test('予定を入れたあと: 何もなければ、何も添えない', () => {
+  assert.equal(savedNotes(savedCheck({ ...SRC, shifts: [], copies: [] }, TIMED, [])), '');
+});
+test('予定を入れたあと: 終日の予定なら、重なりも、まだ入っていないことも言わない', () => {
+  assert.equal(savedNotes(savedCheck({ ...SRC, plans: [{ ...TRIP, id: 'p2' }] }, TRIP, MISSING)), '');
+});
+test('予定を入れたあと: 日付が2つにまたがるときは、初日と最終日だけを見る', () => {
+  const check = savedCheck({ ...SRC, shifts: [], copies: [] }, { ...TIMED, end_date: '2026-12-24' }, [{ calendar: '仕事B', date: '2026-12-23' }, ...MISSING]);
+  assert.equal(savedNotes(check), '（仕事B・仕事C の予定は、まだ入っていない日があります）');
 });
