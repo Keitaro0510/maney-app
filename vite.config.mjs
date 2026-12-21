@@ -43,6 +43,17 @@ function copyStaticFiles() {
   };
 }
 
+// 会社の PC のページ（paste.html。D55 の2つ目）だけに、CSP を入れる。読めるのは自分のファイル、送れる先は maney のサーバーだけ。
+// 開発中は Vite が自分のスクリプトを差し込むので、ビルドのときだけ
+function pastePageCsp(supaUrl) {
+  const content = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ${new URL(supaUrl).origin}; base-uri 'none'; form-action 'none'`;
+  return {
+    name: 'paste-page-csp',
+    apply: 'build',
+    transformIndexHtml: (html, { path }) => (path === '/paste.html' ? html.replace('<meta charset="utf-8">', `$&\n<meta http-equiv="Content-Security-Policy" content="${content}">`) : html),
+  };
+}
+
 export default defineConfig(({ command }) => {
   const supa = supaTarget(command);
   return {
@@ -68,6 +79,8 @@ export default defineConfig(({ command }) => {
     target: 'es2021',
     modulePreload: false, // Service Worker がビルドした全ファイルを先読みする
     rolldownOptions: {
+      // 入口は2つ。アプリと、会社の PC で開く予定を貼るだけのページ（D55 の2つ目）
+      input: { index: resolve(import.meta.dirname, 'index.html'), paste: resolve(import.meta.dirname, 'paste.html') },
       onLog(level, log, handler) {
         // Vite は「対象では使えない」と警告するだけでビルドを続けるので、ここで止める
         if (/Top-level await/.test(log.message)) throw new Error(`src/ でトップレベルの await は使わない（D17）: ${log.message}`);
@@ -83,6 +96,6 @@ export default defineConfig(({ command }) => {
   // 手元で開く場所。祝日を読む Google のキーは 127.0.0.1:8765 だけを許しているので、それに合わせる
   server: { host: '127.0.0.1', port: 8765, strictPort: true },
   preview: { host: '127.0.0.1', port: 8765, strictPort: true },
-  plugins: [tailwindcss(), react(), copyStaticFiles()],
+  plugins: [tailwindcss(), react(), pastePageCsp(supa.url), copyStaticFiles()],
   };
 });

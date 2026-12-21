@@ -50,5 +50,7 @@ else
   grep -rq "data-maney-local-login" "$OUT/assets" || fail "ローカルの出力に、ローカル用のログインの入口がありません"
   echo "ローカルの Supabase につなぐビルドです。公開しないこと（D19）" >&2
 fi
+# 会社の PC のページ（paste.html。D55 の2つ目）に、アプリの中身（ログイン・端末への保存）が混ざっていないか
+node scripts/check-paste-page.mjs "$OUT"
 # ---------- ビルド結果から先読み一覧と版を作る ----------
 node scripts/finalize-sw.mjs "$OUT"
