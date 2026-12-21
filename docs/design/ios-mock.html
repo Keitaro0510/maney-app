@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>maney iPhone 案</title>
-<meta name="claude:search" content="家計簿アプリ maney の全画面の見本（5回目）。背景は「景色」。ホームの棒人間が丘を歩き・自転車・車でぶらぶらし、押すとしゃべる。週1回、Claude のふりかえりと提案を棒人間が知らせる。シフトと予定は日付をいくつでも選べ、シフトの給料のカードは左右に払って月を変える。タスクはタグをボタンで付けられ、取りかかったものは「着手中」としていちばん上にまとまり、途中経過のメモが出る。">
+<meta name="claude:search" content="家計簿アプリ maney の全画面の見本（7回目）。背景は「景色」。ホームの棒人間が丘を歩き・自転車・車でぶらぶらし、押すとしゃべる。週1回、Claude のふりかえりと提案を棒人間が知らせる。シフトと予定は日付をいくつでも選べ、シフトの給料のカードは左右に払って月を変える。タスクはタグをボタンで付けられ、取りかかったものは「着手中」としていちばん上にまとまり、途中経過のメモが出る。 設定の「会社のカレンダー」で、保存する範囲と AI に見せる範囲を選べ、予定を足すときに重なりを知らせる。">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <meta name="color-scheme" content="light dark">
@@ -12,6 +12,7 @@
 /* VOICE   毎日使うお金の道具。開くのが少し楽しみになる、色と手ざわり
    IDEA    5回目。4回目への返事（シフトの複数日・給料のカードを払う・タスクのタグ・ぶらぶらする棒人間・週1回の提案）を足した
            6回目の案（D54）: タスクの「着手中」（いちばん上にまとめる・半分の丸・最後の途中経過・シートの段階）
+           7回目の案（D55）: 会社のカレンダー（設定の一覧と、足す・直す・消すシート・予定のシートの重なりの知らせ・月の表と日の中身に出る写し）
    PICTURE ホームは空と丘（丘の形が90日の残高）。ほかの画面は丘の地面の深い緑を地にして、白い文字とガラスの四角を置く
    COLOUR  地面の緑に白い文字。いちばん目立つ色は、各画面の主な操作（白いボタン）だけ。予定＝桃・シフト＝青・お金＝こがね（色の検査に通した組）
    TYPE    iPhone の文字（SF Pro・ヒラギノ）。大きな数字は細い SF Pro
@@ -353,6 +354,34 @@ button.rowline:active{background:var(--pnl-on);transition:none}
 @keyframes goN{from{opacity:0;transform:translateX(28px)}}
 @keyframes goP{from{opacity:0;transform:translateX(-28px)}}
 .ag-t{width:42px;flex:none;font-size:13px;color:var(--label-2);text-align:right;font-variant-numeric:tabular-nums}
+.cal-dots:has(i:nth-child(5)){gap:2px}.cal-dots:has(i:nth-child(5)) i{width:5px;height:5px}
+/* 会社のカレンダー（D55） */
+.seg.wide{width:auto;height:44px;margin:8px 12px 12px;--n:2;grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.wide button{font-size:15px}
+.seg.wide button:disabled{opacity:.35}
+.wc-cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 8px 10px}
+.wc-col{height:46px;display:grid;place-items:center;transition:transform .14s var(--out)}
+.wc-col::before{content:"";width:30px;height:30px;border-radius:50%;background:var(--c)}
+.wc-col[aria-checked=true]::before{box-shadow:0 0 0 2.5px var(--sheet-solid,#14352B),0 0 0 5px #fff}
+.wc-col:active{transform:scale(.92)}
+.wc-dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.wc-see{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;padding:12px 16px 14px;font-size:15px;line-height:1.4}
+.wc-see dt{color:var(--label-2)}.wc-see dd{margin:0;overflow-wrap:anywhere}
+.foot.err{color:var(--red)}
+.foot.warn{color:var(--low)}
+.ov-w{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s var(--out)}
+.ov-w.on{grid-template-rows:1fr}
+.ov-w>div{overflow:hidden;min-height:0}
+.ov{margin-top:12px;border-radius:14px;background:rgba(255,214,160,.13);box-shadow:inset 0 0 0 .5px rgba(255,214,160,.4);padding:12px 16px 13px}
+.ov-h{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600;color:var(--low)}
+.ov-h .i{width:18px;height:18px;stroke-width:2.2}
+.ov ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}
+.ov li{display:flex;align-items:baseline;gap:9px;font-size:15px;line-height:1.35}
+.ov li i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;align-self:center}
+.ov li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ov li b{font-weight:500;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-n{font-size:13px;color:var(--label-2);margin:8px 0 0;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.ov-w,.wc-col{transition:none}}
 .ag-empty{font-size:15px;color:var(--label-2);padding:6px 0 12px}
 .rowline.done .grow>span{text-decoration:line-through;color:var(--label-2)}
 
@@ -652,10 +681,17 @@ const EVD={13:['仕送り・給料','+¥36,900'],15:['カード','−¥46,629'],
 const DAYS=90;
 // ほかの画面の見本のデータ（今日は 2026-11-12 木曜日。ホームの数字とそろえている）
 const TODAY={y:2026,m:11,d:12};
-const JOBS={'カフェ':{c:'#4BA3F7',rate:1300,fare:200,close:'月末',pay:'翌月25日'},'塾':{c:'#A98BFF',rate:1800,fare:0,close:'月末',pay:'翌月15日'}};
+const JOBS={'カフェ':{c:'#4BA3F7',rate:1300,fare:200,close:'月末',pay:'翌月25日'},'塾':{c:'#A98BFF',rate:1800,fare:0,close:'月末',pay:'翌月15日'},'仕事A':{c:'#A5D86A',rate:1500,fare:0,close:'月末',pay:'翌月25日'}};
 const HOL={'2026-11-3':'文化の日','2026-11-23':'勤労感謝の日','2027-1-1':'元日','2027-1-11':'成人の日'};
 const PLANS=[{y:2026,m:11,d:5,t:'歯医者',time:'13:00'},{y:2026,m:11,d:12,t:'飲み会',time:'19:00',s:'予算 ¥4,000'},{y:2026,m:11,d:21,to:23,t:'旅行（箱根）',time:'終日',s:'予算 ¥30,000'},{y:2026,m:12,d:24,t:'クリスマス会',time:'18:00',s:'予算 ¥3,000'}];
 const SHIFTS=[{y:2026,m:10,d:10,job:'カフェ',a:'17:00',b:'20:00',br:0},{y:2026,m:10,d:24,job:'カフェ',a:'10:00',b:'12:00',br:0},{y:2026,m:11,d:7,job:'カフェ',a:'17:00',b:'20:00',br:0},{y:2026,m:11,d:28,job:'カフェ',a:'10:00',b:'12:00',br:0},{y:2026,m:12,d:5,job:'カフェ',a:'17:00',b:'20:00',br:0},{y:2026,m:12,d:19,job:'カフェ',a:'10:00',b:'12:00',br:0}];
+// 会社のカレンダー（D55）。store＝保存する範囲・ai＝AI に見せる範囲（title: 短い名前まで／busy: 予定ありだけ）。写しは見るだけ
+const TONE={pink:['ピンク','#F58FB0'],blue:['青','#7CC0FF'],green:['緑','#A5D86A'],orange:['オレンジ','#FFB45C'],purple:['紫','#BDAEFF'],teal:['青緑','#62E0D0']};
+const WCAL=[{id:1,name:'仕事A',color:'green',vis:true,store:'title',ai:'title',job:'仕事A'},{id:2,name:'仕事B',color:'purple',vis:true,store:'busy',ai:'busy',job:''}];
+const WEV=[[1,2,'10:00','11:00','定例'],[1,5,'13:00','14:00','進みぐあいの共有'],[1,9,'10:00','11:00','定例'],[1,12,'10:00','10:30','朝の打ち合わせ'],[1,12,'13:00','14:00','進みぐあいの共有'],[1,13,'11:00','12:00','定例'],[1,16,'10:00','11:00','定例'],[1,17,'16:00','16:30','1対1'],[1,19,'13:00','14:00','進みぐあいの共有'],[1,24,'10:00','11:00','定例'],[1,26,'13:00','14:00','進みぐあいの共有'],
+[2,4,'14:00','15:00'],[2,6,'11:00','12:00'],[2,11,'14:00','15:00'],[2,12,'15:00','16:00'],[2,12,'18:00','18:30'],[2,13,'18:30','19:30'],[2,16,'17:30','18:30'],[2,17,'18:00','19:00'],[2,18,'14:00','15:00'],[2,19,'18:00','18:30'],[2,20,'',''],[2,25,'14:00','15:00'],[2,27,'11:00','12:00']].map(([c,d,a,b,t])=>({c,y:2026,m:11,d,a,b,t:t||''}));
+const wcal=id=>WCAL.find(c=>c.id===id);
+const wtone=c=>TONE[c.color][1];
 const CARD={'2026-11':-46629,'2026-12':-62400,'2027-1':-30000};
 const TASKS=[{id:1,t:'シフト希望を出す',due:[2026,11,10],tags:['バイト']},{id:2,t:'レポートを提出',due:[2026,11,12],tags:['大学'],start:[2026,11,10],memo:'11/10 構成を決めた\n11/11 2章まで書いた。次は3章とまとめ'},{id:3,t:'旅行の宿を予約',due:[2026,11,18],tags:['旅行'],plan:'旅行（箱根）',start:[2026,11,11],memo:'11/11 候補を3つにしぼった。次は空きと値段を比べる'},{id:4,t:'図書館の本を返す',due:[2026,11,20],tags:['大学']},{id:5,t:'部屋の片付け'},{id:6,t:'歯医者の予約',due:[2026,11,2],done:true}];
 const LEDGER=[{d:12,n:'ランチ',cat:'食費',pay:'現金',v:800},{d:11,n:'ドラッグストア',cat:'日用品',pay:'カード',v:1280},{d:11,n:'コンビニ',cat:'食費',pay:'現金',v:450},{d:10,n:'美容院',cat:'その他',pay:'カード',v:4800},{d:9,n:'カラオケ',cat:'交際費',pay:'現金',v:2000},{d:8,n:'本',cat:'趣味',pay:'カード',v:1650},{d:7,n:'服',cat:'趣味',pay:'カード',v:6990},{d:6,n:'IC カードのチャージ',cat:'交通',pay:'カード',v:3000},{d:5,n:'サークルの飲み会',cat:'交際費',pay:'現金',v:4500},{d:4,n:'スーパー',cat:'食費',pay:'現金',v:2150},{d:3,n:'映画',cat:'趣味',pay:'カード',v:1900},{d:2,n:'スーパー',cat:'食費',pay:'現金',v:1800},{d:1,n:'ランチ',cat:'食費',pay:'現金',v:1100},{d:1,n:'サークルの会費',cat:'その他',pay:'口座',v:6000},{d:1,n:'おばあちゃんから',cat:'お小遣い',pay:'現金',inc:1,v:5000}];
@@ -913,11 +949,12 @@ function dayItems(y,m,d){
   const L=[],hol=HOL[`${y}-${m}-${d}`];
   if(hol)L.push({k:'hol',t:hol,s:'祝日'});
   PLANS.forEach(p=>{if(p.y===y&&p.m===m&&d>=p.d&&d<=(p.to||p.d))L.push({k:'plan',time:p.time,t:p.t,s:[p.to?`${p.m}/${p.d}〜${p.m}/${p.to}`:'',p.s||''].filter(Boolean).join('・')})});
+  WEV.forEach(e=>{const c=wcal(e.c);if(c&&c.vis&&e.y===y&&e.m===m&&e.d===d)L.push({k:'work',cid:c.id,time:e.a||'終日',t:e.t||'予定あり',s:[e.a&&`${e.a}〜${e.b}`,c.name].filter(Boolean).join('・'),c:wtone(c)})});
   SHIFTS.forEach(s=>{if(s.y===y&&s.m===m&&s.d===d){const p=shiftPay(s);L.push({k:'shift',time:s.a,t:s.job,s:`${s.a}〜${s.b}・${hrs(p.mins)}・給料の見込み`,v:p.base+p.fare})}});
   moneyOn(y,m,d).forEach(x=>L.push({k:'money',...x}));
   if(y===2026&&m===11){const sp=LEDGER.filter(e=>e.d===d&&!e.inc);if(sp.length)L.push({k:'spent',t:'使ったお金',s:sp.map(e=>e.n).join('・'),v:-sp.reduce((a,e)=>a+e.v,0)})}
   TASKS.forEach(x=>{if(x.due&&x.due[0]===y&&x.due[1]===m&&x.due[2]===d)L.push({k:'task',task:x})});
-  const o=x=>({hol:0,plan:2,shift:2,money:3,spent:4,task:5})[x.k]-(x.time==='終日'?1:0);
+  const o=x=>({hol:0,plan:2,work:2,shift:2,money:3,spent:4,task:5})[x.k]-(x.time==='終日'?1:0);
   return L.sort((a,b)=>o(a)-o(b)||String(a.time||'').localeCompare(String(b.time||'')));
 }
 
@@ -926,16 +963,16 @@ function calCells(){
   const {y,m,sel}=CAL,lead=wdOf(y,m,1),n=new Date(y,m,0).getDate(),KN={plan:'予定',shift:'シフト',money:'お金'};let h='';
   for(let i=0;i<lead;i++)h+='<span aria-hidden="true"></span>';
   for(let d=1;d<=n;d++){
-    const w=(lead+d-1)%7,it=dayItems(y,m,d),ks=['plan','shift','money'].filter(k=>it.some(x=>x.k===k)),td=isToday(y,m,d),hol=it.some(x=>x.k==='hol');
+    const w=(lead+d-1)%7,it=dayItems(y,m,d),ks=['plan','shift','money'].filter(k=>it.some(x=>x.k===k)),td=isToday(y,m,d),hol=it.some(x=>x.k==='hol'),ws=WCAL.filter(c=>it.some(x=>x.cid===c.id));
     const cls=['cal-d',w===0?'su':w===6?'sa':'',hol?'hol':'',td?'today':''].filter(Boolean).join(' ');
-    const lab=`${m}月${d}日（${WD[w]}）${td?'・今日':''}${hol?'・祝日':''}${ks.length?'・'+ks.map(k=>KN[k]).join('と')+'あり':''}`;
-    h+=`<button class="${cls}" data-act="cal-day" data-d="${d}" aria-pressed="${d===sel}" aria-label="${lab}"><span class="cn">${d}</span><span class="cal-dots">${ks.map(k=>`<i style="--c:var(--c-${k})"></i>`).join('')}</span></button>`;
+    const lab=`${m}月${d}日（${WD[w]}）${td?'・今日':''}${hol?'・祝日':''}${ks.length||ws.length?'・'+[...ks.map(k=>KN[k]),...ws.map(c=>c.name)].join('と')+'あり':''}`;
+    h+=`<button class="${cls}" data-act="cal-day" data-d="${d}" aria-pressed="${d===sel}" aria-label="${lab}"><span class="cn">${d}</span><span class="cal-dots">${[...ks.map(k=>`var(--c-${k})`),...ws.map(wtone)].slice(0,5).map(c=>`<i style="--c:${c}"></i>`).join('')}</span></button>`;
   }
   return h;
 }
 function agRow(x){
   if(x.k==='task'){const t=x.task;return `<div class="rowline tr${t.done?' done':''}" style="--inset:70px" data-tr="${t.id}"><span class="ag-t"></span><button class="circ" role="checkbox" aria-checked="${!!t.done}" data-act="tcheck" data-id="${t.id}" aria-label="${esc(t.t)}を済みにする"></button><span class="grow"><span>${esc(t.t)}</span><small>タスク・この日まで</small></span></div>`}
-  const col={hol:'var(--red)',plan:'var(--c-plan)',shift:'var(--c-shift)',money:'var(--c-money)',spent:'var(--label-3)'}[x.k];
+  const col={hol:'var(--red)',plan:'var(--c-plan)',shift:'var(--c-shift)',money:'var(--c-money)',spent:'var(--label-3)',work:x.c}[x.k];
   const v=x.v==null?'':x.k==='shift'?`<span class="num">¥${fmt(x.v)}</span>`:`<span class="num${x.v>0?' plus':''}">${signed(x.v)}</span>`;
   return `<div class="rowline" style="--inset:70px"><span class="ag-t">${x.time&&x.k!=='hol'?x.time:''}</span><span class="kb" style="--c:${col}"></span><span class="grow"><span>${esc(x.t)}</span>${x.s?`<small>${esc(x.s)}</small>`:''}</span>${v}</div>`;
 }
@@ -946,7 +983,7 @@ function agendaInner(){
 function scrCal(){
   const {y,m}=CAL,v=y*12+m;
   return `<div class="lt-row"><h1 class="lt">${m}月<small>${y}年</small></h1><div class="lt-btns"><button class="gpill" data-act="cal-today">今日</button><button class="gcirc sm" data-act="cal-mv" data-d="-1" aria-label="前の月"${v<=2026*12+11?' disabled':''}>${ic('back')}</button><button class="gcirc sm" data-act="cal-mv" data-d="1" aria-label="次の月"${v>=2027*12+1?' disabled':''}>${ic('chev')}</button></div></div>
-<section class="s-panel"><div class="cal-wd" aria-hidden="true">${[...WD].map((w,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${w}</span>`).join('')}</div><div class="cal-g" data-cal-g>${calCells()}</div><p class="legend" style="padding-bottom:2px"><span><i style="--c:var(--c-plan)"></i>予定</span><span><i style="--c:var(--c-shift)"></i>シフト</span><span><i style="--c:var(--c-money)"></i>お金（入金・引き落とし）</span></p></section>
+<section class="s-panel"><div class="cal-wd" aria-hidden="true">${[...WD].map((w,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${w}</span>`).join('')}</div><div class="cal-g" data-cal-g>${calCells()}</div><p class="legend" style="padding-bottom:2px"><span><i style="--c:var(--c-plan)"></i>予定</span><span><i style="--c:var(--c-shift)"></i>シフト</span><span><i style="--c:var(--c-money)"></i>お金</span>${WCAL.filter(c=>c.vis).map(c=>`<span><i style="--c:${wtone(c)}"></i>${esc(c.name)}</span>`).join('')}</p></section>
 <div class="s-acts"><button class="s-btn s-rec" data-act="plan">${ic('calplus')}<span>予定</span></button><button class="s-btn s-pill" data-act="shift">${ic('shift')}<span>シフト</span></button><button class="s-btn s-pill" data-act="spend">${ic('plus')}<span>支出</span></button></div>
 <section class="s-panel" data-agenda>${agendaInner()}</section>${SAMPLE}`;
 }
@@ -1100,7 +1137,7 @@ function setPage(){
   return g('口座と予算',lab('wallet','#30B0C7','口座の残高',amt(120000,'口座の残高（基準日の時点）'))+lab('cal','#FF9500','基準日','<input class="plain r" type="date" value="2026-10-01">')+lab('yen','#34C759','月の予算',amt(S.budget,'月の予算')),'口座の残高は、基準日の時点の額です。そこからの記録で、毎日の残高を計算します。')
   +g('お金の決まり',go('flow','#5E5CE6','毎月のお金',`${FIXED.inn.length+FIXED.out.length}件`,'','gofixed')+go('tag','#FF2D55','カテゴリ',`${CATS.length+INC.length}件`,'cats')+go('card','#FF9F0A','クレジットカード','1枚','cards')+go('yen','#64748B','ATM で引き出した記録','2件','atm'))
   +g('バイト',lab('coin','#34C759','締め日',sel(['月末','15日','20日','25日'],'月末'))+lab('cal','#FF9500','給料日',sel(['翌月10日','翌月15日','翌月25日'],'翌月25日'))+lab('ledger','#8E8E93','今年のバイト以外の給与',amt(0,'今年のバイト以外の給与')),'締め日と給料日は、バイト先ごとに変えられます。ここは、新しいバイト先を足すときの初めの値です。')
-  +g('つながり',go('people','#0A84FF','カレンダーの共有','まだ','soon')+go('bell','#FF3B30','通知','オフ','soon')+go('spark','#AF52DE','Claude の提案',`<span data-set-prop>${pendN()}件</span>`,'','weekly'))
+  +g('つながり',go('cal','#00A08A','会社のカレンダー',WCAL.length?`${WCAL.length}件`:'まだ','workcal')+go('people','#0A84FF','カレンダーの共有','まだ','soon')+go('bell','#FF3B30','通知','オフ','soon')+go('spark','#AF52DE','Claude の提案',`<span data-set-prop>${pendN()}件</span>`,'','weekly'))
   +g('データ',go('dl','#8E8E93','書き出しと読み込み','','soon'))
   +g('アカウント',`<div class="row"><span class="grow">ログイン中</span><span class="val">you@example.com</span></div><button class="row center red" ${SOON('ログアウト')}>ログアウト</button>`,'',16);
 }
@@ -1116,8 +1153,15 @@ function salPage(){
 }
 function atmPage(){return `<div class="group">${[[11,9,5000],[10,15,10000]].map(([m,d,v])=>`<div class="row"><span class="grow">${md(m,d)}</span><span class="num">¥${fmt(v)}</span></div>`).join('')}</div><p class="foot">現金の支出は、ATM で引き出したときに口座から引きます。</p><button class="s-btn s-pill full" data-act="atm">${ic('yen')}<span>ATM で引き出す</span></button>`}
 function catPage(){const r=c=>`<div class="row"><span class="ico" style="--c:${c.c};border-radius:50%">${ic(c.i)}</span><span class="grow">${c.k}</span></div>`;return `<h2 class="sec-h">支出</h2><div class="group" style="--inset:58px">${CATS.map(r).join('')}</div><h2 class="sec-h">収入</h2><div class="group" style="--inset:58px">${INC.map(r).join('')}</div><button class="s-btn s-pill full" ${SOON('カテゴリを足す')}>${ic('plus')}<span>カテゴリを足す</span></button>`}
-const PAGES={settings:setPage,cards:cardPage,salary:salPage,atm:atmPage,cats:catPage,soon:()=>'<p class="empty">見本では、この先の画面は作っていません。</p>'};
-const PTITLE={settings:'設定',cards:'クレジットカード',salary:'給料の実績',atm:'ATM で引き出した記録',cats:'カテゴリ'};
+// 会社のカレンダー（D55）
+function workPage(){
+  const sub=c=>[c.store==='busy'?'「予定あり」だけ保存':'短い名前まで保存',c.ai==='busy'?'AI には「予定あり」だけ':'AI にも名前まで',c.vis?'':'非表示'].filter(Boolean).join('・');
+  return `${WCAL.length?`<div class="group" style="--inset:42px">${WCAL.map(c=>`<button class="row two" data-act="wcal" data-id="${c.id}"><span class="wc-dot" style="--c:${wtone(c)}"></span><span class="grow"><span>${esc(c.name)}</span><small>${sub(c)}</small></span>${CHEV}</button>`).join('')}</div>`:'<p class="empty">まだありません。仕事ごとに1つ足すと、会議の時間がカレンダーに出て、予定を足すときに重なりを知らせます。</p>'}
+<p class="foot">会社の予定の写しです。maney では見るだけで、直すのは会社のカレンダーのほうです。参加者・資料・場所は保存しません。</p>
+<button class="s-btn s-pill full" data-act="wcal">${ic('plus')}<span>カレンダーを足す</span></button>`;
+}
+const PAGES={workcal:workPage,settings:setPage,cards:cardPage,salary:salPage,atm:atmPage,cats:catPage,soon:()=>'<p class="empty">見本では、この先の画面は作っていません。</p>'};
+const PTITLE={workcal:'会社のカレンダー',settings:'設定',cards:'クレジットカード',salary:'給料の実績',atm:'ATM で引き出した記録',cats:'カテゴリ'};
 function pushInner(to){
   const t=PTITLE[to]||S.soonT||'',back=`<button class="gcirc" data-act="pop" aria-label="戻る">${ic('back')}</button>`;
   return `${navBar(esc(t),back,'')}<div class="scroll"><h1 class="lt">${esc(t)}</h1>${(PAGES[to]||PAGES.soon)()}${SAMPLE}</div>`;
@@ -1152,7 +1196,7 @@ function setTab(k,quiet){
 
 // ---- 入力のシート（支出と ATM は数字キー、予定は入力欄） ----
 const PAD=['1','2','3','4','5','6','7','8','9','00','0','del'];
-const PLAN=()=>`<div class="group"><label class="row"><input id="sh-title" class="plain" placeholder="タイトル（旅行、ライブなど）" autocomplete="off" enterkeyhint="done"></label></div>${PICK()}<div class="group"><label class="row"><span class="grow">時刻</span><input id="sh-time" type="time" value="18:00"></label><label class="row"><span class="grow">予算</span><span class="pre">¥</span><input id="sh-bud" class="plain r" inputmode="numeric" placeholder="0" autocomplete="off"></label></div><p class="foot">予算は、使えるお金の見通しに入ります。</p>`;
+const PLAN=()=>`<div class="group"><label class="row"><input id="sh-title" class="plain" placeholder="タイトル（旅行、ライブなど）" autocomplete="off" enterkeyhint="done"></label></div>${PICK()}<div class="group"><div class="row"><span class="grow">終日</span><button type="button" class="sw" role="switch" aria-checked="false" aria-label="終日" id="sh-all" data-act="sw"></button></div><label class="row" data-tm><span class="grow">始まり</span><input id="sh-time" type="time" value="18:00"></label><label class="row two" data-tm><span class="grow">終わり<small>なくてもよい</small></span><input id="sh-end" type="time" value="19:00"></label></div><div class="ov-w" data-ov aria-live="polite"><div></div></div><div class="group"><label class="row"><span class="grow">予算</span><span class="pre">¥</span><input id="sh-bud" class="plain r" inputmode="numeric" placeholder="0" autocomplete="off"></label></div><p class="foot">予算は、使えるお金の見通しに入ります。</p>`;
 // ---- 日付をいくつでも選ぶカレンダー（シフトと予定のシート。D40） ----
 const pad2=n=>String(n).padStart(2,'0');
 const dkey=(y,m,d)=>`${y}-${m}-${d}`;
@@ -1178,12 +1222,58 @@ function pickFoot(){
   f.textContent=n?`選んだ日 ${n}日（${list}）${K.mode==='plan'&&n>1?'。予算は最初の日だけに入ります':''}`:'日を押して選びます。もう一度押すと外れます';
 }
 const catsHtml=(list=CATS)=>`<div class="k-cats" role="radiogroup" aria-label="カテゴリ">${list.map(c=>`<button type="button" class="k-cat" role="radio" aria-checked="${c.k===K.cat}" data-act="cat" data-cat="${c.k}" style="--c:${c.c}"><span class="cc">${ic(c.i)}</span>${c.k}</button>`).join('')}</div>`;
+// ---- 予定の重なり（D55。知らせるだけで、追加は止めない。非表示のカレンダーも数える） ----
+function overlapsOn(k,a,b){
+  const [y,m,d]=dsplit(k),L=[],same=x=>x.y===y&&x.m===m&&x.d===d,add=(x,z,what,c)=>{if(!x)return;const s=hm(x);let e=z?hm(z):s+60;if(e<=s)e=1440;if(a<e&&s<b)L.push({k,s,what,c,span:`${x}〜${hmS(e)}`})};
+  PLANS.forEach(p=>{if(same(p)&&p.time!=='終日')add(p.time,p.end,`「${p.t}」`,'var(--c-plan)')});
+  SHIFTS.forEach(s=>{if(same(s))add(s.a,s.b,`${s.job} のシフト`,'var(--c-shift)')});
+  WEV.forEach(e=>{const c=wcal(e.c);if(c&&same(e))add(e.a,e.b,`${c.name} の${e.t||'予定'}`,wtone(c))});
+  return L.sort((p,q)=>p.s-q.s);
+}
+const hmS=n=>`${pad2(Math.floor(n/60))}:${pad2(n%60)}`;
+function alldayOn(k){const [y,m,d]=dsplit(k),v=y*400+m*32+d;return [...PLANS.filter(p=>p.time==='終日'&&v>=p.y*400+p.m*32+p.d&&v<=p.y*400+p.m*32+(p.to||p.d)).map(p=>`「${p.t}」`),...WEV.filter(e=>!e.a&&e.y===y&&e.m===m&&e.d===d&&wcal(e.c)).map(e=>`${wcal(e.c).name} の${e.t||'予定'}`)]}
+function drawOverlap(f){
+  const w=f.querySelector('[data-ov]'),all=f.querySelector('#sh-all').getAttribute('aria-checked')==='true',ks=dsort(K.days),many=ks.length>1,md2=k=>{const [,m,d]=dsplit(k);return `${m}/${d}`};
+  f.querySelectorAll('[data-tm]').forEach(r=>{r.hidden=all});
+  const t=f.querySelector('#sh-time').value,z=f.querySelector('#sh-end').value;let L=[],N=[];
+  if(!all&&t){const a=hm(t),b=z&&hm(z)>a?hm(z):Math.min(1440,a+60);L=ks.flatMap(k=>overlapsOn(k,a,b));N=ks.flatMap(k=>alldayOn(k).map(n=>`${many?md2(k)+' は':'この日は'}、終日の予定があります（${n}）`))}
+  w.classList.toggle('on',L.length+N.length>0);if(!(L.length+N.length))return;
+  w.firstElementChild.innerHTML=`<div class="ov">${L.length?`<p class="ov-h">${ic('alert')}重なっています</p><ul>${L.slice(0,3).map(o=>`<li><i style="--c:${o.c}"></i><span>${esc(o.what)}</span><b>${many?md2(o.k)+' ':''}${o.span}</b></li>`).join('')}</ul>${L.length>3?`<p class="ov-n">ほか${L.length-3}件</p>`:''}`:''}${N.slice(0,3).map((n,i)=>`<p class="ov-n"${!L.length&&!i?' style="margin-top:0"':''}>${esc(n)}</p>`).join('')}${L.length?'<p class="ov-n">このまま追加もできます。</p>':''}</div>`;
+}
+// ---- 会社のカレンダーを足す・直す・消す（D55） ----
+function wcProblem(w){
+  const n=w.name.trim();if(!n)return '';
+  if([...n].length>20)return '名前は20文字までにしてください';
+  if(WCAL.some(c=>c.id!==w.id&&c.name===n))return '同じ名前のカレンダーがあります。別の名前にしてください';
+  return '';
+}
+const wcSee=w=>{const n=esc(w.name.trim()||'仕事A');return `<dt>会社の予定</dt><dd>10:00〜11:00 定例</dd><dt>maney では</dt><dd>${w.store==='busy'?'予定あり':'定例'}<span style="color:var(--label-2)">（${n}）</span></dd><dt>AI には</dt><dd>${w.ai==='busy'?'予定あり':'定例'}<span style="color:var(--label-2)">（${n}）</span></dd>`};
+const wseg=(f,label,v,opts,off)=>`<div class="seg wide" role="radiogroup" aria-label="${label}">${opts.map(([k,t])=>`<button type="button" role="radio" aria-checked="${v===k}" data-act="wseg" data-f="${f}" data-v="${k}"${off&&k==='title'?' disabled':''}>${t}</button>`).join('')}</div>`;
+function wcLevels(){
+  const w=K.w,o=w.id&&wcal(w.id),n=o?WEV.filter(e=>e.c===o.id&&e.t).length:0;
+  return `<div class="group"><p class="g-l">maney に保存する範囲</p>${wseg('store','maney に保存する範囲',w.store,[['busy','「予定あり」だけ'],['title','短い名前まで']])}</div>${o&&o.store==='title'&&w.store==='busy'&&n?`<p class="foot warn">保存すると、入っている名前 ${n}件も消えます。元に戻せません。</p>`:''}
+<div class="group"><p class="g-l">AI に見せる範囲</p>${wseg('ai','AI に見せる範囲',w.ai,[['busy','「予定あり」だけ'],['title','名前まで']],w.store==='busy')}</div><p class="foot">AI に見せる範囲は、Claude・JARVIS などすべての AI に効きます。${w.store==='busy'?'名前を保存しないときは、AI にも名前は渡りません。':''}</p>
+<div class="group"><p class="g-l">見え方の例</p><dl class="wc-see" style="margin:0" data-wc-see>${wcSee(w)}</dl></div>`;
+}
+function wcBody(){
+  const w=K.w;
+  if(K.del)return `<div class="sh-body"><p style="font-size:17px;line-height:1.5;margin:8px 4px 0">「${esc(wcal(w.id).name)}」と、入っている会社の予定 ${WEV.filter(e=>e.c===w.id).length}件を消します。元に戻せません。</p><p class="foot" style="margin-inline:4px">会社のカレンダーのほうは、そのまま残ります。</p><button type="button" class="btn tk-del" data-act="wdel" data-v="yes">消す</button><button type="button" class="btn" style="width:100%;margin-top:10px;background:var(--fill)" data-act="wdel" data-v="no">キャンセル</button></div>`;
+  return `<div class="sh-body"><div class="group"><label class="row"><input id="wc-name" class="plain" value="${esc(w.name)}" placeholder="名前（仕事A など）" autocomplete="off" enterkeyhint="done" aria-label="カレンダーの名前" aria-describedby="wc-err"></label></div><p class="foot err" id="wc-err" role="alert" hidden></p><p class="foot">カレンダーの名前は AI にも渡ります。社名を出したくないときは、「仕事A」のような名前にしてください。</p>
+<div class="group"><p class="g-l">色</p><div class="wc-cols" role="radiogroup" aria-label="色">${Object.entries(TONE).map(([k,[n,c]])=>`<button type="button" class="wc-col" role="radio" aria-checked="${w.color===k}" aria-label="${n}" style="--c:${c}" data-act="wcol" data-v="${k}"></button>`).join('')}</div></div>
+<div data-wc-lv>${wcLevels()}</div>
+<div class="group"><label class="row"><span class="grow">同じ仕事のシフト</span><select id="wc-job" class="plain r">${['なし',...Object.keys(JOBS)].map(o=>`<option${o===(w.job||'なし')?' selected':''}>${o}</option>`).join('')}</select></label></div><p class="foot">選ぶと、AI に空き時間を聞いたとき、その仕事の勤務中で会議のない時間も分かります。</p>
+<div class="group"><div class="row"><span class="grow">カレンダーに出す</span><button type="button" class="sw" role="switch" aria-checked="${w.vis}" aria-label="カレンダーに出す" id="wc-vis" data-act="sw"></button></div></div><p class="foot">出さないときも、予定の重なりは知らせます。</p>
+${w.id?'<button type="button" class="btn tk-del" data-act="wdel" data-v="ask">このカレンダーを消す</button>':''}</div>`;
+}
+function wcRedraw(){const sh=app().querySelector('.sheet');sh.innerHTML=sheetInner('wcal');sh.querySelector('#sh-form').addEventListener('submit',ev=>{ev.preventDefault();submit()});validate()}
+function wcAfter(){const p=app().querySelector('.page.push');if(STACK.length)p.innerHTML=pushInner(STACK[STACK.length-1]);renderScr(false)}
 function sheetInner(mode){
-  const ed=K.edit!=null,t={spend:ed?'記録を直す':'支出を記録',income:ed?'記録を直す':'収入を記録',plan:'予定を追加',atm:'ATM で引き出す',shift:'シフトを追加',task:'タスクを直す',weekly:'今週のふりかえり'}[mode];
+  const ed=K.edit!=null,t={spend:ed?'記録を直す':'支出を記録',income:ed?'記録を直す':'収入を記録',plan:'予定を追加',atm:'ATM で引き出す',shift:'シフトを追加',task:'タスクを直す',weekly:'今週のふりかえり',wcal:K.del?'カレンダーを消す':K.w&&K.w.id?'カレンダーを直す':'カレンダーを足す'}[mode];
   const left=`<button type="button" class="gcirc" data-act="close" aria-label="閉じる">${ic('x')}</button>`;
-  const right=mode==='plan'||mode==='shift'||mode==='task'?`<button type="submit" class="gcirc tintc" id="sh-ok" aria-label="${mode==='task'?'保存':'追加'}"${mode==='plan'?' disabled':''}>${ic('check')}</button>`:'<span></span>';
+  const right=mode==='plan'||mode==='shift'||mode==='task'||(mode==='wcal'&&!K.del)?`<button type="submit" class="gcirc tintc" id="sh-ok" aria-label="${mode==='task'||mode==='wcal'?'保存':'追加'}"${mode==='plan'||mode==='wcal'?' disabled':''}>${ic('check')}</button>`:'<span></span>';
   let body;
-  if(mode==='plan')body=`<div class="sh-body">${PLAN()}</div>`;
+  if(mode==='wcal')body=wcBody();
+  else if(mode==='plan')body=`<div class="sh-body">${PLAN()}</div>`;
   else if(mode==='task'){const x=TASKS.find(t=>t.id===K.tid)||{t:''};
     body=`<div class="sh-body"><div class="group"><label class="row"><input id="tk-t" class="plain" value="${esc(x.t)}" placeholder="やること" autocomplete="off" enterkeyhint="done" aria-label="やること"></label></div>
 <div class="group"><p class="g-l">段階</p><div class="tk-stage-w">${seg('tk-stage','段階',['未着手','着手中','済み'],x.done?'済み':x.start?'着手中':'未着手').replace('class="seg"','class="seg tk-stage"')}</div></div>
@@ -1213,10 +1303,11 @@ function openSheet(mode,o={}){
   Object.assign(K,{mode,edit:e?o.edit:null,amt:e?String(e.v):'',cat:e?e.cat:mode==='income'?'仕送り':'食費',pay:e?(e.pay||'口座'):mode==='income'?'口座':'現金',date:S.tab==='cal'?`${CAL.y}-${p2(CAL.m)}-${p2(CAL.sel)}`:'2026-11-14'});
   const [dy,dm,dd]=K.date.split('-').map(Number);K.days=new Set([dkey(dy,dm,dd)]);K.pm={y:dy,m:dm};
   if(mode==='task'){const x=TASKS.find(t=>t.id===o.tid),du=x&&x.due,same=(a,b)=>a&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];K.tid=o.tid;K.etags=[...(x&&x.tags||[])];K.due=!du?'なし':same(du,[2026,11,12])?'今日':same(du,[2026,11,13])?'明日':'日付';K.dueDate=du?`${du[0]}-${pad2(du[1])}-${pad2(du[2])}`:'2026-11-14'}
+  if(mode==='wcal'){const c=o.wid&&wcal(o.wid);K.del=false;K.w=c?{...c}:{id:null,name:'',color:Object.keys(TONE).find(k=>!WCAL.some(x=>x.color===k))||'green',vis:true,store:'busy',ai:'busy',job:''}}
   const a=app(),sh=a.querySelector('.sheet');
   sh.innerHTML=sheetInner(mode);sh.setAttribute('aria-hidden','false');
   sh.querySelector('#sh-form').addEventListener('submit',ev=>{ev.preventDefault();submit()});
-  if(e||/^(shift|plan|task)$/.test(mode))validate();
+  if(e||/^(shift|plan|task|wcal)$/.test(mode))validate();
   requestAnimationFrame(()=>a.classList.add('sheet-open'));
 }
 function closeSheet(){const a=app();if(!a||!a.classList.contains('sheet-open'))return;if(K.mode==='weekly'&&WAN.after){const t=WAN.after;WAN.after=null;setTimeout(()=>say(t),450)}if(document.activeElement)document.activeElement.blur();a.classList.remove('sheet-open');a.querySelector('.sheet').setAttribute('aria-hidden','true')}
@@ -1224,7 +1315,8 @@ function readShift(f){const on=id=>f.querySelector(`#${id} [aria-checked=true]`)
 function validate(){
   const f=stage.querySelector('#sh-form');if(!f)return;
   const ok=f.querySelector('#sh-ok');if(!ok)return;
-  if(K.mode==='plan'){ok.disabled=!f.querySelector('#sh-title').value.trim()||!K.days.size;pickFoot();return}
+  if(K.mode==='wcal'){const w=K.w;w.name=f.querySelector('#wc-name').value;w.job=f.querySelector('#wc-job').value.replace('なし','');w.vis=f.querySelector('#wc-vis').getAttribute('aria-checked')==='true';const p=wcProblem(w),er=f.querySelector('#wc-err');er.textContent=p;er.hidden=!p;f.querySelector('[data-wc-see]').innerHTML=wcSee(w);ok.disabled=!w.name.trim()||!!p;return}
+  if(K.mode==='plan'){drawOverlap(f);ok.disabled=!f.querySelector('#sh-title').value.trim()||!K.days.size;pickFoot();return}
   if(K.mode==='task'){ok.disabled=!f.querySelector('#tk-t').value.trim();return}
   if(K.mode==='shift'){const p=shiftPay(readShift(f)),n=K.days.size,one=p.base+p.fare;f.querySelector('[data-sf-amt]').textContent=fmt(one*n);f.querySelector('[data-sf-note]').textContent=n?`1日 ${hrs(p.mins)}${p.night?`（深夜 ${hrs(p.night)}）`:''}・¥${fmt(one)}（交通費 ¥${fmt(p.fare)} を含む）× ${n}日`:'下のカレンダーで日付を選んでください';ok.disabled=p.mins<=0||!n;pickFoot();return}
   const n=+K.amt||0;f.querySelector('#k-val').textContent=fmt(n);f.querySelector('.k-amt').classList.toggle('zero',n===0);ok.disabled=n<=0;
@@ -1248,8 +1340,9 @@ function submit(){
   else if(K.mode==='atm'){const n=+K.amt;S.bank-=n;line=`¥${fmt(n)} 引き出したね`}
   else if(K.mode==='shift'){const x=readShift(f),ks=dsort(K.days);ks.forEach(k=>{const [y,m,d]=dsplit(k);SHIFTS.push({...x,y,m,d})});const [fy,fm,fd]=dsplit(ks[0]);SH.y=fy;SH.m=fm;line=ks.length>1?`${x.job}のシフトを${ks.length}日分入れたよ`:`${fm}/${fd} の${x.job}を入れたよ`}
   else if(K.mode==='task'){const x=TASKS.find(t=>t.id===K.tid);if(x){x.t=f.querySelector('#tk-t').value.trim();x.due=K.due==='今日'?[2026,11,12]:K.due==='明日'?[2026,11,13]:K.due==='日付'?(f.querySelector('#tk-date').value||'2026-11-14').split('-').map(Number):null;x.tags=[...K.etags];x.memo=f.querySelector('#tk-memo').value.trim();const st=f.querySelector('#tk-stage [aria-checked=true]');if(st){const v=st.textContent;x.done=v==='済み';x.start=v==='未着手'?null:(x.start||[2026,11,12])}}closeSheet();setTimeout(()=>renderScr(false),300);return}
-  else{const t=f.querySelector('#sh-title').value.trim(),ks=dsort(K.days),time=f.querySelector('#sh-time').value||'終日',bud=+(f.querySelector('#sh-bud').value.replace(/\D/g,''))||0;
-    ks.forEach((k,i)=>{const [y,m,d]=dsplit(k);PLANS.push({y,m,d,t,time,s:bud&&i===0?`予算 ¥${fmt(bud)}`:''})});line=ks.length>1?`「${t}」を${ks.length}日に入れたよ`:`「${t}」を入れたよ`}
+  else if(K.mode==='wcal'){const w={...K.w,name:K.w.name.trim()},o=w.id&&wcal(w.id);if(o){Object.assign(o,w);if(w.store==='busy')WEV.forEach(e=>{if(e.c===w.id)e.t=''})}else WCAL.push({...w,id:Math.max(0,...WCAL.map(c=>c.id))+1});closeSheet();setTimeout(wcAfter,300);return}
+  else{const t=f.querySelector('#sh-title').value.trim(),ks=dsort(K.days),allday=f.querySelector('#sh-all').getAttribute('aria-checked')==='true',time=(!allday&&f.querySelector('#sh-time').value)||'終日',end=time==='終日'?'':f.querySelector('#sh-end').value,bud=+(f.querySelector('#sh-bud').value.replace(/\D/g,''))||0;
+    ks.forEach((k,i)=>{const [y,m,d]=dsplit(k);PLANS.push({y,m,d,t,time,end,s:bud&&i===0?`予算 ¥${fmt(bud)}`:''})});line=ks.length>1?`「${t}」を${ks.length}日に入れたよ`:`「${t}」を入れたよ`}
   closeSheet();setTimeout(()=>{refresh(prev);say(line);renderScr(false)},360);
 }
 
@@ -1315,6 +1408,10 @@ stage.addEventListener('click',e=>{
   else if(a==='tedit')openSheet('task',{tid:+b.dataset.id});
   else if(a==='kdue')kDue(b);
   else if(a==='tdel'){const i=TASKS.findIndex(t=>t.id===K.tid);if(i>=0)TASKS.splice(i,1);closeSheet();setTimeout(()=>renderScr(false),300)}
+  else if(a==='wcal')openSheet('wcal',{wid:+b.dataset.id||null});
+  else if(a==='wcol'){K.w.color=b.dataset.v;b.parentElement.querySelectorAll('[role=radio]').forEach(x=>x.setAttribute('aria-checked',String(x===b)))}
+  else if(a==='wseg'){K.w[b.dataset.f]=b.dataset.v;if(K.w.store==='busy')K.w.ai='busy';const bx=stage.querySelector('[data-wc-lv]'),f0=b.dataset.f,v0=b.dataset.v;bx.innerHTML=wcLevels();const nb=bx.querySelector(`[data-f=${f0}][data-v=${v0}]`);if(nb)nb.focus({preventScroll:true});validate()}
+  else if(a==='wdel'){if(b.dataset.v==='yes'){const id=K.w.id;WCAL.splice(WCAL.findIndex(c=>c.id===id),1);for(let i=WEV.length-1;i>=0;i--)if(WEV[i].c===id)WEV.splice(i,1);closeSheet();setTimeout(wcAfter,300)}else{K.del=b.dataset.v==='ask';wcRedraw()}}
   else if(a==='weekly'){wanHide();openSheet('weekly')}
   else if(a==='prop')propDecide(+b.dataset.id,b.dataset.v);
   wanStart();
@@ -1374,7 +1471,7 @@ if(Q.get('compose'))TK.open=true;
 if(/^(stand|walk|bike|car)$/.test(Q.get('wd')||'')){WAN.frozen=true;WAN.mode=Q.get('wd');WAN.x=+(Q.get('wx')||150);WAN.dir=Q.get('dir')==='-1'?-1:1;WAN.dist=+(Q.get('wdist')||30)}
 stage.innerHTML=home('land');afterMount();
 (Q.get('push')||'').split(',').filter(Boolean).forEach(p=>push(p));
-if(Q.get('sheet'))openSheet(Q.get('sheet'),{tid:+(Q.get('tid')||2)});
+if(Q.get('sheet'))openSheet(Q.get('sheet'),{tid:+(Q.get('tid')||2),wid:+Q.get('wid')||null});
 if(Q.get('days')&&K.pm){K.days=new Set(Q.get('days').split(',').map(d=>dkey(K.pm.y,K.pm.m,+d)));const b=stage.querySelector('[data-dp]');if(b)b.innerHTML=pickInner();validate()}
 
 // カレンダーは、横に払うと月が変わる（縦に動かすと画面が送られる）

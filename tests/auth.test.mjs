@@ -1,11 +1,16 @@
 // ログインと起動の流れ（src/auth.ts。D19 の手順5）を、偽の Supabase と偽の画面で確かめる。実行: node --test "tests/*.test.mjs"
 // 本物のログイン（ローカルの Supabase）・ログアウト・アプリに戻ったときの読み直しは、ブラウザで確かめる（docs/db/LOCAL.md）。
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { state } from '../src/state.ts'; // Node が型を消して読む（D17）
 import { initSync } from '../src/sync.ts';
+import { initCalendars, calendarStore, clearCalendars } from '../src/calendars.ts';
 import { initAuth, loadData, logout, handleLegacyLocalData, loginWithGoogle } from '../src/auth.ts';
+
+// 読み込みのログ（src/sync.ts）を止める。標準出力には、テストの結果も流れる。混ざると、Node の実行側が読み違えて
+// 「Unable to deserialize cloned data」で落ちることがある（2026-12-21。テスト自体は通っている）
+mock.method(console, 'log', () => {});
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/compat-fixture.json', import.meta.url), 'utf8'));
 const NOW = '2026-11-02T00:00:00.000Z';
@@ -64,6 +69,7 @@ function setup({ session = null, tables = fixture.rows, storage = new MemoryStor
   state.remoteReady = state.loadingRemote = state.sending = false; state.sendBlocked = null;
   const common = { supa, ui, storagePrefix: 'test:', storage };
   initSync(common);
+  initCalendars(supa); clearCalendars();
   initAuth({ ...common, currentUrl: () => 'http://127.0.0.1:8765/' });
   return { supa, ui, calls, banners, storage, fire: (event, s) => authListener(event, s) };
 }
@@ -115,6 +121,19 @@ test('ログアウトすると、この端末の写しと送信待ちを消し�
   assert.deepEqual(names(calls).slice(-2), ['signOut', 'reload']);
   assert.equal(storage.getItem('test:u1:v2:server'), null);
   assert.equal(storage.getItem('test:u1:v2:outbox'), null);
+});
+
+test('会社の予定の写し（D55）: 開いたら読み、ログアウトすると端末からも画面からも消える', async () => {
+  const tables = { ...fixture.rows, calendars: [{ id: 'c1', name: '仕事A', position: 0 }], calendar_events: [{ id: 'e1', calendar_id: 'c1', title: '定例' }] };
+  const { storage, fire } = setup({ session: { user: USER }, tables });
+  await loadData();
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(calendarStore.get().data.events.length, 1);
+  assert.match(storage.getItem('test:u1:v2:calendars'), /定例/);
+  await logout();
+  assert.deepEqual(storage.keys().filter(k => /定例/.test(storage.getItem(k)) || k.includes('calendars')), []);
+  await fire('SIGNED_OUT', null);
+  assert.equal(calendarStore.get().data, null);
 });
 
 test('送れていない変更があるときは、ログアウトする前に確かめる（「やめる」でやめる）', async () => {

@@ -54,14 +54,14 @@ export const TABLES: string[] = [
 // Supabase が1回に返す件数には上限（既定は1,000件）があるので、それより小さく分けて読む
 export const PAGE_SIZE = 500;
 
-// 1つのテーブルを、決まった順番（position, id）でページに分けて読む。
+// 1つのテーブルを、決まった順番（ふつうは position, id）でページに分けて読む。
 // 件数を一緒に受け取り、読んだ行数と合うかを確かめる。合わなければエラーにする。
-export async function loadTable(supa: SupaClient, table: string, pageSize = PAGE_SIZE): Promise<Row[]> {
+export async function loadTable(supa: SupaClient, table: string, pageSize = PAGE_SIZE, order: readonly string[] = table === 'settings' ? ['id'] : ['position', 'id']): Promise<Row[]> {
   const rows: Row[] = [];
   let total: number | null = null;
   for (let from = 0; ; from += pageSize) {
     let query = supa.from(table).select('*', { count: 'exact' });
-    query = table === 'settings' ? query.order('id') : query.order('position').order('id');
+    for (const column of order) query = query.order(column);
     const { data, error, count } = await query.range(from, from + pageSize - 1);
     if (error) throw error;
     if (typeof count !== 'number') throw new Error(`${table}: 件数を受け取れませんでした`);

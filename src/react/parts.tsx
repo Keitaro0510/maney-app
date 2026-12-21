@@ -210,10 +210,10 @@ export function Seg<T extends string>({ options, value, onChange, label, id }: {
 }
 
 /** シートの中の小さな切り替え（支払い方法・休憩など） */
-export function SmallSeg<T extends string>({ options, value, onChange, label, id }: { options: readonly { value: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; label: string; id?: string }) {
+export function SmallSeg<T extends string>({ options, value, onChange, label, id }: { options: readonly { value: T; label: ReactNode; disabled?: boolean }[]; value: T; onChange: (v: T) => void; label: string; id?: string }) {
   return (
     <div className="seg" role="radiogroup" aria-label={label} id={id} style={cssVars({ '--n': options.length })}>
-      {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
+      {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={o.value === value} disabled={o.disabled} onClick={() => onChange(o.value)}>{o.label}</button>)}
     </div>
   );
 }

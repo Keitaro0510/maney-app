@@ -10,6 +10,7 @@ import * as monthly from '../monthly.ts';
 import { getToday } from '../dates.ts';
 import { toast } from '../ui.ts';
 import { logout } from '../auth.ts';
+import { loadCalendars } from '../calendars.ts';
 import { navStore, sessionStore, closeSettings, useOnOpen } from '../navigation.ts';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
@@ -22,13 +23,14 @@ import { CardSection, AmountInput, digitsOf } from './cards.tsx';
 import { WdHist, WdEditButton, endWdEdit } from './atm.tsx';
 import { BackupSection } from './backup.tsx';
 import { ShareSection, reloadShare, useShareLabel } from './share-settings.tsx';
+import { WorkSection, WorkSheet, useWorkLabel } from './calendar-settings.tsx';
 import { PushSection, reloadPush, usePushLabel } from './push-settings.tsx';
 import { openProposalSheet, usePendingCount } from './proposals.tsx';
 
 /** 押した先のページ（一覧の行から開く） */
-type Sub = 'cats' | 'cards' | 'atm' | 'share' | 'push' | 'data';
+type Sub = 'cats' | 'cards' | 'atm' | 'work' | 'share' | 'push' | 'data';
 const SUB_TITLE: Record<Sub, string> = {
-  cats: 'カテゴリ', cards: 'クレジットカード', atm: 'ATM で引き出した記録', share: 'カレンダーの共有', push: '通知', data: '書き出しと読み込み',
+  cats: 'カテゴリ', cards: 'クレジットカード', atm: 'ATM で引き出した記録', work: '会社のカレンダー', share: 'カレンダーの共有', push: '通知', data: '書き出しと読み込み',
 };
 /** 開いている押した先のページ（null は一覧） */
 const subStore = createStore<Sub | null>(null);
@@ -49,7 +51,7 @@ export function SettingsSection() {
   const sub = useStore(subStore);
   const email = useStore(sessionStore).email;
   const proposals = usePendingCount();
-  const shareLabel = useShareLabel(), pushLabel = usePushLabel();
+  const shareLabel = useShareLabel(), pushLabel = usePushLabel(), workLabel = useWorkLabel();
   const scrollRef = useRef<HTMLDivElement>(null);
   const shown = nav.tab === 'set';
 
@@ -59,8 +61,8 @@ export function SettingsSection() {
     if (shown && !wasShown.current) closeSub();
     wasShown.current = shown;
   }, [shown]);
-  // 設定を開いたとき（開き直したときも）: 共有と通知の状態を読み直す（一覧の行の右に出す）
-  useOnOpen('set', () => { void reloadShare(); void reloadPush(); });
+  // 設定を開いたとき（開き直したときも）: 会社のカレンダー（D55）・共有・通知の状態を読み直す（一覧の行の右に出す）
+  useOnOpen('set', () => { void reloadShare(); void reloadPush(); void loadCalendars(); });
 
   // 押した先のページを開いている間は、後ろの一覧（上のバーと中身）に触れない・読み上げない
   useEffect(() => {
@@ -101,6 +103,7 @@ export function SettingsSection() {
       </Group>
       <SettingJob key={'job' + nav.seq} />
       <Group head="つながり" inset={58}>
+        {go('work', 'cal', '#00A08A', workLabel)}
         {go('share', 'people', '#0A84FF', shareLabel)}
         {go('push', 'bell', '#FF3B30', pushLabel)}
         {/* Claude の提案（D46・D51）。承認待ちの数を右に出し、押すと提案のシートを開く */}
@@ -117,10 +120,12 @@ export function SettingsSection() {
     {page('cats', <Categories />, <CatEditButton />)}
     {page('cards', <CardSection />)}
     {page('atm', <WdHist />, <WdEditButton />)}
+    {page('work', <WorkSection />)}
     {page('share', <ShareSection />)}
     {page('push', <PushSection />)}
     {page('data', <BackupSection />)}
     <CategoryAddSheet />
+    <WorkSheet />
   </>;
 }
 

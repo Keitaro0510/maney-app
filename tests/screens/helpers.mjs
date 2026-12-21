@@ -25,7 +25,13 @@ export async function reseed() {
   }).then(r => r.json());
   if (!created.id) throw new Error('テスト用のユーザーを作れませんでした: ' + JSON.stringify(created));
   const sql = readFileSync(new URL('./seed.sql', import.meta.url), 'utf8').replaceAll("'c0000000-", `'${ID_HEAD}-`);
-  const r = spawnSync('docker', ['exec', '-i', 'supabase_db_maney-app', 'psql', '-U', 'postgres', '-q', '-v', `uid=${created.id}`], { input: sql, encoding: 'utf8' });
+  runSql(sql, created.id);
+  return created.id;
+}
+
+/** ローカルの DB に、テスト用のユーザー（:'uid'）のデータを直接入れる */
+export function runSql(sql, uid) {
+  const r = spawnSync('docker', ['exec', '-i', 'supabase_db_maney-app', 'psql', '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-v', `uid=${uid}`], { input: sql, encoding: 'utf8' });
   if (r.status !== 0) throw new Error('架空のデータを入れられませんでした:\n' + (r.stderr || r.stdout || r.error));
 }
 

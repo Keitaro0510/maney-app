@@ -113,3 +113,23 @@ export function labelOf(b: Block): string {
   if (b.kind === 'shift') return `${b.title} のシフト`;
   return b.kind === 'copy' ? `${b.calendar} の${b.title || '予定'}` : `「${b.title}」`;
 }
+
+/** 予定のシートに出す知らせ。date は、日付が1日だけなら null */
+export interface OverlapNotice {
+  rows: { date: string | null; label: string; span: string; block: Block }[];
+  /** 出しきれない重なりの数 */
+  more: number;
+  /** 終日の予定がある日（重なりには数えない） */
+  allDay: { date: string | null; labels: string[] }[];
+}
+const NOTICE_MAX = 3;
+/** これから入れる予定（選んだ日ごとに1件）の、重なりと終日の予定。どちらも、日付の順に3つまで */
+export function overlapNotice(src: OverlapSource, drafts: readonly OverlapPlan[], excludePlanId?: string): OverlapNotice {
+  const timed = drafts.filter(d => d.start_time || d.end_time).sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const days = [...new Set(timed.flatMap(d => [d.start_date, d.end_date]))].sort();
+  const shown = (date: string): string | null => (days.length > 1 ? date : null);
+  const rows = timed.flatMap(d => planOverlaps(src, d, excludePlanId)).map(({ date, block: b }) =>
+    ({ date: shown(date), label: labelOf(b), span: `${hmOf(b.from)}〜${b.endKnown ? hmOf(b.to) : ''}`, block: b }));
+  const allDay = days.map(date => ({ date: shown(date), labels: dayBlocks(src, date, excludePlanId).allDay.map(labelOf) })).filter(a => a.labels.length > 0);
+  return { rows: rows.slice(0, NOTICE_MAX), more: Math.max(0, rows.length - NOTICE_MAX), allDay: allDay.slice(0, NOTICE_MAX) };
+}

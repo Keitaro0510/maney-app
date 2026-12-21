@@ -8,6 +8,8 @@ import { PLAN_COLORS, COLOR_NAMES } from '../palette.ts';
 import { toast } from '../ui.ts';
 import { sortByPosition, type PlanRow } from '../rows.ts';
 import { taskRows } from './tasks.tsx';
+import { PlanOverlap } from './plan-overlap.tsx';
+import type { OverlapPlan } from '../overlap.ts';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
@@ -123,6 +125,9 @@ function PlanForm({ p }: { p: PlanParams }) {
   const toggleDay = (k: string): void => setDays(prev => { const next = new Set(prev); if (next.has(k)) next.delete(k); else next.add(k); return next; });
   const firstDay = [...days].sort()[0];
   const planList = rowsOf('plans');
+  // 重なりの知らせ（D55）に渡す、これから入れる予定。終わりが始まりより前なら捨てる（save と同じ）
+  const draftOf = (s: string, e: string): OverlapPlan => ({ id: '', title, start_date: s, end_date: e, start_time: allDay ? null : timeStart || null, end_time: allDay || !timeStart || (s === e && timeEnd < timeStart) ? null : timeEnd || null, done: false });
+  const drafts = mode === 'multi' ? [...days].map(d => draftOf(d, d)) : mode === 'range' ? (rangeDays >= 1 ? [draftOf(dateStart, dateEnd)] : []) : date ? [draftOf(date, date)] : [];
   // 削除済みのカードは、今その予定が使っているときだけ出す
   const cards = sortByPosition(rowsOf('cards')).filter(c => !c.deleted_at || c.id === cardId);
   const card = cards.find(c => c.id === cardId);
@@ -161,6 +166,7 @@ function PlanForm({ p }: { p: PlanParams }) {
           <label className="row" htmlFor="plan-time-end"><span className="grow">終わり<small>なくてもよい</small></span><input type="time" id="plan-time-end" value={timeEnd} onChange={e => setTimeEnd(e.currentTarget.value)} /></label>
         </>}
       </div>
+      <PlanOverlap drafts={drafts} excludeId={edit?.id} />
 
       {/* 予算と支払い。カード払いは、カードの集計に入り、引き落とし日に残高から引かれる */}
       <div className="group">

@@ -2043,10 +2043,17 @@ PayPayカード（2026-12-12 にユーザーが決めた）:
 
 **理由**: 別の表なら、今ある機能に何もしなくても会議が混ざらない。書き忘れたときに「漏れる」のではなく「出ない」側に倒れる。
 
+**決定（画面の形。2026-12-21。見本 `docs/design/ios-mock.html` でユーザーが決めた）**:
+- 設定の「つながり」のいちばん上に「会社のカレンダー」。押した先に一覧（名前と、保存する範囲・AI に見せる範囲）、足す・直すシート、消す前の確かめ
+- 保存する範囲と AI に見せる範囲は、2択の切り替え。保存が「予定あり」だけなら、AI も「予定あり」だけに決まる。下に「見え方の例」を出す
+- 予定のシートの時刻の下に、重なりの知らせ（黄色い枠）。3件までと「ほか○件」。終日の予定は添えるだけ。知らせるだけで、保存は止めない
+- 月の表の点は、カレンダーごとの色（1日に5つまで）。日の中身に、予定やシフトと時刻の順で並べる。見るだけなので押せない
+- 「カレンダーに出す」を切ると月の表と日の中身から消えるが、重なりは知らせる（見えないまま重ねてしまうのを防ぐ）
+
 **AI に見せる範囲は「AI 全体」への設定**: JARVIS は claude.ai のコネクタを使うので、Claude と見分けられない。AI が読めるのは、範囲で絞った関数 `calendar_events_for_ai` だけにした。MCP の道具をあとから足しても、範囲を超えた名前は出ない。
 
 **作り**（Claude。2026-12-21）:
 - 設計は [calendar-foundation-design](superpowers/specs/2026-12-21-calendar-foundation-design.md)、計画は [calendar-foundation](superpowers/plans/2026-12-21-calendar-foundation.md)
 - DB（`20261221120000_calendars.sql`・`25_calendars`）: `calendars`・`calendar_events`・`replace_calendar_events`・`calendar_events_for_ai`。`apply_op`・行の履歴・毎日の写し・書き出しには入れない（消した会議の名前を履歴に残さない。写しから戻したときに、AI への範囲が前の広い設定に戻るのも防ぐ）。[SCHEMA.md](db/SCHEMA.md)
-- 計算（`src/overlap.ts`・`tests/overlap.test.mjs`）: アプリと MCP が同じものを使う。結び付けたバイト先のシフトの中の会議は、重なりに数えない。終日は数えずに添える。端が接するだけなら重ならない
+- 計算（`src/overlap.ts`・`tests/overlap.test.mjs`）: アプリと MCP が同じものを使う。結び付けたバイト先のシフトの中の会議は、重なりに数えない。（今は、予定を入れるときだけ重なりを調べるので、結び付けが効くのは `get_free_time` の `work_free` だけ）終日は数えずに添える。端が接するだけなら重ならない
 - MCP（`schedule-logic.ts`・`tests/mcp-schedule.test.mjs`・`check-mcp-tools.mjs`）: `get_day_schedule` に写しを混ぜる（写しがなければ、出力は1文字も変わらない）。`get_free_time`・`check_overlap` を足す。`add_plan`・`update_plan` は、保存したあとに重なりを知らせる。どれか読めないときは「空いている」と答えず、誤りを返す

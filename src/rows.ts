@@ -38,6 +38,14 @@ export type SalaryActualRow = Listed & { job_id: string; pay_month: string; paid
 export type CardBillActualRow = Listed & { card_id: string; bill_month: string; actual_amount: number; estimated_amount: number };
 export type TaskRow = Listed & { title: string; due_date: string | null; started_at?: string | null; completed_at: string | null; memo: string; tags?: string[]; plan_id?: string | null };
 
+/** 会社のカレンダー（D55）。title＝短い名前まで・busy＝予定ありだけ。DbRows には入れない（送信待ち・履歴を通らない。src/calendars.ts） */
+export type CalendarLevel = 'title' | 'busy';
+export type CalendarRow = Listed & {
+  name: string; color: string; visible: boolean; store_level: CalendarLevel; ai_level: CalendarLevel; job_id: string | null;
+};
+/** 会社の予定の写し。1行は1日の中だけ。時刻が両方空なら終日、title が空なら「予定あり」 */
+export type CalendarEventRow = { id: string; calendar_id: string; date: string; start_time: string | null; end_time: string | null; title: string | null };
+
 /** テーブルの名前 → 行の一覧（読み込む前は空） */
 export type DbRows = {
   settings?: SettingsRow[]; cards?: CardRow[]; jobs?: JobRow[]; categories?: CategoryRow[];
