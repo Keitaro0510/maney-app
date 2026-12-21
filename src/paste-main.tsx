@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { dayKey } from './clock.ts';
 import { formatCode, isFullCode, openCode, sendEvents, type PasteError } from './paste-client.ts';
-import { dayLabel, dropLine, missingText, pasteState, requestText, toEvents } from './paste-parse.ts';
+import { dayLabel, dropLine, missingText, pasteState, requestText, sameList, toEvents } from './paste-parse.ts';
 import { CopyButton, PasteBad, PasteDays, selectLine } from './react/paste-view.tsx';
 import type { CalendarLevel } from './rows.ts';
 
@@ -30,11 +30,11 @@ function PastePage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const box = useRef<HTMLTextAreaElement>(null), again = useRef<HTMLButtonElement>(null);
-  const asked = useRef(0), sending = useRef(false);
+  const asked = useRef(0), checked = useRef(''), sending = useRef(false);
 
   const today = dayKey(new Date()), p = pasteState(text, today, range.from, range.to), ask = requestText(today, names);
   const hide = code.state === 'ok' && code.level === 'busy', ready = code.state === 'ok' && !p.empty && !p.problem;
-  const write = (v: string): void => { setText(v); setError(null); if (!v.trim()) setRange({ from: '', to: '' }); };
+  const write = (v: string): void => { setText(v); setError(null); if (!sameList(text, v, today)) setRange({ from: '', to: '' }); };
 
   // 終わったら、押したボタンがなくなるので「続けて貼る」に、続けるときは貼る欄に、焦点を移す
   const was = useRef(done);
@@ -42,14 +42,17 @@ function PastePage() {
 
   const typeCode = async (raw: string): Promise<void> => {
     const next = formatCode(raw);
-    if (next === typed) return;
-    setTyped(next); setError(null);
+    setTyped(next);
+    if (next === checked.current) return;
+    checked.current = next; setError(null);
     const mine = ++asked.current; // 打ちかえたら、前の番号の答えは使わない
     if (!isFullCode(next)) { setCode({ state: 'none' }); return; }
     setCode({ state: 'wait' });
     const r = await openCode(next);
     if (asked.current === mine) setCode('error' in r ? { state: 'ng', error: r.error } : { state: 'ok', ...r });
   };
+  // 日本語入力の変換の途中は、打った字のまま出す（ここで整えると、変換とぶつかって別の番号になる）。決まったら整えて確かめる
+  const composeCode = (raw: string): void => { asked.current++; checked.current = ''; setTyped(raw); setCode({ state: 'none' }); };
   const go = async (): Promise<void> => {
     if (code.state !== 'ok' || !ready || sending.current) return;
     sending.current = true; setBusy(true); setError(null);
@@ -61,7 +64,7 @@ function PastePage() {
       if (r.error === 'code') setCode(before === 'unknown' ? { state: 'none' } : { state: 'ng', error: 'code' });
       return;
     }
-    asked.current++;
+    asked.current++; checked.current = '';
     setText(''); setRange({ from: '', to: '' }); setTyped(''); setCode({ state: 'none' });
     setDone({ calendar: code.calendar, from, to, ...r });
   };
@@ -120,7 +123,8 @@ function PastePage() {
               <div className="pp-fm" inert={busy}>
                 <label htmlFor="pp-code">iPhone の番号</label>
                 <div className="pp-cd">
-                  <input className="pp-box pp-code" id="pp-code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="7KQ4-M2XP" aria-describedby="pp-code-status" value={typed} onChange={e => void typeCode(e.currentTarget.value)} />
+                  <input className="pp-box pp-code" id="pp-code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="7KQ4-M2XP" aria-describedby="pp-code-status" value={typed} 
+                    onChange={e => { const v = e.currentTarget.value; if ((e.nativeEvent as InputEvent).isComposing) composeCode(v); else void typeCode(v); }} onCompositionEnd={e => void typeCode(e.currentTarget.value)} />
                   <p id="pp-code-status" role="status" className={code.state === 'ng' ? 'ng' : undefined}>{status}</p>
                 </div>
                 {p.rows.length > 0 && <>

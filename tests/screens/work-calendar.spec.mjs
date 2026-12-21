@@ -347,6 +347,16 @@ test('ここに貼る: 期間を変えられ、行のない日と、入れない
   await expect(sheet).toContainText('仕事A・2件');
 });
 
+test('ここに貼る: 期間を変えたあとで別の週に貼りかえたら、前の期間を残さない', async ({ page }) => {
+  await open(page); await closeAll(page); await openWork(page);
+  await openPaste(page, A, 'ここに貼る');
+  await paste(page).fill('11/16 10:00-11:00\n11/18 なし');
+  await page.locator('#paste-from').fill('2026-11-17');
+  await paste(page).fill('11/23 10:00-11:00\n11/25 なし');
+  await expect(page.locator('#paste-from')).toHaveValue('2026-11-23');
+  await expect(page.locator('#paste-to')).toHaveValue('2026-11-25');
+});
+
 test('ここに貼る: つながらなければ入れ替えず、貼った文を残す', async ({ page }) => {
   await open(page); await closeAll(page); await openWork(page);
   await openPaste(page, B, 'ここに貼る');

@@ -137,7 +137,12 @@ begin
   if p_from is null or p_to is null or p_to - p_from >= 62 or p_from < v_today - 31 or p_to > v_today + 366 then
     raise exception '期間が正しくありません' using errcode = '22023';
   end if;
-  v_done := public.replace_calendar_events(v_row.calendar_id, p_from, p_to, p_events);
+  begin
+    v_done := public.replace_calendar_events(v_row.calendar_id, p_from, p_to, p_events);
+  exception when integrity_constraint_violation then
+    -- Postgres の誤りには、入れようとした行（利用者の id も）が付く。番号しか知らない人には返さない
+    raise exception '予定の形が正しくありません' using errcode = '22023';
+  end;
   update private.paste_codes p set result = jsonb_build_object('from', p_from, 'to', p_to) || v_done where p.user_id = v_row.user_id;
   return v_done;
 end;

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { calendarStore, createPasteCode, loadCalendars, pasteCodeStatus, replaceEvents } from '../calendars.ts';
 import { getToday } from '../dates.ts';
-import { dayLabel, dropLine, missingText, pasteState, requestText, toEvents } from '../paste-parse.ts';
+import { dayLabel, dropLine, missingText, pasteState, requestText, sameList, toEvents } from '../paste-parse.ts';
 import { state } from '../state.ts';
 import { createStore } from '../store.ts';
 import type { CalendarRow } from '../rows.ts';
@@ -140,7 +140,7 @@ function PasteHere({ seg, seq, calendar, onDone }: { seg: React.ReactNode; seq: 
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const p = pasteState(text, getToday(), range.from, range.to), hide = calendar.store_level === 'busy';
-  const write = (v: string): void => { setText(v); setError(''); if (!v.trim()) setRange({ from: '', to: '' }); };
+  const write = (v: string): void => { setText(v); setError(''); if (!sameList(text, v, getToday())) setRange({ from: '', to: '' }); };
   const old = data?.events.filter(e => e.calendar_id === calendar.id && e.date >= p.from && e.date <= p.to).length ?? 0;
   const span = `${p.from && dayLabel(p.from)}〜${p.to && dayLabel(p.to)}`;
   const why = p.empty ? '' : p.problem ?? `${old ? `${span} の${old}件を、この${p.events.length}件に入れ替えます。` : `${span} に、この${p.events.length}件を入れます。`}${missingText(p)}`;

@@ -48,9 +48,13 @@ const SEP = String.raw`\s*(?:[-‐–—−~〜]|から)\s*`;
 const DATE_RE = /^(?:(\d{4})[/\-年](\d{1,2})[/\-月](\d{1,2})日?|(\d{1,2})[/月](\d{1,2})日?)(?!\d)\s*(?:\(([日月火水木金土])(?:曜日?)?\)|([日月火水木金土])(?:曜日?)?(?=\s|\d))?\s*/;
 const TIME_RE = new RegExp(String.raw`^${TIME}${SEP}${TIME}(?![\d:])\s*(.*)$`);
 /** 時刻のあとに、午前・午後が付いている（PMO のような名前は、名前として読む） */
-const HALF_DAY_RE = /^(?:[ap]\.?m\.?(?![a-z])|午前|午後)/i;
+const HALF_DAY_RE = /^\(?(?:[ap]\.?m\.?(?![a-z])|午前|午後)/i;
 /** 時刻のあとに、もう1つ時間が書いてある（2件目をなくさない） */
 const SECOND_TIME_RE = new RegExp(`(?:^|${TIME})${SEP}${TIME}`);
+/** 名前の中に、別の日の予定が書いてある（写すときに改行が消えて、行がつながった） */
+const JOINED_RE = new RegExp(String.raw`(?:^|\s)(?:\d{4}[/\-年])?\d{1,2}[/\-月]\d{1,2}日?(?!\d)\s*(?:\(?[日月火水木金土](?:曜日?)?\)?)?\s*(?:終日|(?:予定)?なし|${TIME})`);
+/** 名前の所に2件目が隠れていれば、読まない。「予定ありだけ」のカレンダーでは名前が見えず、消えたことに気づけないため */
+const hidesAnother = (title: string): boolean => SECOND_TIME_RE.test(title) || JOINED_RE.test(title);
 /** 目に見えない文字（幅のない空白・書く向きの印）。写したときに混ざる */
 const HIDDEN_RE = /[\u200b\u200e\u200f\u202a-\u202e\u2060\ufeff]/g;
 
@@ -77,9 +81,10 @@ function readLine(raw: string, today: string): Omit<PasteRow, 'line'> | string |
   const rest = s.slice(m[0].length);
   if (/^(?:予定)?なし$/.test(rest)) return { date, kind: 'none', start: null, end: null, title: null };
   const allDay = /^終日(?:\s+(.*))?$/.exec(rest);
+  if (allDay && hidesAnother(allDay[1] ?? '')) return '時刻が読めません';
   if (allDay) return { date, kind: 'allday', start: null, end: null, title: titleOf(allDay[1]) };
   const t = TIME_RE.exec(rest);
-  if (!t || HALF_DAY_RE.test(t[9]) || SECOND_TIME_RE.test(t[9])) return '時刻が読めません';
+  if (!t || HALF_DAY_RE.test(t[9]) || hidesAnother(t[9])) return '時刻が読めません';
   const start = minutes(t[1], t[2], t[3], t[4]), end = minutes(t[5], t[6], t[7], t[8]);
   if (!(start < 1440 && end <= 1440)) return '時刻が読めません'; // 60分以上（NaN）も、ここで止まる
   if (end <= start) return '終わりが始まりより後になっていません。日をまたぐ予定は、2行に分けてください';
@@ -133,6 +138,13 @@ export function pasteState(text: string, today: string, from?: string, to?: stri
     : !okay ? `一度に入れ替えられるのは${MAX_DAYS}日分までです`
     : events.length > MAX_EVENTS ? `一度に入れられるのは${MAX_EVENTS}件までです` : null;
   return { empty, rows, bad, from: first, to: last, events, outside: planned.filter(r => !inside(r)), days, missing: days.filter(d => !written.has(d)), problem };
+}
+
+/** 前の文の予定が、1つでも残っているか。残っていなければ別の一覧に貼りかえたので、画面で変えた期間は使わない（前の週の予定を消さないように） */
+export function sameList(before: string, after: string, today: string): boolean {
+  const keys = (text: string): string[] => pasteState(text, today).rows.map(r => [r.date, r.kind, r.start, r.end, r.title].join('|'));
+  const old = new Set(keys(before));
+  return keys(after).some(k => old.has(k));
 }
 
 /** 送る形にする。「予定ありだけ」のカレンダーなら、ここで名前を捨てる（端末から出さない） */

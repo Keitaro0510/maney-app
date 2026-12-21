@@ -110,6 +110,32 @@ test('違う番号・つながらないとき。どちらも貼った文は残�
   await expect(text(page)).toHaveValue(`${md(0)} 10:00-11:00`);
 });
 
+test('番号を、日本語入力がオンのまま打っても、別の番号にならない', async () => {
+  const asked = [];
+  await page.route('**/rpc/open_paste_code', r => { asked.push(r.request().postDataJSON().p_code); return r.fulfill({ json: { calendar: '仕事B', store_level: 'busy', seconds_left: 500 } }); });
+  await page.goto('/paste.html');
+  await page.locator('#pp-code').focus();
+  const ime = await pc.newCDPSession(page), typed = '７ｋｑ４ｍ２ｘｐ';
+  for (let n = 1; n <= typed.length; n++) await ime.send('Input.imeSetComposition', { text: typed.slice(0, n), selectionStart: n, selectionEnd: n });
+  await expect(page.locator('#pp-code')).toHaveValue(typed); // 変換の途中は、打った字のまま
+  await ime.send('Input.insertText', { text: typed });
+  await expect(page.locator('#pp-code')).toHaveValue('7KQ4-M2XP');
+  await expect(status(page)).toContainText('仕事B に入れます');
+  expect(asked).toEqual(['7KQ4M2XP']);
+});
+
+test('期間を変えたあとで、別の週に貼りかえたとき: 前の期間を残さない（前の週の予定が消えないように）', async () => {
+  await page.goto('/paste.html');
+  const week = n => `${md(n)} 10:00-11:00\n${md(n + 2)} なし`, ds = n => at(n).toLocaleDateString('sv-SE');
+  await text(page).fill(week(0));
+  await page.locator('#pp-to').fill(ds(4));
+  await text(page).fill(week(0) + `\n${md(1)} 終日`); // 書き足しただけなら、変えた期間のまま
+  await expect(page.locator('#pp-to')).toHaveValue(ds(4));
+  await text(page).fill(week(7));
+  await expect(page.locator('#pp-from')).toHaveValue(ds(7));
+  await expect(page.locator('#pp-to')).toHaveValue(ds(9));
+});
+
 test('番号を打ちかえたとき: 前の番号の答えがあとから届いても、使わない', async () => {
   let free;
   const held = new Promise(r => { free = r; });

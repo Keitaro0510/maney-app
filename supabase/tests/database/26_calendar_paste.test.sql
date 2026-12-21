@@ -2,7 +2,7 @@
 -- 番号は1回・10分・1人に1つ・失敗したら残る・ログインなしの人に表は見せない・どの日まで入っているかを AI に返す
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(64);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-000000000001', 'a@example.com'),
@@ -100,6 +100,19 @@ select throws_ok(format($$ select public.paste_calendar_events(%L, %L, %L, '[]')
 select throws_ok(format($$ select public.paste_calendar_events(%L, %L, %L, '[]') $$, current_setting('t.code'), current_setting('t.today')::date + 366, current_setting('t.today')::date + 367), '22023', null, '367日後までは断る');
 select throws_ok(format($$ select public.paste_calendar_events(%L, null, null, '[]') $$, current_setting('t.code')), '22023', null, '期間なしは断る');
 select throws_ok(format($$ select public.paste_calendar_events(%L, %L, %L, 'null') $$, current_setting('t.code'), current_setting('t.today'), current_setting('t.today')), '22023', null, '一覧でないものは断る');
+-- 表の決まりで断られたとき、Postgres の誤りには、入れようとした行（利用者の id も）がそのまま付く。番号しか知らない人に返さない
+do $do$
+declare v_state text; v_detail text;
+begin
+  perform public.paste_calendar_events(current_setting('t.code'), current_setting('t.today')::date, current_setting('t.today')::date,
+    jsonb_build_array(jsonb_build_object('date', current_setting('t.today'), 'start_time', '11:00', 'end_time', '10:00')));
+exception when others then
+  get stacked diagnostics v_state = returned_sqlstate, v_detail = pg_exception_detail;
+  perform set_config('t.bad_state', v_state, true), set_config('t.bad_detail', coalesce(v_detail, ''), true);
+end;
+$do$;
+select is(current_setting('t.bad_state'), '22023', '終わりが前の予定は断る');
+select is(current_setting('t.bad_detail'), '', '断ったときに、行の中身（利用者の id）を返さない');
 select is(public.open_paste_code(current_setting('t.code')) ->> 'calendar', '仕事B', '断られたあとも、番号は使える');
 reset role;
 select is((select count(*)::int from public.calendar_events where user_id = 'a0000000-0000-4000-8000-000000000001'), 1, '断られたら、写しは元のまま');

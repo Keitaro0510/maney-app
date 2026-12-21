@@ -1,7 +1,7 @@
 // 貼った会社の予定の読み取り（src/paste-parse.ts。D55 の2つ目）。アプリと会社の PC のページが同じものを使う
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pasteState, toEvents, requestText, dropLine, lineRange, dayLabel, missingText } from '../src/paste-parse.ts';
+import { pasteState, toEvents, requestText, dropLine, lineRange, dayLabel, missingText, sameList } from '../src/paste-parse.ts';
 
 const TODAY = '2026-12-21'; // 月曜
 const read = (line, today = TODAY) => {
@@ -139,3 +139,25 @@ test('行を外す・行を選ぶ（CRLF でもずれない）', () => {
   assert.deepEqual(lineRange(text, 9), [text.length, text.length], 'もうない行は、最後');
 });
 test('日の書き方', () => assert.equal(dayLabel('2026-12-22'), '12/22(火)'));
+
+test('終日の行に2件目があれば読まない。改行が消えてつながった行も読まない', () => {
+  for (const l of ['12/23 終日 研修 13:00-14:00 面談', '12/23 終日 13:00-15:00', '12/28 終日 12/29 10:00-11:00 定例 12/30 なし',
+    '12/28 10:00-11:00 12/29 終日 12/30 なし', '12/28 10:00-11:00 定例 12/29 なし', '12/28 終日 研修 2026/12/29(火) 終日']) reads(l, '時刻が読めません');
+  // 名前の中の日付や数だけなら、名前として読む
+  reads('12/23 終日 研修 2日目', ['2026-12-23', 'allday', null, null, '研修 2日目']);
+  reads('12/23 10:00-11:00 12/28 の準備', ['2026-12-23', 'timed', '10:00', '11:00', '12/28 の準備']);
+  reads('12/23 10:00-11:00 1/2 期の計画', ['2026-12-23', 'timed', '10:00', '11:00', '1/2 期の計画']);
+});
+
+test('時刻のあとの（午後）は、かっこが付いていても読まない', () => {
+  for (const l of ['12/22 3:00-4:00（午後）', '12/22 3:00-4:00 (PM) 定例']) reads(l, '時刻が読めません');
+  reads('12/22 15:00-16:00 (定例)', ['2026-12-22', 'timed', '15:00', '16:00', '(定例)']);
+});
+
+test('貼りかえたか: 前の予定が1つでも残っていれば同じ一覧、なければ別の一覧', () => {
+  const week = '来週の予定です\n12/21 10:00-11:00 定例\n12/22 なし';
+  assert.equal(sameList(week, week + '\n12/23 終日', TODAY), true);
+  assert.equal(sameList(week, week.replace('定例', '朝会'), TODAY), true); // 1行だけ直した
+  assert.equal(sameList(week, '来週の予定です\n12/28 10:00-11:00 定例\n12/29 なし', TODAY), false); // 次の週
+  assert.equal(sameList(week, '', TODAY), false);
+});
