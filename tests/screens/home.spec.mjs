@@ -111,7 +111,8 @@ test('棒人間: 丘の上をぶらぶら動く。押すと止まってしゃべ
   const first = await place(page);
   // しゃべり終えて少し休むと、歩く・自転車・気球などで動き出す
   await expect.poll(() => place(page), { timeout: 25000, intervals: [500] }).not.toBe(first);
-  await btn.click();
+  // 動いたまま押す。ふつうの click は止まるまで待つので、遠くへゆっくり動く回だと30秒を超えて落ちる（行き先は乱数）
+  await btn.click({ force: true });
   await expect(page.locator('#home-mascot-say')).toHaveClass(/on/);
   await expect(page.locator('#home-mascot-text')).not.toHaveText('');
 });
