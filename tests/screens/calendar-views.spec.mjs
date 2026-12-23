@@ -537,3 +537,12 @@ test('点検: 時間の枠で月をまたぐ日を選ぶ・払うと、題とた
   await expect(page.locator('#cal-title')).toContainText('1月');
   await expect(page.locator('#cal-title')).toContainText('2027年');
 });
+
+test('CI: 幅 375px（小さめの iPhone）でも、見出しの行は1行に収まる（年と「今日」が折れない）', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openCal(page);
+  const t = await page.locator('#cal-title').boundingBox(), b = await page.locator('#cal-today').boundingBox();
+  expect(b.height).toBeLessThanOrEqual(40); // 「今日」が2行にならない
+  expect(t.height).toBeLessThanOrEqual(48); // 「2026年」が下の行に落ちない
+  expect(t.x + t.width).toBeLessThanOrEqual(b.x); // ボタンに重ならない
+});

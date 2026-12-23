@@ -50,6 +50,9 @@ test('カレンダー（月と、選んだ日の中身）', async ({ page }) => 
   await expect(heading(page)).toHaveText('11月23日（月）');
   await expect(page.locator('#day-detail-content')).toContainText('勤労感謝の日');
   await expect(page.locator('#day-detail-content')).toContainText('旅行');
+  // 中身が下のほうなら日を押すとページが送られる（#71）。どこまで下かは字の形（OS）で変わるので、写しの前に上へ戻す
+  await page.locator('#sec-cal .scroll').evaluate(e => e.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('#sec-cal .nav')).not.toHaveClass(/\bon\b/);
   expect.soft(await domOf(page, '#sec-cal')).toMatchSnapshot('cal-day-detail.html');
 
   // 次の月は1日を選ぶ。前の月に戻ると、今日を選ぶ
