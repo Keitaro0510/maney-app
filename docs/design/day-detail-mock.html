@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>maney 日の詳細の3案</title>
+<meta name="claude:search" content="家計簿アプリ maney のカレンダーで、選んだ日の中身（日の詳細）の見本。予定と、その予定の準備のタスクの並べ方を3つの案で比べる。丸を押して済みにできる案、丸をやめて見るだけの点にする案、準備のタスクをたたんで1行にまとめる案。iPhone のリマインダーのような一覧。">
+<meta name="theme-color" content="#2E6A50">
+<style>
+/* #241 の見本。カレンダーの日の詳細で、予定と準備のタスク（D44）の並べ方を3案で比べる。
+   色と部品は maney の「景色」（docs/design/ios-mock.html）。地面の緑に白い文字とガラスの四角。データは見本 */
+:root{color-scheme:dark;
+--g1:#2E6A50;--g2:#1C4838;--label:#fff;--l2:rgba(255,255,255,.78);--l3:rgba(255,255,255,.5);--sep:rgba(255,255,255,.14);
+--card:rgba(0,0,0,.17);--edge:rgba(255,255,255,.12);--on:rgba(255,255,255,.1);--tint:#fff;--dk:#1C4838;--red:#FFB0A8;--in:#9BE3B5;
+--c-plan:#F29BB8;--c-plan2:#8EC5FF;--c-task:#fff;
+--out:cubic-bezier(.23,1,.32,1);--ease:cubic-bezier(.32,.72,0,1);
+--sys:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none;background:var(--g2)}
+body{background:linear-gradient(var(--g1),var(--g2));color:var(--label);font:16px/1.4 var(--sys);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+h1,h2,p{margin:0;font-size:inherit;font-weight:inherit}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* 案を選ぶ所（見本だけのもの）と、iPhone の画面 */
+.wrap{height:100%;display:flex;flex-direction:column}
+.pick{flex:none;padding:calc(var(--sat) + 8px) 12px 8px;background:rgba(0,0,0,.24)}
+.pk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pk button{height:44px;border-radius:22px;font-size:14px;font-weight:600;text-align:center;background:rgba(255,255,255,.16);color:var(--l2);transition:transform .14s var(--out),background-color .2s}
+.pk button:active{transform:scale(.96)}
+.pk button[aria-selected=true]{background:#fff;color:var(--dk)}
+.pk-d{font-size:13px;color:var(--l2);margin:7px 4px 0;line-height:1.5}
+.pk-d b{color:#fff}
+.dev{position:relative;flex:1;min-height:0;overflow:hidden}
+@media (min-width:560px) and (min-height:780px){
+ html,body{background:#141416}
+ body{display:grid;place-items:center}
+ .wrap{height:auto;width:390px}
+ .pick{background:none;padding:0 0 12px}
+ .dev{flex:none;height:min(780px,calc(100vh - 150px));border-radius:46px;background:linear-gradient(var(--g1),var(--g2));box-shadow:0 0 0 10px #0b0b0c,0 0 0 11.5px #2c2c2e,0 30px 60px rgba(0,0,0,.3);--top:24px}
+}
+.app{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--top,8px) 12px calc(var(--sab) + 90px);scrollbar-width:none}
+.app::-webkit-scrollbar{display:none}
+.hd{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:0 2px 8px}
+.hd h1{font-size:22px;font-weight:700}
+.hd small{font-size:14px;color:var(--l2);font-weight:600;margin-left:6px}
+.gadd{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:rgba(255,255,255,.64);color:#21302B;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9)}
+.panel{background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 .5px var(--edge);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);padding:2px 12px}
+
+/* 日の詳細の1行（今のアプリの .ag-r と同じ寸法） */
+.r{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 0}
+.r+.r,.blk+.r,.r+.blk,.blk+.blk{border-top:.5px solid var(--sep)}
+.t{width:42px;flex:none;font-size:13px;color:var(--l2);text-align:right;font-variant-numeric:tabular-nums}
+.kb{width:4px;align-self:stretch;border-radius:2px;background:var(--c);flex:none;margin:2px 0}
+.g{flex:1;display:flex;flex-direction:column;gap:1px}
+.g small{font-size:13px;color:var(--l2)}
+.amt{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.main{display:flex;align-items:center;gap:12px;flex:1;align-self:stretch;min-height:54px;padding:8px 0;border-radius:10px;transition:background-color .15s}
+.main:active,.pt:active{background:var(--on);transition:none}
+.blk .r{padding:0}
+/* 予定の「済み」（予算に含めない。D2）の丸。右の端 */
+.pdone{position:relative;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.8px var(--l2);flex:none;transition:transform .14s var(--out)}
+.pdone::before{content:"";position:absolute;inset:-10px}
+.pdone:active{transform:scale(.9)}
+.pdone[aria-checked=true]{background:#fff;box-shadow:none}
+.pdone[aria-checked=true]::after{content:"";position:absolute;left:9px;top:5px;width:6px;height:11px;border:solid var(--dk);border-width:0 2.2px 2.2px 0;transform:rotate(45deg)}
+
+/* 準備のタスク */
+.prep{margin:-2px 0 8px 70px}
+.ph{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--l2);min-height:28px}
+.ph .n{font-weight:500}
+.ph .n.all{color:var(--in)}
+.ph .sp{flex:1}
+.pt{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:2px 0;border-radius:8px;font-size:15px;transition:background-color .15s}
+.pn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.due{flex:none;font-size:13px;color:var(--l2)}
+.chev{width:14px;height:14px;color:var(--l3);stroke-width:2.6}
+.pt.done .pn{text-decoration:line-through 1.5px;color:var(--l3)}
+/* 案A・C: 押せる丸（タスクのタブと同じ形・大きさ） */
+.ck{position:relative;width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.6px var(--l2);transition:transform .14s var(--out),background-color .2s}
+.ck::before{content:"";position:absolute;inset:-10px}
+.ck:active{transform:scale(.88)}
+.ck[aria-checked=true]{background:#fff;box-shadow:none}
+.ck[aria-checked=true]::after{content:"";position:absolute;left:8.5px;top:4.5px;width:5.5px;height:10px;border:solid var(--dk);border-width:0 2.2px 2.2px 0;transform:rotate(45deg)}
+/* 案B: 押せない点（見るだけ） */
+.dot{width:6px;height:6px;border-radius:50%;background:var(--l2);flex:none;margin:0 9px}
+.pt.done .dot{background:transparent;box-shadow:inset 0 0 0 1.3px var(--l3)}
+/* 足すボタン。案A は見出しの右の小さな「＋」、案C は広げた中の最後 */
+.padd{width:44px;height:28px;display:grid;place-items:center;border-radius:14px;color:var(--l2);margin-right:-8px}
+.padd .i{width:18px;height:18px}
+.padd:active{background:var(--on)}
+.plink{display:inline-flex;align-items:center;gap:4px;min-height:40px;font-size:14px;color:var(--l2);padding:0 2px}
+.plink .i{width:16px;height:16px}
+/* 案C: たたんだ1行 */
+.sum{display:flex;align-items:center;gap:8px;min-height:40px;width:100%;margin:-4px 0 6px 0;padding:0 10px 0 0;border-radius:10px;font-size:14px;color:var(--l2);transition:background-color .15s}
+.sum:active{background:var(--on)}
+.ring{width:18px;height:18px;flex:none;border-radius:50%;background:conic-gradient(#fff calc(var(--p) * 1%),rgba(255,255,255,.22) 0)}
+.ring::after{content:"";display:block;margin:3px;width:12px;height:12px;border-radius:50%;background:#26583F}
+.sum b{color:#fff;font-weight:600}
+.sum .nx{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum .chev{transition:transform .3s var(--ease)}
+.sum[aria-expanded=true] .chev{transform:rotate(90deg)}
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.fold>div{overflow:hidden}
+.fold.open{grid-template-rows:1fr}
+.blk.c .prep{margin-top:-6px}
+
+/* 中身の下の説明（見本だけのもの） */
+.note{margin:14px 4px 0;font-size:13px;line-height:1.6;color:var(--l2)}
+.note li{margin:2px 0}
+.note ul{margin:6px 0 0;padding-left:18px}
+.mark{font-size:12px;color:var(--l3);margin:10px 4px 0}
+
+/* 直すシート（見本の代わり）と、知らせ */
+.sh{position:absolute;left:8px;right:8px;bottom:8px;border-radius:38px;padding:14px 18px calc(var(--sab) + 18px);background:rgba(15,42,34,.92);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:inset 0 0 0 .5px var(--edge),0 -10px 40px rgba(0,0,0,.35);transform:translateY(calc(100% + 20px));transition:transform .5s var(--ease);z-index:5}
+.sh.open{transform:none}
+.sh .grab{width:36px;height:5px;border-radius:3px;background:var(--l3);margin:0 auto 12px}
+.sh h2{font-size:17px;font-weight:700;margin-bottom:6px}
+.sh p{font-size:14px;color:var(--l2);line-height:1.55}
+.sh .x{margin-top:14px;width:100%;height:50px;border-radius:25px;background:#fff;color:var(--dk);font-weight:700;text-align:center}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(var(--sab) + 24px);display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(10,30,24,.94);box-shadow:inset 0 0 0 .5px var(--edge),0 8px 24px rgba(0,0,0,.3);font-size:14px;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .3s var(--out);pointer-events:none;z-index:6}
+.toast.on{opacity:1;transform:none;pointer-events:auto}
+.toast span{flex:1}
+.toast button{font-weight:700;padding:6px 4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="pick">
+    <div class="pk" role="tablist" aria-label="案">
+      <button type="button" role="tab" id="t-a" aria-selected="false" data-k="a">A 丸で済みに</button>
+      <button type="button" role="tab" id="t-b" aria-selected="false" data-k="b">B 点で見るだけ</button>
+      <button type="button" role="tab" id="t-c" aria-selected="true" data-k="c">C たたむ</button>
+    </div>
+    <p class="pk-d" id="desc"></p>
+  </div>
+  <div class="dev">
+    <div class="app" id="app"></div>
+    <div class="sh" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+      <div class="grab"></div>
+      <h2 id="sh-t"></h2>
+      <p id="sh-p"></p>
+      <button type="button" class="x" id="sh-x">閉じる</button>
+    </div>
+    <div class="toast" id="toast" role="status"><span id="toast-t"></span><button type="button" id="toast-u">元に戻す</button></div>
+  </div>
+</div>
+<script>
+{
+const ICON = {
+  plus: '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  chev: '<svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
+};
+// 見本のデータ（11/21 土。今日は 11/19 木）
+const plans = [
+  { id: 'p1', time: '終日', title: '合宿', sub: '11/21〜11/22・予算 ¥12,000', c: 'var(--c-plan)', done: false,
+    prep: [ { id: 'k1', title: '寝袋を借りる', due: '11/20（金）まで', done: false },
+            { id: 'k2', title: 'しおりを読む', due: '', done: false },
+            { id: 'k3', title: '着替えを詰める', due: '', done: true } ] },
+  { id: 'p2', time: '10:00', title: '歯医者', sub: '10:00〜10:30', c: 'var(--c-plan2)', done: false,
+    prep: [ { id: 'k4', title: '保険証を出す', due: '11/21（土）まで', done: false } ] },
+];
+const extra = { ledger: { title: 'コンビニ', sub: '支出・食費・現金', amt: '−¥540' }, task: { id: 'k5', title: 'レポートを出す', done: false } };
+const DESC = {
+  a: '<b>今の並びのまま、丸を押すと済みにできる。</b>丸の形を「押すと済み」にそろえる（タスクのタブと同じ）。行を押すとタスクを直す画面。D10（完了はタスクのタブだけ）を変える。',
+  b: '<b>今の並びのまま、丸をやめて点にする。</b>押しても済みにならないことが形で分かる。済みにするのは今までどおりタスクのタブ（D10 のまま）。足すのは予定を直す画面から。',
+  c: '<b>準備のタスクを1行にたたむ。</b>「準備 1/3」の行を押すと広がり、中の丸で済みにできる。予定や準備のタスクが多い日でも短い。D10 を変える。<b>おすすめ</b>',
+};
+let k = 'c';
+const open = new Set();
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const left = p => p.prep.filter(t => !t.done).length;
+
+const prow = (p, t) => {
+  const mark = k === 'b'
+    ? '<span class="dot" aria-hidden="true"></span>'
+    : `<button type="button" class="ck" role="checkbox" aria-checked="${t.done}" data-ck="${t.id}" aria-label="「${esc(t.title)}」を済みにする"></button>`;
+  return `<div class="pt${t.done ? ' done' : ''}" data-open="${t.id}">${mark}<span class="pn">${esc(t.title)}</span>${t.due && !t.done ? `<span class="due">${esc(t.due)}</span>` : ''}${ICON.chev}</div>`;
+};
+const prepList = p => {
+  const n = left(p);
+  const head = `<p class="ph"><span>準備のタスク</span><span class="n${n ? '' : ' all'}">${n ? `残り ${n} 件` : 'すべて済み'}</span><span class="sp"></span>${k === 'a' ? `<button type="button" class="padd" data-add="${p.id}" aria-label="「${esc(p.title)}」の準備のタスクを足す">${ICON.plus}</button>` : ''}</p>`;
+  const tail = k === 'c' ? `<button type="button" class="plink" data-add="${p.id}">${ICON.plus}準備のタスクを足す</button>` : '';
+  return `<div class="prep">${k === 'c' ? '' : head}${p.prep.map(t => prow(p, t)).join('')}${tail}</div>`;
+};
+const summary = p => {
+  const n = p.prep.length, d = n - left(p), next = p.prep.find(t => !t.done);
+  const isOpen = open.has(p.id);
+  return `<button type="button" class="sum" data-sum="${p.id}" aria-expanded="${isOpen}" style="--p:${Math.round((d / n) * 100)}">
+    <span class="t"></span><span class="ring" aria-hidden="true"></span>
+    <span class="nx">準備 <b>${d}/${n}</b>${next ? `・${esc(next.title)}${next.due ? ` ${esc(next.due.slice(0, next.due.indexOf('（')))}まで` : ''}` : '・すべて済み'}</span>${ICON.chev}</button>
+    <div class="fold${isOpen ? ' open' : ''}"><div>${prepList(p)}</div></div>`;
+};
+const planBlock = p => `<div class="blk${k === 'c' ? ' c' : ''}">
+  <div class="r"><button type="button" class="main" data-plan="${p.id}"><span class="t">${p.time}</span><span class="kb" style="--c:${p.c}"></span><span class="g"><span>${esc(p.title)}</span><small>${esc(p.sub)}</small></span></button>
+  <button type="button" class="pdone" role="checkbox" aria-checked="${p.done}" data-pdone="${p.id}" aria-label="「${esc(p.title)}」を済みにする（予算に含めない）"></button></div>
+  ${k === 'c' ? summary(p) : prepList(p)}</div>`;
+const taskRow = () => {
+  const t = extra.task;
+  const mark = k === 'b' ? '<span class="dot" aria-hidden="true"></span>' : `<button type="button" class="ck" role="checkbox" aria-checked="${t.done}" data-ck="${t.id}" aria-label="「${esc(t.title)}」を済みにする"></button>`;
+  return `<div class="r"><span class="t"></span>${k === 'b' ? '<span style="width:24px;display:grid;place-items:center">' + mark + '</span>' : mark}<span class="g"><span style="${t.done ? 'text-decoration:line-through;color:var(--l2)' : ''}">${esc(t.title)}</span><small>${t.done ? 'タスク・済み' : 'タスク・この日まで'}</small></span></div>`;
+};
+const NOTES = {
+  a: ['押せる丸が増える（予定の「済み」・準備のタスク・その日のタスク）。丸はどれも押すと済み', '「＋」は準備のタスクの見出しの右に小さく置く', '予定の「済み」は右の端、タスクの丸は左。意味がちがう（予定は「予算に含めない」）'],
+  b: ['押せる丸は、予定の「済み」だけ。点は見るだけ', '済みにするには、タスクのタブへ行く（今と同じ）', '準備のタスクを足すのは、予定を直す画面の中から'],
+  c: ['ふだんは予定1つにつき1行だけ増える。次にやる準備のタスクと期限が見える', '広げた中の丸で済みにできる（A と同じ）。広げた所は、日を変えるまで覚える', '準備のタスクがない予定は、今と同じく何も出さない（足すのは予定を直す画面から）'],
+};
+const draw = () => {
+  document.getElementById('desc').innerHTML = DESC[k];
+  document.querySelectorAll('.pk button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === k)));
+  document.getElementById('app').innerHTML = `<div class="hd"><h1>11月21日<small>土曜日</small></h1><span class="gadd" aria-hidden="true">${ICON.plus}</span></div>
+    <div class="panel">${plans.map(planBlock).join('')}
+      <div class="r"><span class="t"></span><span class="kb" style="--c:rgba(255,255,255,.4)"></span><span class="g"><span>${extra.ledger.title}</span><small>${extra.ledger.sub}</small></span><span class="amt">${extra.ledger.amt}</span></div>
+      ${taskRow()}</div>
+    <div class="note">この案で変わること<ul>${NOTES[k].map(x => `<li>${x}</li>`).join('')}</ul></div>
+    <p class="mark">中身は見本のデータです。丸・行・「準備 1/3」を押して試せます。</p>`;
+};
+let undo = null, timer = 0;
+const toast = (msg, fn) => {
+  undo = fn;
+  document.getElementById('toast-t').textContent = msg;
+  const el = document.getElementById('toast');
+  el.classList.add('on');
+  clearTimeout(timer);
+  timer = setTimeout(() => el.classList.remove('on'), 4000);
+};
+const sheet = (title, text) => {
+  document.getElementById('sh-t').textContent = title;
+  document.getElementById('sh-p').textContent = text;
+  document.getElementById('sheet').classList.add('open');
+};
+const findTask = id => id === extra.task.id ? extra.task : plans.flatMap(p => p.prep).find(t => t.id === id);
+document.querySelector('.pk').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]');
+  if (!b) return;
+  k = b.dataset.k;
+  try { localStorage.setItem('day-detail-mock', k); } catch {}
+  draw();
+});
+document.getElementById('app').addEventListener('click', e => {
+  const ck = e.target.closest('[data-ck]');
+  if (ck) {
+    const t = findTask(ck.dataset.ck);
+    t.done = !t.done;
+    draw();
+    toast(t.done ? `「${t.title}」を済みにしました` : `「${t.title}」を済みから戻しました`, () => { t.done = !t.done; draw(); });
+    return;
+  }
+  const pd = e.target.closest('[data-pdone]');
+  if (pd) { const p = plans.find(x => x.id === pd.dataset.pdone); p.done = !p.done; draw(); return; }
+  const sum = e.target.closest('[data-sum]');
+  if (sum) { const id = sum.dataset.sum; open.has(id) ? open.delete(id) : open.add(id); draw(); return; }
+  const add = e.target.closest('[data-add]');
+  if (add) { sheet('タスクを足す（見本）', '「予定の準備にする」に、この予定が入った状態で開きます。'); return; }
+  const op = e.target.closest('[data-open]');
+  if (op) { const t = findTask(op.dataset.open); sheet('タスクを直す（見本）', `「${t.title}」の名前・期限・タグ・メモ・消すを直す画面が開きます。`); return; }
+  const pl = e.target.closest('[data-plan]');
+  if (pl) { const p = plans.find(x => x.id === pl.dataset.plan); sheet('予定を直す（見本）', `「${p.title}」の日時・予算・メモを直す画面が開きます。消すのも、この画面の下から。${k === 'b' ? '準備のタスクを足すのも、ここから。' : ''}`); }
+});
+document.getElementById('sh-x').addEventListener('click', () => document.getElementById('sheet').classList.remove('open'));
+document.getElementById('toast-u').addEventListener('click', () => { if (undo) undo(); undo = null; document.getElementById('toast').classList.remove('on'); });
+try { const saved = localStorage.getItem('day-detail-mock'); if (saved && DESC[saved]) k = saved; } catch {}
+draw();
+}
+</script>
+</body>
+</html>
