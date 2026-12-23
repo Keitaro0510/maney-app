@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDay, viewDays, stepOf, rangeTitle, packColumns, moveSpan, resizeEnd, slotSpan, gridDay, chipLimit, dropMessage, HOUR_PX, LAST_MIN,
+  flickSpeed, swipeGo,
 } from '../src/calendar-layout.ts';
 
 test('日付の並び: 1日・3日・週（日曜はじまり）。月と年をまたぐ', () => {
@@ -175,4 +176,22 @@ test('知らせの文: 日時・重なり（2つまで）・まだ入ってい�
   assert.equal(m({ overlaps: ['仕事A の定例'] }), '11/12(木) 13:30〜15:00 に動かしました。仕事A の定例と重なっています');
   assert.equal(m({ overlaps: ['仕事A の定例', '「映画」', 'カフェ のシフト'] }), '11/12(木) 13:30〜15:00 に動かしました。仕事A の定例・「映画」ほか1件と重なっています');
   assert.equal(m({ missing: ['仕事B'] }), '11/12(木) 13:30〜15:00 に動かしました。仕事B は、この日がまだ入っていません');
+});
+
+test('払う速さ: 離す前の 100ms の動きで測る（押してからの平均にしない）', () => {
+  // 押して 700ms 止まり、そのあと 30ms で 60px 動かして離した
+  const pts = [{ x: 300, t: 0 }, { x: 300, t: 700 }, { x: 280, t: 710 }, { x: 260, t: 720 }, { x: 240, t: 730 }];
+  assert.equal(flickSpeed(pts, 730), -2);
+  // 速く動かしてから 200ms 止まって離した → 速さは 0
+  assert.equal(flickSpeed([{ x: 300, t: 0 }, { x: 200, t: 50 }], 250), 0);
+  // 1つしかないときは 0
+  assert.equal(flickSpeed([{ x: 300, t: 0 }], 0), 0);
+});
+
+test('払いが届いたか: 幅の22%を超えたか、30px を超えて 0.5px/ms より速い', () => {
+  assert.equal(swipeGo(-90, 390, 0), true);
+  assert.equal(swipeGo(-60, 390, -2), true);
+  assert.equal(swipeGo(-60, 390, -0.1), false);
+  assert.equal(swipeGo(-25, 390, -3), false);
+  assert.equal(swipeGo(-60, 390, 2), false); // 最後に逆の向きへ速く戻した
 });

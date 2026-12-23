@@ -204,8 +204,12 @@
 .cal-ev.src{opacity:.3}
 .cal-ghost{z-index:6;outline:2px solid #fff;outline-offset:1px;pointer-events:none;transition:transform .16s var(--out),box-shadow .16s}
 .cal-ghost.lift{transform:scale(1.04);box-shadow:0 12px 26px rgba(0,0,0,.4)}
-.cal-hdl{position:absolute;left:50%;bottom:0;width:44px;height:22px;margin-left:-22px;touch-action:none;display:block}
-.cal-hdl::after{content:"";position:absolute;left:50%;bottom:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c)}
+/* 長さを変える丸。選んだ四角の下の端にまたがって置く（四角に切られず、幅 44px で押せる。短い四角も上のほうで動かせる）。影の四角の中では下の端の内側 */
+.cal-hdl{position:absolute;z-index:5;width:44px;height:24px;touch-action:none;display:block;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.cal-hdl.off{visibility:hidden}
+.cal-hdl::after{content:"";position:absolute;left:50%;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c)}
+.cal-ghost .cal-hdl{left:50%;bottom:0;height:22px;margin-left:-22px}
+.cal-ghost .cal-hdl::after{top:auto;bottom:3px}
 @media (prefers-reduced-motion:reduce){.cal-ghost{transition:none}.cal-ghost.lift{transform:none;box-shadow:none}}
 /* 見出しの行（D55 の3つ目で目のボタンを足した）。小さめの iPhone や字の幅が広い端末でも1行に収める。
    ボタンは縮めず折らない。間を少し詰め、それでも狭いときは年を「…」で切る */
