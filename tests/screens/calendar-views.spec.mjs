@@ -91,3 +91,88 @@ test('表示のオン・オフ: 会社のカレンダーを切れなかったら
   await expect(page.locator('#ui-toast')).toContainText('保存できませんでした');
   await expect(showRow(page, `[data-calendar-id="${A}"] [role="switch"]`)).toHaveAttribute('aria-checked', 'true');
 });
+
+// ---------- 一覧と時間の枠の切り替え・月の表のたたみ・前へ次へ ----------
+const view = (page, label) => page.locator('#cal-view').getByRole('radio', { name: label });
+const foldH = async page => (await page.locator('.cal-fold').boundingBox()).height;
+const picked = page => page.locator('#cal-body .cal-d[aria-pressed="true"]');
+
+test('切り替え: はじめは一覧（今までと同じ）。1日にすると月の表がたたまれ、読み込み直しても1日のまま', async ({ page }) => {
+  await openCal(page);
+  await expect(view(page, '一覧')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#cal-add-row')).toBeVisible();
+  await expect(page.locator('#day-detail')).toBeVisible();
+  await expect.poll(() => foldH(page)).toBeGreaterThan(200);
+  await view(page, '1日').click();
+  await expect(page.locator('#cal-add-row')).toHaveCount(0);
+  await expect(page.locator('#day-detail')).toHaveCount(0);
+  await expect(page.locator('#cal-grid')).toBeVisible();
+  await expect.poll(() => foldH(page)).toBeLessThan(70);
+  await expect(page.locator('#cal-fold')).toHaveAttribute('aria-label', '月の表を広げる');
+  await page.reload(); await settle(page); await closeAll(page); await page.locator('#nav-cal').click(); await settle(page);
+  await expect(view(page, '1日')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => foldH(page)).toBeLessThan(70);
+});
+
+test('たたみ: つまみを押すと広がる。一覧に戻すと広がり、1日に戻すとたたまれる', async ({ page }) => {
+  await openCal(page);
+  await view(page, '1日').click();
+  await expect.poll(() => foldH(page)).toBeLessThan(70);
+  await page.locator('#cal-fold').click();
+  await expect.poll(() => foldH(page)).toBeGreaterThan(200);
+  await expect(page.locator('#cal-fold')).toHaveAttribute('aria-label', '月の表をたたむ');
+  await view(page, '週').click();
+  await expect.poll(() => foldH(page)).toBeLessThan(70);
+  await view(page, '一覧').click();
+  await expect.poll(() => foldH(page)).toBeGreaterThan(200);
+});
+
+test('たたみ: つまみを上に引くとたたまれ、下に引くと広がる', async ({ page }) => {
+  await openCal(page);
+  const grab = await page.locator('#cal-fold').boundingBox();
+  const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x, y - i * 25);
+  await page.mouse.up();
+  await expect.poll(() => foldH(page)).toBeLessThan(70);
+  const g2 = await page.locator('#cal-fold').boundingBox();
+  await page.mouse.move(g2.x + g2.width / 2, g2.y + 10); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(g2.x + g2.width / 2, g2.y + 10 + i * 25);
+  await page.mouse.up();
+  await expect.poll(() => foldH(page)).toBeGreaterThan(200);
+});
+
+test('前へ・次へ: 一覧は1か月、1日は1日、週は7日。月をまたいだら題も変わる', async ({ page }) => {
+  await openCal(page);
+  await view(page, '1日').click();
+  await expect(page.locator('#cal-next')).toHaveAttribute('aria-label', '次の日');
+  await page.locator('#cal-next').click();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-13');
+  await view(page, '3日').click();
+  await expect(page.locator('#cal-prev')).toHaveAttribute('aria-label', '前の3日');
+  await page.locator('#cal-prev').click();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-10');
+  await view(page, '週').click();
+  await expect(page.locator('#cal-next')).toHaveAttribute('aria-label', '次の週');
+  await page.locator('#cal-next').click();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-17');
+  await page.locator('#cal-next').click(); await page.locator('#cal-next').click();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-12-01');
+  await expect(page.locator('#cal-title')).toContainText('12月');
+  await view(page, '一覧').click();
+  await expect(page.locator('#cal-next')).toHaveAttribute('aria-label', '次の月');
+  await page.locator('#cal-next').click();
+  await expect(page.locator('#cal-title')).toContainText('1月');
+});
+
+test('たたんだ月の表を横に払うと、選んだ日が7日動く', async ({ page }) => {
+  await openCal(page);
+  await view(page, '1日').click();
+  await expect.poll(() => foldH(page)).toBeLessThan(70);
+  const box = await page.locator('.cal-fold').boundingBox(); // たたんだ表は、見えている1行の所を払う
+  const y = box.y + 25;
+  await page.mouse.move(box.x + box.width - 30, y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + box.width - 30 - i * 25, y);
+  await page.mouse.up();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-19');
+});

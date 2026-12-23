@@ -122,3 +122,14 @@
 /* 表示のオン・オフのシート（D55 の3つ目。src/screens/calendar-show.tsx） */
 .cal-show-row{min-height:58px;gap:12px}
 .cal-show-dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+/* 月の表のたたみ（D55 の3つ目）。高さと、中の表のずらしは src/screens/calendar.tsx の FoldBox が書く。
+   .cal-g は左右に 10px はみ出すので、入れ物も同じだけ広げる。上の余白は、タスクの印が切れないように */
+.cal-fold{overflow:hidden;margin:-4px -10px 0;padding:4px 10px 0;transition:height .45s var(--ease)}
+.cal-fold-in{transition:transform .45s var(--ease)}
+.cal-fold.drag,.cal-fold.drag .cal-fold-in{transition:none}
+.cal-fold-grab{position:relative;display:block;width:100%;height:26px;touch-action:none;cursor:grab}
+.cal-fold-grab::before{content:"";position:absolute;inset:-9px 0}
+.cal-fold-grab::after{content:"";position:absolute;left:50%;top:10px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--label-3)}
+.cal-fold-grab:focus-visible{outline:none}
+.cal-fold-grab:focus-visible::after{outline:2px solid var(--tint);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.cal-fold,.cal-fold-in{transition:none}}

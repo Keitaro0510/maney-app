@@ -5,7 +5,8 @@
 // - 月のマスには、予定・シフト・お金の点（色は下の凡例）と、タスクの件数の印（D10）
 import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { saveRows, currentRows, rowsOf, currentSettings } from '../sync.ts';
+import { saveRows, currentRows, rowsOf, currentSettings, userKey } from '../sync.ts';
+import { stepOf, addDay, type CalView } from '../calendar-layout.ts';
 import { withdrawalsOn } from '../withdrawals.ts';
 import { viaOf } from '../proposals.ts';
 import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS, hhmm } from '../dates.ts';
@@ -48,8 +49,39 @@ interface CalState {
   viewable: ShareRow[];
   partner: { key: string; data: SharedCalendar } | null;
   partnerError: string;
+  /** 表示（D55 の3つ目）。list は月の表と選んだ日の中身、ほかは時間の枠の日数。端末ごとに覚える */
+  view: CalView;
+  /** 月の表の広がり（0 たたむ〜1 広げる）。表示を変えると、その表示の既定に戻る */
+  fold: number;
 }
-const calStore = createStore<CalState>({ y: getNow().getFullYear(), m: getNow().getMonth(), sel: null, dir: 0, owner: null, viewable: [], partner: null, partnerError: '' });
+const calStore = createStore<CalState>({ y: getNow().getFullYear(), m: getNow().getMonth(), sel: null, dir: 0, owner: null, viewable: [], partner: null, partnerError: '', view: 'list', fold: 1 });
+
+// ---------- 表示の切り替え（D55 の3つ目） ----------
+const VIEW_NAME = 'cal-view';
+const VIEWS: readonly CalView[] = ['list', '1', '3', '7'];
+const foldOf = (view: CalView): number => (view === 'list' ? 1 : 0);
+/** 端末に覚えた表示（なければ null） */
+function readView(): CalView | null {
+  try { const v = localStorage.getItem(userKey(VIEW_NAME)); return VIEWS.includes(v as CalView) ? v as CalView : null; } catch { return null; }
+}
+/** 表示を変えて、端末に覚える。月の表は、その表示の既定（一覧は広げる・ほかはたたむ）に戻す */
+function setView(view: CalView): void {
+  calStore.set(s => (s.view === view ? { ...s, fold: foldOf(view) } : { ...s, view, fold: foldOf(view) }));
+  try { localStorage.setItem(userKey(VIEW_NAME), view); } catch { /* 覚えられなくても、開いている間は効く */ }
+}
+const STEP_NAME: Record<CalView, string> = { list: '月', 1: '日', 3: '3日', 7: '週' };
+/** 選んだ日を n 日動かす。月をまたいだら、見ている月もその月にする */
+function goDays(n: number): void {
+  calStore.set(s => {
+    const ds = addDay(s.sel || defaultSel(s.y, s.m), n), y = Number(ds.slice(0, 4)), m = Number(ds.slice(5, 7)) - 1;
+    return { ...s, sel: ds, y, m, dir: Math.sign(y * 12 + m - (s.y * 12 + s.m)) };
+  });
+}
+/** 前へ・次へ（一覧は1か月、ほかは表示の日数） */
+function calStep(dir: number): void {
+  const st = stepOf(calStore.get().view);
+  if (st === 'month') calMove(dir); else goDays(dir * st);
+}
 const holidayStore = createStore(0); // 祝日を読み終えたら1つ上げる（描き直す）
 
 let viewableAt = 0;
@@ -163,6 +195,8 @@ export function CalendarSection() {
   // 開いたとき（ログインしたときも）に、見られる相手の一覧を読み直す（1分に1回まで）
   useOnOpen('cal', () => { void refreshViewable(); });
   useEffect(() => { if (ready) void refreshViewable(); }, [ready]);
+  // ログインしたら、端末に覚えた表示にする（D55 の3つ目）
+  useEffect(() => { if (!ready) return; const v = readView(); if (v) calStore.set(c => ({ ...c, view: v, fold: foldOf(v) })); }, [ready]);
   // 当月・前月・翌月分の祝日を取得（カレンダーに表示されるため）
   useEffect(() => {
     const p = addM(s.y, s.m, -1), n = addM(s.y, s.m, 1);
@@ -199,8 +233,8 @@ export function CalendarSection() {
     <Page title={`${s.m + 1}月`} scrollRef={scrollRef}>
       <LargeTitle id="cal-title" sub={`${s.y}年`} right={<>
         <GlassPill onClick={calToday} id="cal-today">今日</GlassPill>
-        <GlassButton small icon="back" label="前の月" onClick={() => calMove(-1)} id="cal-prev" />
-        <GlassButton small icon="chev" label="次の月" onClick={() => calMove(1)} id="cal-next" />
+        <GlassButton small icon="back" label={`前の${STEP_NAME[s.view]}`} onClick={() => calStep(-1)} id="cal-prev" />
+        <GlassButton small icon="chev" label={`次の${STEP_NAME[s.view]}`} onClick={() => calStep(1)} id="cal-next" />
         {!viewing && <GlassButton small icon="eye" label="表示するカレンダー" onClick={openShowSheet} id="cal-show" />}
       </>}>{`${s.m + 1}月`}</LargeTitle>
 
@@ -217,15 +251,20 @@ export function CalendarSection() {
 
       <section className="s-panel cal-month" aria-label={`${s.y}年${s.m + 1}月のカレンダー`}>
         <div className="cal-wd" aria-hidden="true">{DAYS.map((w, i) => <span key={w} className={i === 0 ? 'su' : i === 6 ? 'sa' : ''}>{w}</span>)}</div>
-        {ready && <MonthGrid s={s} sel={sel} onDay={pickDay} />}
-        <p className="legend cal-legend">
+        <FoldBox s={s} sel={sel}>{ready && <MonthGrid s={s} sel={sel} onDay={pickDay} onSwipe={dir => (s.fold ? calMove(dir) : goDays(7 * dir))} />}</FoldBox>
+        {s.view === 'list' && <p className="legend cal-legend">
           {(viewing || show.plan) && <span><i style={cv('var(--c-plan)')} />予定</span>}{(viewing || show.shift) && <span><i style={cv('var(--c-shift)')} />シフト</span>}
           {!viewing && <>{show.money && <span><i style={cv('var(--c-money)')} />お金（入金・引き落とし）</span>}{show.task && <span><b className="cal-tk-l" aria-hidden="true">1</b>タスク</span>}</>}
           {!viewing && <WorkLegend />}
-        </p>
+        </p>}
       </section>
 
-      {!viewing && (
+      <Seg id="cal-view" label="表示" value={s.view} onChange={setView}
+        options={[{ value: 'list', label: '一覧' }, { value: '1', label: '1日' }, { value: '3', label: '3日' }, { value: '7', label: '週' }]} />
+
+      {s.view !== 'list' && <section className="s-panel cal-grid" id="cal-grid" aria-label="時間の枠" />}
+
+      {s.view === 'list' && !viewing && (
         <div className="s-acts cal-acts" id="cal-add-row">
           <ActionButton primary icon="calplus" onClick={() => add('plan')} id="cal-add-plan" label={`${mdLabel(sel)}に予定を足す`}>予定</ActionButton>
           <ActionButton icon="shift" onClick={() => add('shift')} id="cal-add-shift" label={`${mdLabel(sel)}にシフトを足す`}>シフト</ActionButton>
@@ -233,14 +272,66 @@ export function CalendarSection() {
         </div>
       )}
 
-      <section ref={agendaRef} className="s-panel cal-agenda" id="day-detail" aria-label="選んだ日の予定など">
+      {s.view === 'list' && <section ref={agendaRef} className="s-panel cal-agenda" id="day-detail" aria-label="選んだ日の予定など">
         {ready && <Agenda ds={sel} s={s} />}
-      </section>
+      </section>}
     </Page>
   );
 }
 
 const cv = (c: string): CSSProperties => ({ '--c': c } as CSSProperties);
+
+// ---------- 月の表のたたみ（D55 の3つ目。見本 calendar-views-mock.html の fold） ----------
+const ROW_H = 54; // .cal-d の高さ
+const FOLD_PAD = 4; // タスクの印（.cal-tk）が上の端で切れないように、上に足す余白
+
+/** 月の表をたたむ・広げる入れ物と、下のつまみ。つまみは指に 1:1 で動き、離したら速さか半分を超えたかで決める（emil:gestures） */
+function FoldBox({ s, sel, children }: { s: CalState; sel: string; children: ReactNode }) {
+  const { first, dim } = monthGrid(s.y, s.m), rows = Math.ceil((first + dim) / 7);
+  const inMonth = sel.startsWith(toDS(s.y, s.m, 1).slice(0, 8)), row = Math.floor((first + (inMonth ? Number(sel.slice(8, 10)) : 1) - 1) / 7);
+  const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; y0: number; p0: number; p: number; moved: boolean; ly: number; lt: number; v: number } | null>(null);
+  const height = (p: number): number => ROW_H * (1 + (rows - 1) * p) + FOLD_PAD;
+  const shift = (p: number): string => `translateY(${-row * ROW_H * (1 - p)}px)`;
+  const place = (p: number): void => {
+    if (box.current) box.current.style.height = `${height(p)}px`;
+    if (inner.current) inner.current.style.transform = shift(p);
+  };
+  const setFold = (fold: number): void => calStore.set(c => (c.fold === fold ? c : { ...c, fold }));
+  const finish = (e: React.PointerEvent, cancel: boolean): void => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    box.current?.classList.remove('drag');
+    const to = !d.moved ? (cancel ? s.fold : s.fold ? 0 : 1)
+      : !cancel && Math.abs(d.v) > 0.35 ? (d.v > 0 ? 1 : 0) : (d.p > 0.5 ? 1 : 0);
+    place(to);
+    setFold(to);
+  };
+  return <>
+    <div ref={box} className="cal-fold" style={{ height: height(s.fold) }}>
+      <div ref={inner} className="cal-fold-in" style={{ transform: shift(s.fold) }}>{children}</div>
+    </div>
+    <button type="button" id="cal-fold" className="cal-fold-grab" aria-label={s.fold ? '月の表をたたむ' : '月の表を広げる'}
+      onPointerDown={e => {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        drag.current = { id: e.pointerId, y0: e.clientY, p0: s.fold, p: s.fold, moved: false, ly: e.clientY, lt: e.timeStamp, v: 0 };
+      }}
+      onPointerMove={e => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        const dy = e.clientY - d.y0;
+        if (!d.moved && Math.abs(dy) < 6) return;
+        if (!d.moved) { d.moved = true; box.current?.classList.add('drag'); }
+        if (e.timeStamp > d.lt) { d.v = (e.clientY - d.ly) / (e.timeStamp - d.lt); d.ly = e.clientY; d.lt = e.timeStamp; }
+        d.p = Math.min(1, Math.max(0, d.p0 + dy / Math.max(1, (rows - 1) * ROW_H)));
+        place(d.p);
+      }}
+      onPointerUp={e => finish(e, false)} onPointerCancel={e => finish(e, true)}
+      // キーボード（Enter・スペース）で押したとき。指とマウスは onPointerUp で決める
+      onClick={e => { if (e.detail === 0) setFold(s.fold ? 0 : 1); }} />
+  </>;
+}
 const mdLabel = (ds: string): string => { const d = ds2d(ds); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 
 /** 凡例の、会社のカレンダー（D55） */
@@ -249,7 +340,7 @@ function WorkLegend() {
 }
 
 /** 月の表のマス（見本の calCells）。日曜・祝日は赤、土曜は青。下に、予定・シフト・お金の点。横に払うと月が変わる */
-function MonthGrid({ s, sel, onDay }: { s: CalState; sel: string; onDay: (ds: string) => void }) {
+function MonthGrid({ s, sel, onDay, onSwipe }: { s: CalState; sel: string; onDay: (ds: string) => void; onSwipe: (dir: number) => void }) {
   const { y, m } = s;
   const { first, dim } = monthGrid(y, m);
   const today = getToday();
@@ -313,7 +404,7 @@ function MonthGrid({ s, sel, onDay }: { s: CalState; sel: string; onDay: (ds: st
         const st = swipe.current; swipe.current = null;
         if (!st || st.id !== e.pointerId) return;
         const dx = e.clientX - st.x, dy = e.clientY - st.y;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) { swiped.current = Date.now(); calMove(dx < 0 ? 1 : -1); }
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) { swiped.current = Date.now(); onSwipe(dx < 0 ? 1 : -1); }
       }}>
       {cells}
     </div>
