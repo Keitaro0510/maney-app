@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { saveRows, currentRows, rowsOf, currentSettings, userKey } from '../sync.ts';
-import { stepOf, addDay, type CalView } from '../calendar-layout.ts';
+import { stepOf, addDay, viewDays, type CalView } from '../calendar-layout.ts';
 import { withdrawalsOn } from '../withdrawals.ts';
 import { viaOf } from '../proposals.ts';
 import { getToday, getNow, gY, gM, toDS, addM, ds2d, monthDay, fmtMD, DAYS, hhmm } from '../dates.ts';
@@ -124,7 +124,9 @@ async function loadPartner(): Promise<void> {
   const s = calStore.get();
   if (!s.owner) return;
   const { dim } = monthGrid(s.y, s.m);
-  const from = toDS(s.y, s.m, 1), to = toDS(s.y, s.m, dim);
+  // 見ている月の1日〜末日と、時間の枠に並べる日（月をまたぐ3日・週。D55 の3つ目）を合わせた範囲
+  const shown = s.view === 'list' ? [] : viewDays(s.sel || defaultSel(s.y, s.m), s.view);
+  const from = [toDS(s.y, s.m, 1), ...shown].sort()[0], to = [toDS(s.y, s.m, dim), ...shown].sort().at(-1) as string;
   const key = `${s.owner.owner_id}:${from}:${to}`;
   if (s.partner?.key === key) return;
   const owner = s.owner.owner_id;
@@ -206,7 +208,7 @@ export function CalendarSection() {
     void ensureHolidays([toDS(s.y, s.m, 1), toDS(p.y, p.m, 1), toDS(n.y, n.m, 1)]).then(() => { if (alive) holidayStore.set(v => v + 1); });
     return () => { alive = false; };
   }, [s.y, s.m]);
-  useEffect(() => { void loadPartner(); }, [s.owner?.owner_id, s.y, s.m]);
+  useEffect(() => { void loadPartner(); }, [s.owner?.owner_id, s.y, s.m, s.sel, s.view]);
 
   const sel = s.sel || defaultSel(s.y, s.m);
   const viewing = !!s.owner;

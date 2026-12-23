@@ -2081,3 +2081,13 @@ PayPayカード（2026-12-12 にユーザーが決めた）:
 - MCP: `get_free_time`・`check_overlap`・`add_plan`・`update_plan` が、まだ入っていない日を知らせる。前の DB でも動く（`missing` がなければ、何も足さない）
 - アプリ（`src/screens/calendar-paste.tsx`・`src/react/paste-view.tsx`）: 番号の残り時間は、サーバーが返す秒数で合わせる。番号は端末に保存しない
 - 会社の PC のページ（`paste.html`・`src/paste-main.tsx`・`src/paste-client.ts`）: Vite の2つ目の入口。supabase-js・ログイン・同期・端末への保存を使わない。混ざっていないことを、`scripts/check-paste-page.mjs` がビルドのたびに確かめる。通信先は CSP で、自分のファイルと maney のサーバーだけに絞る
+
+**作り（3つ目: 日・週の画面。Claude。2026-12-23）**:
+- 設計は [calendar-views-design](superpowers/specs/2026-12-23-calendar-views-design.md)、計画は [calendar-views](superpowers/plans/2026-12-23-calendar-views.md)。DB と MCP は変えていない
+- 計算（`src/calendar-layout.ts`・`tests/calendar-layout.test.mjs`）: 並べる日・見出し・重なる四角の列・15分きざみの動かし方と長さ・空いた所の枠・知らせの文。画面を使わないので、単体の試験で確かめる
+- 重なり（`src/overlap.ts` の `shiftOverlaps`）: 動かしたシフトの重なり。予定と同じく、隠したカレンダーも数え、結び付けた会議は数えない
+- 表示のオン・オフ（`src/screens/calendar-show.tsx`）: 予定・シフト・お金・タスクは端末ごと（`userKey('cal-show')`）。会社のカレンダーは `visible` を切り替え、失敗したら戻す。お金を切っても家計簿の記録は残す
+- 切り替えとたたみ（`src/screens/calendar.tsx`）: 表示は端末ごと（`userKey('cal-view')`）。月の表の高さとずらしは、つまみが指に合わせて直接書く。1日・3日・週ではページを縦の flex にし、時間の枠が残りの高さを使う（タブバーの下に隠れない）
+- 時間の枠（`src/screens/calendar-time.tsx`）: 枠の中だけを縦に送る。お金の行は一覧と同じ部品（`src/screens/calendar-money.ts`）。長押し・動かす・払うは、見本と同じく指の様子を ref に持ち、持ち上げた影の四角に直接書く（指が動くたびに React で描き直さない）。離したときに保存し、「元に戻す」は行が残っているときだけ前の日時で保存し直す
+- 相手のカレンダー: 読む範囲を「見ている月」と「時間の枠に並べる日」を合わせた範囲にする（月をまたぐ週）
+- 試験: `tests/screens/calendar-views.spec.mjs`（写真 `cal-day`・`cal-week`・`cal-drag`）

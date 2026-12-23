@@ -435,3 +435,45 @@ test('写真: 持ち上げている途中', async ({ page }) => {
   await shot(page, 'cal-drag.png');
   await page.mouse.up();
 });
+
+// ---------- 相手のカレンダー（見るだけ） ----------
+test('相手のカレンダー: 週で見られる。押すと見るだけのシート、長押しは知らせ。月をまたぐ週は次の月の予定も出る', async ({ page }) => {
+  const owner = 'a0000000-0000-4000-8000-0000000000aa';
+  await page.route('**/rest/v1/rpc/list_calendar_shares', route => route.fulfill({ json: [
+    { id: 'b0000000-0000-4000-8000-0000000000b1', direction: 'viewing', status: 'approved', nickname: '彼女', other_name: '', owner_id: owner },
+  ] }));
+  // 頼まれた範囲の予定だけを返す（本物と同じ）
+  const plans = [
+    { id: 'p1', title: '映画', start_date: '2026-11-14', end_date: '2026-11-14', start_time: '18:00:00', end_time: '20:00:00', color: 'pink' },
+    { id: 'p2', title: '買い物', start_date: '2026-12-01', end_date: '2026-12-01', start_time: '11:00:00', end_time: '12:00:00', color: 'blue' },
+  ];
+  await page.route('**/rest/v1/rpc/shared_calendar', route => {
+    const { p_from, p_to } = route.request().postDataJSON();
+    route.fulfill({ json: { plans: plans.filter(p => p.start_date >= p_from && p.start_date <= p_to), shifts: [] } });
+  });
+  await openCal(page);
+  await page.locator('#cal-who [role="radio"]', { hasText: '彼女' }).click();
+  await settle(page);
+  await expect(page.locator('#cal-show')).toHaveCount(0); // 相手を見ているときは、目のボタンを出さない
+  await day(page, '2026-11-14').click();
+  await view(page, '週').click();
+  await expect(page.locator('#cal-grid-add')).toHaveCount(0);
+  await scrollTo(page, 17);
+  await expect(block(page, 'plan', '映画')).toHaveAttribute('aria-label', /相手の予定・映画・11月14日 18:00〜20:00。見るだけです/);
+  await block(page, 'plan', '映画').click();
+  await expect(page.locator('#cal-peek')).toContainText('映画');
+  await expect(page.locator('#cal-peek')).toContainText('18:00〜20:00');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#cal-peek')).toBeHidden();
+  await drag(page, block(page, 'plan', '映画'), 0, 40);
+  await expect(toastBox(page)).toContainText('相手の予定は見るだけです');
+  await expect(block(page, 'plan', '映画')).toHaveAttribute('aria-label', /18:00〜20:00/);
+
+  // 11/30 を選ぶと、週は 11/29〜12/5。12/1 の相手の予定も読む
+  await view(page, '一覧').click();
+  await day(page, '2026-11-30').click();
+  await view(page, '週').click();
+  await expect(grid(page)).toContainText('11月29日〜12月5日');
+  await scrollTo(page, 10);
+  await expect(block(page, 'plan', '買い物')).toHaveAttribute('aria-label', /12月1日 11:00〜12:00/);
+});
