@@ -1,7 +1,7 @@
 // 会社の予定をまとめて貼るシート（D55 の2つ目）。「PC で貼る」は会社の PC のページ（paste.html）に入れる番号、「ここに貼る」はこの画面で貼る
 // 読み取りは src/paste-parse.ts、読み書きは src/calendars.ts。見た目は見本 docs/design/ios-mock.html の pasteBody。CSS は src/styles/screens/paste.css
 import { useEffect, useRef, useState } from 'react';
-import { calendarStore, createPasteCode, loadCalendars, pasteCodeStatus, replaceEvents } from '../calendars.ts';
+import { calendarStore, createPasteCode, loadCalendars, pasteCodeStatus, replaceEvents, type PasteCodeStatus } from '../calendars.ts';
 import { getToday } from '../dates.ts';
 import { dayLabel, dropLine, missingText, pasteState, requestText, sameList, toEvents } from '../paste-parse.ts';
 import { state } from '../state.ts';
@@ -39,7 +39,7 @@ function PasteBody({ seq, calendar }: { seq: number; calendar: CalendarRow }) {
     <div className="sh-body">
       <div className="p-ok" role="status">
         <span className="ok"><Icon name="check" /></span>
-        <h3>{dayLabel(done.from)}〜{dayLabel(done.to)} を<br />入れ替えました</h3>
+        <h3>{dayLabel(done.from, getToday())}〜{dayLabel(done.to, getToday())} を<br />入れ替えました</h3>
         <p>{calendar.name}・{done.deleted > 0 && `前の${done.deleted}件 → `}{done.inserted}件</p>
       </div>
       <button type="button" className="btn filled k-go p-wide" onClick={() => { closePasteSheet(); showCalendarDay(done.from); }}>カレンダーで見る</button>
@@ -51,11 +51,16 @@ function PasteBody({ seq, calendar }: { seq: number; calendar: CalendarRow }) {
 }
 
 // ---------- PC で貼る ----------
-/** 出した番号。シートを閉じても時間までは使えるので、開き直したら同じ番号を出す（端末には保存しない） */
-interface Code { userId: string | undefined; calendarId: string; code: string; until: number; dead: boolean }
+/** 出した番号。シートを閉じても時間までは使えるので、開き直したら同じ番号を出す（端末には保存しない）。
+ * issueId: 番号ごとの印。dead: 使えない（replaced: 別の端末で新しい番号を出した） */
+interface Code { userId: string | undefined; calendarId: string; code: string; until: number; issueId?: string; dead: false | 'expired' | 'replaced' }
 const codeStore = createStore<Code | null>(null);
 const secondsLeft = (c: Code): number => (c.dead ? 0 : Math.max(0, Math.ceil((c.until - Date.now()) / 1000)));
 const CHECK_EVERY = 5000;
+/** アプリを開き直したとき、これより前に使われた番号の結果は出さない（もう見たか、一覧の「入っている期間」で分かる） */
+const RECENT_SECONDS = 30 * 60;
+/** もう見せた結果（番号の印）。同じ結果を何度も出して、新しい番号を出せなくならないように */
+const shown = new Set<string>();
 
 /** 番号を出す。出している途中にもう一度頼まれたら、同じ答えを待つ（2つ目を出すと、1つ目が使えなくなるため）。だめだったら理由を返す */
 let issuing: { id: string; result: Promise<string> } | null = null;
@@ -66,7 +71,7 @@ function issueCode(id: string): Promise<string> {
     await before; // 別のカレンダーの番号を出している途中なら、そのあとで出す
     const r = await createPasteCode(id);
     if ('error' in r) return r.error;
-    codeStore.set({ userId, calendarId: id, code: r.code, until: Date.now() + r.secondsLeft * 1000, dead: false });
+    codeStore.set({ userId, calendarId: id, code: r.code, until: Date.now() + r.secondsLeft * 1000, issueId: r.issueId, dead: false });
     return '';
   })();
   const mine = { id, result };
@@ -87,8 +92,21 @@ function PasteCode({ seg, calendar, onDone }: { seg: React.ReactNode; calendar: 
     setError(await issueCode(calendar.id));
     setBusy(false);
   };
-  // 開いたとき。前の番号がまだ使えそうなら、そのまま出す（使われたか・切れたかは、すぐ下で確かめる）
-  useEffect(() => { if (!code) void issue(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const finish = (s: Extract<PasteCodeStatus, { state: 'used' }>): void => {
+    if (s.issueId) shown.add(s.issueId);
+    codeStore.set(null); void loadCalendars(); onDone(s);
+  };
+  // 開いたとき。前の番号がまだ使えそうなら、そのまま出す（使われたか・切れたかは、すぐ下で確かめる）。
+  // 番号がなければ（アプリを開き直したときも）、先に様子を見る。新しい番号を出すと、少し前に PC で入れ替えた結果が消えるため
+  useEffect(() => {
+    if (code) return;
+    void (async () => {
+      setBusy(true);
+      const s = await pasteCodeStatus();
+      if (s?.state === 'used' && s.calendarId === calendar.id && s.issueId && !shown.has(s.issueId) && (s.usedSecondsAgo ?? Infinity) <= RECENT_SECONDS) finish(s);
+      else await issue();
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // PC で入れ替わったかを、開いている間だけ確かめる。アプリに戻ってきたときは、すぐ確かめる
   const current = code?.dead ? '' : code?.code ?? '';
@@ -100,9 +118,12 @@ function PasteCode({ seg, calendar, onDone }: { seg: React.ReactNode; calendar: 
       if (document.visibilityState !== 'visible') return;
       const s = await pasteCodeStatus();
       if (!alive || !s) return; // つながらないだけなら、番号はまだ使えるかもしれない
-      const mine = 'calendarId' in s && s.calendarId === calendar.id;
-      if (s.state === 'waiting' && mine) patch({ until: Date.now() + s.secondsLeft * 1000 });
-      else if (s.state === 'used' && mine) { codeStore.set(null); void loadCalendars(); onDone(s); } else patch({ dead: true }); // 切れた・別の端末で、ほかの番号を出した
+      const mine = 'calendarId' in s && s.calendarId === calendar.id, kept = codeStore.get();
+      // 前の DB は印を返さないので、そのときは同じ番号とみなす
+      const same = s.state === 'waiting' && (!s.issueId || !kept?.issueId || s.issueId === kept.issueId);
+      if (s.state === 'waiting' && mine && same) patch({ until: Date.now() + s.secondsLeft * 1000 });
+      else if (s.state === 'used' && mine) finish(s);
+      else patch({ dead: s.state === 'waiting' || s.state === 'used' ? 'replaced' : 'expired' }); // 別の端末で、ほかの番号を出した・切れた
     };
     void check();
     const poll = setInterval(() => void check(), CHECK_EVERY), second = setInterval(() => tick(n => n + 1), 1000);
@@ -118,7 +139,7 @@ function PasteCode({ seg, calendar, onDone }: { seg: React.ReactNode; calendar: 
       <p className={'pc-n' + (off ? ' off' : '')} id="paste-code" aria-label={code ? `番号 ${[...code.code].join(' ')}` : '番号を出しています'}>
         {code && <><span>{code.code.slice(0, 4)}</span><span>{code.code.slice(4)}</span></>}
       </p>
-      <p className={'pc-t' + (off ? ' off' : '')} id="paste-left">{!code ? (busy ? '番号を出しています…' : '') : off ? '時間が切れました' : `あと ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}・1回だけ使えます`}</p>
+      <p className={'pc-t' + (off ? ' off' : '')} id="paste-left">{!code ? (busy ? '番号を出しています…' : '') : off ? (code.dead === 'replaced' ? '別の端末で新しい番号を出したので、使えなくなりました' : '時間が切れました') : `あと ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}・1回だけ使えます`}</p>
       {error && <p className="foot wc-err" id="paste-err" role="alert">{error}</p>}
       {left > 0 ? <>
         <div className="group"><ol className="pc-s">
@@ -142,7 +163,7 @@ function PasteHere({ seg, seq, calendar, onDone }: { seg: React.ReactNode; seq: 
   const p = pasteState(text, getToday(), range.from, range.to), hide = calendar.store_level === 'busy';
   const write = (v: string): void => { setText(v); setError(''); if (!sameList(text, v, getToday())) setRange({ from: '', to: '' }); };
   const old = data?.events.filter(e => e.calendar_id === calendar.id && e.date >= p.from && e.date <= p.to).length ?? 0;
-  const span = `${p.from && dayLabel(p.from)}〜${p.to && dayLabel(p.to)}`;
+  const span = `${p.from && dayLabel(p.from, p.today)}〜${p.to && dayLabel(p.to, p.today)}`;
   const why = p.empty ? '' : p.problem ?? `${old ? `${span} の${old}件を、この${p.events.length}件に入れ替えます。` : `${span} に、この${p.events.length}件を入れます。`}${missingText(p)}`;
 
   const go = async (): Promise<void> => {

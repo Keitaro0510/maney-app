@@ -18,11 +18,15 @@ export interface PasteState {
   /** 期間の全部の日と、そのうち1行もない日 */
   days: string[]; missing: string[];
   problem: string | null;
+  /** 読んだ日（年のない日付と、一覧の日の書き方に使う） */
+  today: string;
 }
 /** DB の関数に渡す1件 */
 export interface EventInput { date: string; start_time: string | null; end_time: string | null; title: string | null }
 
 export const MAX_DAYS = 62;
+/** 入れ替えられる日。今日から何日前・何日後まで（DB の paste_calendar_events と同じ） */
+const BACK_DAYS = 31, AHEAD_DAYS = 366, HALF_YEAR = 182;
 const MAX_EVENTS = 1000, MAX_TITLE = 40, DAY = 86400000;
 const WEEKDAYS = '日月火水木金土';
 
@@ -34,8 +38,9 @@ export const addDays = (ds: string, n: number): string => toDs(toMs(ds) + n * DA
 const gap = (a: string, b: string): number => Math.round((toMs(b) - toMs(a)) / DAY);
 const weekday = (ds: string): number => new Date(toMs(ds)).getUTCDay();
 const md = (ds: string): string => `${+ds.slice(5, 7)}/${+ds.slice(8)}`;
-/** 12/22(火) */
-export const dayLabel = (ds: string): string => `${md(ds)}(${WEEKDAYS[weekday(ds)]})`;
+/** 12/22(火)。today を渡すと、今日から半年より離れた日には年も付ける（2027/6/22(火)。年のない日付は、いちばん近い日と読むため） */
+export const dayLabel = (ds: string, today?: string): string =>
+  `${today && Math.abs(gap(today, ds)) > HALF_YEAR ? `${ds.slice(0, 4)}/` : ''}${md(ds)}(${WEEKDAYS[weekday(ds)]})`;
 /** ない日（2/30 など）は null */
 function realDate(y: number, m: number, d: number): string | null {
   const t = new Date(Date.UTC(y, m - 1, d));
@@ -136,8 +141,9 @@ export function pasteState(text: string, today: string, from?: string, to?: stri
     : !rows.length ? '読める行がありません'
     : length < 1 ? '終わりの日を、始まりの日より後にしてください'
     : !okay ? `一度に入れ替えられるのは${MAX_DAYS}日分までです`
+    : first < addDays(today, -BACK_DAYS) || last > addDays(today, AHEAD_DAYS) ? `入れ替えられるのは、${BACK_DAYS}日前から1年後までの日です`
     : events.length > MAX_EVENTS ? `一度に入れられるのは${MAX_EVENTS}件までです` : null;
-  return { empty, rows, bad, from: first, to: last, events, outside: planned.filter(r => !inside(r)), days, missing: days.filter(d => !written.has(d)), problem };
+  return { empty, rows, bad, from: first, to: last, events, outside: planned.filter(r => !inside(r)), days, missing: days.filter(d => !written.has(d)), problem, today };
 }
 
 /** 前の文の予定が、1つでも残っているか。残っていなければ別の一覧に貼りかえたので、画面で変えた期間は使わない（前の週の予定を消さないように） */
@@ -153,10 +159,10 @@ export const toEvents = (p: PasteState, level: CalendarLevel): EventInput[] =>
 
 const MISSING_MAX = 6;
 /** 期間の中の、行のない日を知らせる文。なければ空 */
-export function missingText({ missing }: PasteState): string {
+export function missingText({ missing, today }: PasteState): string {
   if (!missing.length) return '';
   const more = missing.length - MISSING_MAX;
-  return `行のない日: ${missing.slice(0, MISSING_MAX).map(dayLabel).join('・')}${more > 0 ? ` ほか${more}日` : ''}。この日の予定はなくなります。`;
+  return `行のない日: ${missing.slice(0, MISSING_MAX).map(d => dayLabel(d, today)).join('・')}${more > 0 ? ` ほか${more}日` : ''}。この日の予定はなくなります。`;
 }
 
 /** 会社の AI に渡す「お願い文」。期間は次の月曜から日曜。names: 短い名前も書かせる */
