@@ -66,8 +66,10 @@ const snap = (delta: number): number => Math.round(delta / STEP) * STEP || 0;
 
 /** 動かす。動かした量を15分きざみにし（10:10 の予定は 10:25 などへ）、長さを保って 0:00〜23:59 に収める */
 export function moveSpan(o: { from: number; to: number }, delta: number): { from: number; to: number } {
+  const step = snap(delta);
+  if (!step) return { from: o.from, to: o.to }; // 動かした量が 0 なら、そのまま（24時まである四角を 23:59 に寄せない）
   const dur = o.to - o.from;
-  const from = Math.max(0, Math.min(o.from + snap(delta), LAST_MIN - dur));
+  const from = Math.max(0, Math.min(o.from + step, LAST_MIN - dur));
   return { from, to: from + dur };
 }
 

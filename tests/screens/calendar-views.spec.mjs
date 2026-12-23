@@ -477,3 +477,63 @@ test('相手のカレンダー: 週で見られる。押すと見るだけのシ
   await scrollTo(page, 10);
   await expect(block(page, 'plan', '買い物')).toHaveAttribute('aria-label', /12月1日 11:00〜12:00/);
 });
+
+// ---------- 最後の点検で見つかったこと ----------
+test('点検: 枠の上の端の近くの四角を長押しして離すだけでは、時刻は変わらない（選ぶだけ）', async ({ page }) => {
+  addPlan(3, '朝会', '08:00', '09:00');
+  await openCal(page);
+  await oneDay(page); // はじめは 7:30 が上なので、8:00 の四角は上の端の近く
+  await drag(page, block(page, 'plan', '朝会'), 0, 0, { hold: 900 });
+  await page.waitForTimeout(500);
+  await expect(block(page, 'plan', '朝会')).toHaveAttribute('aria-label', /8:00〜9:00/);
+  await expect(block(page, 'plan', '朝会')).toHaveClass(/\bsel\b/);
+  await expect(toastBox(page)).toHaveCount(0);
+});
+
+test('点検: 長押しのあと指が少し（8px 未満）ずれて離しても、時刻は変わらない', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 7, { steps: 7 });
+  await page.waitForTimeout(500);
+  await expect(block(page, 'plan', '飲み会')).toHaveAttribute('aria-label', /19:00〜21:30/);
+  await expect(toastBox(page)).toHaveCount(0);
+});
+
+test('点検: 終わりのない予定の長さを変えて「元に戻す」と、終わりは空に戻る', async ({ page }) => {
+  runSql(`insert into public.plans (id, user_id, title, start_date, end_date, start_time, end_time, budget, done, memo, color, card_id, legacy_id, position)
+    values ('${PLAN_ID(4)}', :'uid', '散歩', '2026-11-12', '2026-11-12', '15:00', null, 0, false, '', 'green', null, null, 9);`, uid);
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 14);
+  await drag(page, block(page, 'plan', '散歩'), 0, 0);
+  await drag(page, grid(page).locator('.cal-hdl'), 0, 26, { hold: 0 });
+  await expect(toastBox(page)).toContainText('11/12(木) 15:00〜16:30 にしました');
+  await expect(block(page, 'plan', '散歩')).not.toHaveClass(/\bopen\b/);
+  await toastBox(page).getByRole('button', { name: '元に戻す' }).click();
+  await expect(block(page, 'plan', '散歩')).toHaveClass(/\bopen\b/);
+  await expect(block(page, 'plan', '散歩')).toHaveAttribute('aria-label', /15:00〜。/);
+});
+
+test('点検: 時間の枠で月をまたぐ日を選ぶ・払うと、題とたたんだ月の表もその月になる', async ({ page }) => {
+  await openCal(page);
+  await day(page, '2026-11-30').click();
+  await view(page, '週').click();
+  await grid(page).locator('.cal-dl[data-day="2026-12-04"]').click();
+  await expect(page.locator('#cal-title')).toContainText('12月');
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-12-04');
+  await expect(day(page, '2026-12-04')).toBeInViewport();
+  // 1日で 12/31 から左へ払うと、2027年1月
+  await view(page, '1日').click();
+  await page.locator('#cal-next').click(); await page.locator('#cal-next').click(); // 12/6
+  for (let i = 0; i < 25; i++) await page.locator('#cal-next').click(); // 12/31
+  await expect(grid(page)).toContainText('12月31日');
+  const body = await grid(page).locator('.cal-tg-b').boundingBox();
+  const y = body.y + body.height / 2, x = body.x + body.width - 40;
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x - i * 25, y);
+  await page.mouse.up();
+  await expect(picked(page)).toHaveAttribute('data-day', '2027-01-01');
+  await expect(page.locator('#cal-title')).toContainText('1月');
+  await expect(page.locator('#cal-title')).toContainText('2027年');
+});

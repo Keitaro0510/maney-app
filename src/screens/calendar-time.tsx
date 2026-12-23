@@ -117,20 +117,20 @@ function lockedMessage(b: GridBlock, partner: boolean): string {
   if (partner) return '相手の予定は見るだけです';
   return '何日もある予定は、直すシートで変えてください';
 }
-/** 予定かシフトを next の日時にして保存する。保存したら前の日時を返す（なければ null） */
-function saveSpan(kind: 'plan' | 'shift', id: string, next: Span, keepOpenEnd: boolean): Span | null {
+/** 予定かシフトを next の日時にして保存する。保存したら前の日時（と、終わりの時刻が空だったか）を返す（なければ null） */
+function saveSpan(kind: 'plan' | 'shift', id: string, next: Span, keepOpenEnd: boolean): { span: Span; openEnd: boolean } | null {
   if (kind === 'plan') {
     const p = rowsOf('plans').find(x => x.id === id);
     if (!p || !p.start_time) return null;
     const prev = { date: p.start_date, from: hmMin(p.start_time), to: p.end_time ? hmMin(p.end_time) : hmMin(p.start_time) + 60 };
     const ok = saveRows([updatePlan(p, { start_date: next.date, end_date: next.date, start_time: pad(next.from), end_time: keepOpenEnd ? null : pad(next.to) })]);
-    return ok ? prev : null;
+    return ok ? { span: prev, openEnd: !p.end_time } : null;
   }
   const sh = rowsOf('shifts').find(x => x.id === id);
   if (!sh) return null;
   const prev = { date: sh.date, from: hmMin(sh.start_time), to: hmMin(sh.end_time) };
   const row = { ...shiftContent(sh), date: next.date, start_time: toDbTime(pad(next.from)), end_time: toDbTime(pad(next.to)) };
-  return saveRows([{ table: 'shifts', action: 'update', id, row }]) ? prev : null;
+  return saveRows([{ table: 'shifts', action: 'update', id, row }]) ? { span: prev, openEnd: false } : null;
 }
 const hmMin = (t: string): number => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 /** 重なったものの呼び名（隠したカレンダーも数える。D55） */
@@ -155,7 +155,8 @@ function commitMove(b: GridBlock, next: Span, resized: boolean): void {
   const missing = notImported(calendarStore.get().data, [next.date]).map(m => m.name);
   toast(dropMessage({ ...next, resized, overlaps: overlapLabels(kind, id, next, keepOpenEnd), missing }), {
     actionLabel: '元に戻す',
-    onAction: () => { if (saveSpan(kind, id, prev, keepOpenEnd)) toast('元に戻しました'); },
+    // 終わりの時刻が空だった予定は、空に戻す（長さを変えたあとでも）
+    onAction: () => { if (saveSpan(kind, id, prev.span, prev.openEnd)) toast('元に戻しました'); },
   });
 }
 
@@ -244,7 +245,7 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
     g.mode = 'drag';
     g.o = { di: Math.max(0, days.indexOf(b.date)), from: b.from, to: b.to };
     g.c = { ...g.o };
-    g.m0 = hit(g.x0, g.y0).min;
+    g.m0 = hit(g.x, g.y).min; // 持ち上げた瞬間の指の位置から数える（待つ間のずれを足さない）
     const key = `${b.key}@${b.date}`;
     setSel(key); setLift(key); setSlot(null);
     // 枠の上下の端（44px）に指が近づいたら、枠を送る
@@ -253,7 +254,7 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
       if (G.current !== g || g.mode !== 'drag' || !body) return;
       const r = body.getBoundingClientRect();
       const v = g.y < r.top + 44 ? -Math.ceil((r.top + 44 - g.y) / 5) : g.y > r.bottom - 44 ? Math.ceil((g.y - r.bottom + 44) / 5) : 0;
-      if (v) { body.scrollTop += v; update(g); }
+      if (v && g.moved) { body.scrollTop += v; update(g); } // 指を動かしはじめてから（長押しして離すだけでは送らない）
       g.raf = requestAnimationFrame(tick);
     };
     g.raf = requestAnimationFrame(tick);
@@ -263,7 +264,8 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
     setLift(null);
     const b = g.block;
     if (!save || !b || !g.o || !g.c) return;
-    if (g.selStart && !g.moved) { setSel(null); pressBlock(b); return; } // 選んだ四角を押しただけ
+    // 指を 8px 以上動かしていなければ保存しない。選んだ四角を押しただけなら、直すシートを開く
+    if (!g.moved) { if (g.selStart) { setSel(null); pressBlock(b); } return; }
     const date = days[g.c.di];
     if (date === b.date && g.c.from === g.o.from && g.c.to === g.o.to) return;
     commitMove(b, { date, from: g.c.from, to: g.c.to }, !!g.handle);

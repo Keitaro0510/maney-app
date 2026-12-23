@@ -74,10 +74,13 @@ function setView(view: CalView): void {
 const STEP_NAME: Record<CalView, string> = { list: '月', 1: '日', 3: '3日', 7: '週' };
 /** 選んだ日を n 日動かす。月をまたいだら、見ている月もその月にする */
 function goDays(n: number): void {
-  calStore.set(s => {
-    const ds = addDay(s.sel || defaultSel(s.y, s.m), n), y = Number(ds.slice(0, 4)), m = Number(ds.slice(5, 7)) - 1;
-    return { ...s, sel: ds, y, m, dir: Math.sign(y * 12 + m - (s.y * 12 + s.m)) };
-  });
+  const s = calStore.get();
+  selectDay(addDay(s.sel || defaultSel(s.y, s.m), n));
+}
+/** その日を選び、見ている月もその月にする（時間の枠で、月をまたぐ日を選んだ・払ったときも、題と月の表を合わせる） */
+function selectDay(ds: string): void {
+  const y = Number(ds.slice(0, 4)), m = Number(ds.slice(5, 7)) - 1;
+  calStore.set(s => ({ ...s, sel: ds, y, m, dir: Math.sign(y * 12 + m - (s.y * 12 + s.m)) }));
 }
 /** 前へ・次へ（一覧は1か月、ほかは表示の日数） */
 function calStep(dir: number): void {
@@ -266,8 +269,8 @@ export function CalendarSection() {
       <Seg id="cal-view" label="表示" value={s.view} onChange={setView}
         options={[{ value: 'list', label: '一覧' }, { value: '1', label: '1日' }, { value: '3', label: '3日' }, { value: '7', label: '週' }]} />
 
-      {s.view !== 'list' && ready && <TimeGrid view={s.view} sel={sel} partner={viewing ? s.partner?.data ?? EMPTY_CAL : null} onPick={pickDay}
-        onList={ds => { calStore.set(c => ({ ...c, sel: ds })); setView('list'); }} />}
+      {s.view !== 'list' && ready && <TimeGrid view={s.view} sel={sel} partner={viewing ? s.partner?.data ?? EMPTY_CAL : null} onPick={selectDay}
+        onList={ds => { selectDay(ds); setView('list'); }} />}
 
       {s.view === 'list' && !viewing && (
         <div className="s-acts cal-acts" id="cal-add-row">

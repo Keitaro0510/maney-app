@@ -51,6 +51,9 @@ test('動かす: 動かした量を15分きざみにし、長さを保って 0:0
   assert.deepEqual(moveSpan({ from: 610, to: 670 }, 8), { from: 625, to: 685 });
   assert.deepEqual(moveSpan({ from: 610, to: 670 }, 15), { from: 625, to: 685 });
   assert.deepEqual(moveSpan({ from: 610, to: 670 }, -7), { from: 610, to: 670 });
+  // 24時まである四角も、動かした量が 0 なら、そのまま（1px のずれで 23:29 などにしない）
+  assert.deepEqual(moveSpan({ from: 1410, to: 1440 }, 3), { from: 1410, to: 1440 });
+  assert.deepEqual(moveSpan({ from: 1080, to: 1440 }, -5), { from: 1080, to: 1440 });
   assert.deepEqual(moveSpan({ from: 1380, to: 1439 }, 60), { from: 1380, to: 1439 });
   assert.deepEqual(moveSpan({ from: 1320, to: 1380 }, 60), { from: 1379, to: 1439 });
   assert.deepEqual(moveSpan({ from: 30, to: 90 }, -60), { from: 0, to: 60 });
