@@ -546,3 +546,140 @@ test('CI: 幅 375px（小さめの iPhone）でも、見出しの行は1行に�
   expect(t.height).toBeLessThanOrEqual(48); // 「2026年」が下の行に落ちない
   expect(t.x + t.width).toBeLessThanOrEqual(b.x); // ボタンに重ならない
 });
+
+// ---------- 後回しにした軽い指摘（PR #293 の Deferred minors） ----------
+/** 週の時間の枠（1時間 46px）を、その時刻が見える所まで送る */
+const scrollWeek = (page, hour) => grid(page).locator('.cal-tg-b').evaluate((el, h) => { el.scrollTop = h * 46 - 40; }, hour);
+/** 指を離したことが届かなかったときのように、pointerdown だけを送る */
+const lostDown = (page, el) => el.evaluate(node => {
+  const r = node.getBoundingClientRect();
+  node.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 99, isPrimary: true, button: 0, clientX: r.x + r.width / 2, clientY: r.y + 8 }));
+});
+
+test('軽い指摘: 動かした予定の時刻は、シフトと同じく秒まで付けて送る', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  const sent = page.waitForRequest(r => r.url().includes('/rpc/apply_op') && (r.postData() ?? '').includes('飲み会'));
+  await drag(page, block(page, 'plan', '飲み会'), 0, 52);
+  const body = (await sent).postData();
+  expect(body).toContain('"start_time":"20:00:00"');
+  expect(body).toContain('"end_time":"22:30:00"');
+});
+
+test('軽い指摘: 週で選んだ30分の予定は、丸が四角の下にはみ出して44px の幅で押せ、上のほうを引くと動く', async ({ page }) => {
+  addPlan(5, '電話', '16:00', '16:30');
+  await openCal(page);
+  await view(page, '週').click();
+  await scrollWeek(page, 14.5);
+  await drag(page, block(page, 'plan', '電話'), 0, 0); // 長押しして離す → 選んだまま
+  await expect(block(page, 'plan', '電話')).toHaveClass(/\bsel\b/);
+  const b = await block(page, 'plan', '電話').boundingBox(), y = b.y + b.height + 6, cx = b.x + b.width / 2;
+  for (const dx of [-20, 0, 20]) {
+    expect(await page.evaluate(([x, yy]) => !!document.elementFromPoint(x, yy)?.closest('[data-hdl]'), [cx + dx, y])).toBe(true);
+  }
+  await drag(page, block(page, 'plan', '電話'), 0, 46, { hold: 0, top: 3 }); // 上のほうをつかむと、長さでなく時刻が変わる
+  await expect(toastBox(page)).toContainText('11/12(木) 17:00〜17:30 に動かしました');
+});
+
+test('軽い指摘: 選んだ四角を押しただけでは、影の四角を出さずに直すシートを開く', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 0);
+  await expect(block(page, 'plan', '飲み会')).toHaveClass(/\bsel\b/);
+  await page.evaluate(() => {
+    window.__ghost = false;
+    new MutationObserver(() => { if (document.querySelector('.cal-ghost')) window.__ghost = true; }).observe(document.body, { subtree: true, childList: true });
+  });
+  await block(page, 'plan', '飲み会').click();
+  await expect(page.locator('#plan-sheet')).toBeVisible();
+  expect(await page.evaluate(() => window.__ghost)).toBe(false);
+});
+
+test('軽い指摘: 週で日付の列を押すと、選んだ四角が外れる', async ({ page }) => {
+  await openCal(page);
+  await view(page, '週').click();
+  await scrollWeek(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 0);
+  await expect(block(page, 'plan', '飲み会')).toHaveClass(/\bsel\b/);
+  await grid(page).locator('.cal-dl[data-day="2026-11-13"]').click();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-13');
+  await expect(grid(page).locator('.cal-ev.sel')).toHaveCount(0);
+});
+
+test('軽い指摘: たたんだ月の表の隠れた行には、Tab や読み上げで入れない', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await expect.poll(() => foldH(page)).toBeLessThan(70);
+  const inert = ds => day(page, ds).evaluate(el => !!el.closest('[inert]'));
+  expect(await inert('2026-11-12')).toBe(false);
+  expect(await inert('2026-11-26')).toBe(true);
+  expect(await inert('2026-11-01')).toBe(true);
+  await page.locator('#cal-fold').click();
+  await expect.poll(() => foldH(page)).toBeGreaterThan(200);
+  expect(await inert('2026-11-26')).toBe(false);
+});
+
+test('軽い指摘: 止まってから速く払っても、次の日へ進む', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 15);
+  const body = await grid(page).locator('.cal-tg-b').boundingBox();
+  const y = body.y + body.height / 2, x = body.x + body.width - 60;
+  await page.mouse.move(x, y); await page.mouse.down();
+  await page.waitForTimeout(700); // 押したまま止まる（空いた所なので持ち上がらない）
+  for (let i = 1; i <= 3; i++) await page.mouse.move(x - i * 20, y); // 60px を速く
+  await page.mouse.up();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-13');
+});
+
+test('軽い指摘: 動きを減らす設定では、届かなかった払いも動かずに戻る', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 15);
+  const body = await grid(page).locator('.cal-tg-b').boundingBox();
+  const y = body.y + body.height / 2, x = body.x + body.width - 60;
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (let i = 1; i <= 5; i++) await page.mouse.move(x - i * 5, y); // 25px だけ（届かない）
+  await page.mouse.up();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-12');
+  expect(await grid(page).locator('.cal-tg-grid').evaluate(el => el.style.transition)).toBe('none');
+});
+
+test('軽い指摘: 指を離したことが届かなくても、次に押せば動かせる。アプリを隠すと持ち上げをやめる', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await lostDown(page, block(page, 'plan', '飲み会'));
+  await expect(grid(page).locator('.cal-ghost')).toHaveCount(1); // 長押しになって持ち上がったまま
+  await drag(page, block(page, 'plan', '飲み会'), 0, 52);
+  await expect(toastBox(page)).toContainText('11/12(木) 20:00〜22:30 に動かしました');
+  await expect(grid(page).locator('.cal-ghost')).toHaveCount(0);
+
+  // 選んだままだと押してすぐ持ち上がり、影は指が動くまで出ないので、いったん選ぶのをやめる
+  await page.mouse.click((await colOf(page, '2026-11-12').boundingBox()).x + 30, (await grid(page).locator('.cal-tg-b').boundingBox()).y + 20);
+  await expect(grid(page).locator('.cal-ev.sel')).toHaveCount(0);
+  await lostDown(page, block(page, 'plan', '飲み会'));
+  await expect(grid(page).locator('.cal-ghost')).toHaveCount(1);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(grid(page).locator('.cal-ghost')).toHaveCount(0);
+});
+
+test('軽い指摘: シフトを動かしたときも、隠した会社のカレンダーとの重なりを知らせる', async ({ page }) => {
+  await openCal(page);
+  await openShow(page);
+  await showRow(page, `[data-calendar-id="${A}"] [role="switch"]`).click();
+  await expect(showRow(page, `[data-calendar-id="${A}"] [role="switch"]`)).toHaveAttribute('aria-checked', 'false');
+  await closeShow(page);
+  await view(page, '3日').click();
+  await expect(grid(page)).toContainText('11月12日〜14日');
+  await scrollTo(page, 9);
+  const w = (await colOf(page, '2026-11-14').boundingBox()).width;
+  await drag(page, block(page, 'shift', 'カフェ'), -2 * w, 52); // 11/14 9〜13時 → 11/12 10〜14時（隠した仕事A の 13〜14時と重なる）
+  await expect(toastBox(page)).toContainText('11/12(木) 10:00〜14:00 に動かしました。仕事A の進みぐあいの共有と重なっています');
+});

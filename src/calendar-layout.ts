@@ -81,6 +81,19 @@ export function resizeEnd(o: { from: number; to: number }, delta: number): { fro
   return { from: o.from, to: Math.min(LAST_MIN, Math.max(o.from + STEP, o.to + snap(delta))) };
 }
 
+/** 払う速さ（px/ms。左がマイナス）。離す前の win ms の動きだけで測る（押したまま止まってから速く払っても届く） */
+export function flickSpeed(pts: readonly { x: number; t: number }[], now: number, win = 100): number {
+  const recent = pts.filter(p => now - p.t <= win);
+  if (recent.length < 2) return 0;
+  const a = recent[0], b = recent[recent.length - 1];
+  return (b.x - a.x) / Math.max(b.t - a.t, 1);
+}
+
+/** 払いが届いたか。幅の22%を超えたか、30px を超えて同じ向きに 0.5px/ms より速く払ったか */
+export function swipeGo(dx: number, w: number, speed: number): boolean {
+  return Math.abs(dx) > w * 0.22 || (Math.abs(dx) > 30 && Math.abs(speed) > 0.5 && Math.sign(speed) === Math.sign(dx));
+}
+
 /** 空いた所を押したときの枠。30分きざみの位置に1時間（始まりは 23:00 まで） */
 export function slotSpan(min: number): { from: number; to: number } {
   const from = Math.min(Math.max(0, Math.floor(min / 30) * 30), 23 * 60);

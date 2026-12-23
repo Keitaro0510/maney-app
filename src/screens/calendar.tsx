@@ -293,11 +293,16 @@ const cv = (c: string): CSSProperties => ({ '--c': c } as CSSProperties);
 const ROW_H = 54; // .cal-d の高さ
 const FOLD_PAD = 4; // タスクの印（.cal-tk）が上の端で切れないように、上に足す余白
 const FOLD_CUT = 6; // たたんだとき、下の行のタスクの印がのぞかないように、下の端を削る
+/** たたんだときに見える行（選んだ日の行。選んだ日がほかの月なら1行目） */
+const foldRow = (y: number, m: number, first: number, sel: string): number => {
+  const inMonth = sel.startsWith(toDS(y, m, 1).slice(0, 8));
+  return Math.floor((first + (inMonth ? Number(sel.slice(8, 10)) : 1) - 1) / 7);
+};
 
 /** 月の表をたたむ・広げる入れ物と、下のつまみ。つまみは指に 1:1 で動き、離したら速さか半分を超えたかで決める（emil:gestures） */
 function FoldBox({ s, sel, children }: { s: CalState; sel: string; children: ReactNode }) {
   const { first, dim } = monthGrid(s.y, s.m), rows = Math.ceil((first + dim) / 7);
-  const inMonth = sel.startsWith(toDS(s.y, s.m, 1).slice(0, 8)), row = Math.floor((first + (inMonth ? Number(sel.slice(8, 10)) : 1) - 1) / 7);
+  const row = foldRow(s.y, s.m, first, sel);
   const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; y0: number; p0: number; p: number; moved: boolean; ly: number; lt: number; v: number } | null>(null);
   const height = (p: number): number => ROW_H * (1 + (rows - 1) * p) + FOLD_PAD - FOLD_CUT * (1 - p);
@@ -369,6 +374,8 @@ function MonthGrid({ s, sel, onDay, onSwipe }: { s: CalState; sel: string; onDay
   const show = useShow(); // 表示のオン・オフ（D55 の3つ目）
 
   const cells: ReactNode[] = [];
+  // たたんでいるときは、見える1行のほかを Tab や読み上げで入れなくする
+  const shownRow = s.fold ? -1 : foldRow(y, m, first, sel);
   for (let i = 0; i < first; i++) cells.push(<span key={'e' + i} aria-hidden="true" />);
   for (let day = 1; day <= dim; day++) {
     const ds = toDS(y, m, day), w = (first + day - 1) % 7, holiday = getHoliday(ds), isT = ds === today;
@@ -398,6 +405,7 @@ function MonthGrid({ s, sel, onDay, onSwipe }: { s: CalState; sel: string; onDay
     const label = `${m + 1}月${day}日（${DAYS[w]}）${isT ? '・今日' : ''}${holiday ? `・${holiday}` : ''}${names.length ? '・' + names.join('と') + 'あり' : ''}${markLabel}`;
     cells.push(
       <button key={ds} type="button" className={cls} data-day={ds} aria-pressed={ds === sel} aria-label={label}
+        inert={shownRow >= 0 && Math.floor((first + day - 1) / 7) !== shownRow ? true : undefined}
         onClick={() => { if (Date.now() - swiped.current < 350) return; onDay(ds); }}>
         <span className="cn">{day}{mark}</span>
         <span className="cal-dots" aria-hidden="true">{[...kinds.map(([k]) => `var(--c-${k})`), ...works.map(c => calendarTone(c.color))].slice(0, 5).map((c, i) => <i key={i} style={cv(c)} />)}</span>
