@@ -295,3 +295,143 @@ test('写真: 時間の枠（1日・週）', async ({ page }) => {
   await scrollTo(page, 9);
   await shot(page, 'cal-week.png');
 });
+
+// ---------- 長押しで動かす・長さを変える・払う ----------
+const toastBox = page => page.locator('#ui-toast');
+const PLAN_ID = n => `${ID_HEAD}-0000-4000-8000-0000000003b${n}`;
+/** 11/12 に予定を1つ足す（時刻は 'HH:MM'） */
+const addPlan = (n, title, from, to) => runSql(`insert into public.plans (id, user_id, title, start_date, end_date, start_time, end_time, budget, done, memo, color, card_id, legacy_id, position)
+  values ('${PLAN_ID(n)}', :'uid', '${title}', '2026-11-12', '2026-11-12', '${from}', '${to}', 0, false, '', 'blue', null, null, 9);`, uid);
+/** マウスで、押す → hold ミリ秒待つ → 少しずつ動かす → 離す。まえに el の上の端から top px の所をつかむ */
+async function drag(page, el, dx, dy, { hold = 450, top = 12, steps = 10, release = true } = {}) {
+  const b = await el.boundingBox(), x = b.x + b.width / 2, y = b.y + Math.min(top, b.height / 2);
+  await page.mouse.move(x, y); await page.mouse.down();
+  if (hold) await page.waitForTimeout(hold);
+  for (let i = 1; i <= steps; i++) await page.mouse.move(x + (dx * i) / steps, y + (dy * i) / steps);
+  if (release) await page.mouse.up();
+}
+
+test('動かす: 「飲み会」を長押しで1時間下へ動かすと知らせが出て、読み込み直しても動いたまま', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 52);
+  await expect(toastBox(page)).toContainText('11/12(木) 20:00〜22:30 に動かしました');
+  await expect(block(page, 'plan', '飲み会')).toHaveAttribute('aria-label', /20:00〜22:30/);
+  await expect(page.locator('#plan-sheet')).toBeHidden(); // 動かしたあとは、直すシートを開かない
+  await page.reload(); await settle(page); await closeAll(page); await page.locator('#nav-cal').click(); await settle(page);
+  await expect(block(page, 'plan', '飲み会')).toHaveAttribute('aria-label', /20:00〜22:30/);
+  await view(page, '一覧').click();
+  await expect(content(page)).toContainText('20:00〜22:30');
+});
+
+test('動かす: 「元に戻す」で前の時刻に戻る', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 52);
+  await toastBox(page).getByRole('button', { name: '元に戻す' }).click();
+  await expect(block(page, 'plan', '飲み会')).toHaveAttribute('aria-label', /19:00〜21:30/);
+});
+
+test('動かす: 長押しせずに縦へ送っただけでは、時刻は変わらず、直すシートも開かない', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 60, { hold: 0 });
+  await page.waitForTimeout(500);
+  await expect(block(page, 'plan', '飲み会')).toHaveAttribute('aria-label', /19:00〜21:30/);
+  await expect(toastBox(page)).toHaveCount(0);
+  await expect(page.locator('#plan-sheet')).toBeHidden();
+});
+
+test('長さ: 長押しで選んだ「飲み会」の丸を30分ぶん下へ引くと、終わりだけ変わる', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 0); // 長押しして、動かさずに離す → 選んだまま
+  await expect(block(page, 'plan', '飲み会')).toHaveClass(/\bsel\b/);
+  await expect(page.locator('#plan-sheet')).toBeHidden();
+  const hdl = grid(page).locator('.cal-hdl');
+  const hb = await hdl.boundingBox();
+  expect(hb.width).toBeGreaterThanOrEqual(44);
+  expect(hb.height).toBeGreaterThanOrEqual(22);
+  await drag(page, hdl, 0, 26, { hold: 0 });
+  await expect(toastBox(page)).toContainText('11/12(木) 19:00〜22:00 にしました');
+  // ほかを押すと外れる
+  await page.mouse.click((await colOf(page, '2026-11-12').boundingBox()).x + 30, (await grid(page).locator('.cal-tg-b').boundingBox()).y + 20);
+  await expect(grid(page).locator('.cal-ev.sel')).toHaveCount(0);
+});
+
+test('動かす: 3日でカフェのシフトを右へ1列動かすと、次の日のシフトになる', async ({ page }) => {
+  await openCal(page);
+  await view(page, '3日').click();
+  await day(page, '2026-11-13').click();
+  await expect(grid(page)).toContainText('11月13日〜15日');
+  await scrollTo(page, 9);
+  const w = (await colOf(page, '2026-11-14').boundingBox()).width;
+  await drag(page, block(page, 'shift', 'カフェ'), w, 0);
+  await expect(toastBox(page)).toContainText('11/15(日) 9:00〜13:00 に動かしました');
+  await expect(block(page, 'shift', 'カフェ')).toHaveAttribute('aria-label', /11月15日 9:00〜13:00/);
+});
+
+test('動かす: 隠した会社のカレンダーとの重なりも知らせる', async ({ page }) => {
+  addPlan(1, '打ち合わせ', '11:00', '12:00');
+  await openCal(page);
+  await openShow(page);
+  await showRow(page, `[data-calendar-id="${A}"] [role="switch"]`).click();
+  await expect(showRow(page, `[data-calendar-id="${A}"] [role="switch"]`)).toHaveAttribute('aria-checked', 'false');
+  await closeShow(page);
+  await oneDay(page);
+  await scrollTo(page, 10.5);
+  await expect(block(page, 'copy', '進みぐあいの共有')).toHaveCount(0);
+  await drag(page, block(page, 'plan', '打ち合わせ'), 0, 104);
+  await expect(toastBox(page)).toContainText('11/12(木) 13:00〜14:00 に動かしました。仕事A の進みぐあいの共有と重なっています');
+});
+
+test('動かす: 会社の予定は長押ししても動かず、見るだけと知らせる', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page, '2026-11-14');
+  await scrollTo(page, 9);
+  await drag(page, block(page, 'copy', '定例'), 0, 52);
+  await expect(toastBox(page)).toContainText('会社の予定は、ここでは動かせません（見るだけ）');
+  await expect(page.locator('#cal-peek')).toBeHidden();
+  await expect(block(page, 'copy', '定例')).toHaveAttribute('aria-label', /10:00〜11:00/);
+});
+
+test('動かす: 10:10〜11:10 の予定は、動かした量だけ（15分）動く', async ({ page }) => {
+  addPlan(2, '面談', '10:10', '11:10');
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 9.5);
+  await drag(page, block(page, 'plan', '面談'), 0, 13);
+  await expect(toastBox(page)).toContainText('11/12(木) 10:25〜11:25 に動かしました');
+});
+
+test('払う: 時間の枠を左へ払うと次の日、右へ払うと前の日', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 15);
+  const body = await grid(page).locator('.cal-tg-b').boundingBox();
+  const y = body.y + body.height / 2, x = body.x + body.width - 40;
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x - i * 25, y);
+  await page.mouse.up();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-13');
+  await expect(grid(page)).toContainText('11月13日（金）');
+  await expect(grid(page).locator('.cal-slot')).toHaveCount(0); // 払ったあとは、空いた所の枠を出さない
+  await page.mouse.move(body.x + 40, y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(body.x + 40 + i * 25, y);
+  await page.mouse.up();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-12');
+});
+
+test('写真: 持ち上げている途中', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 30, { release: false });
+  await page.waitForTimeout(300);
+  await shot(page, 'cal-drag.png');
+  await page.mouse.up();
+});

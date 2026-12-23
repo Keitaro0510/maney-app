@@ -198,3 +198,12 @@
 /* 見るだけのシート */
 .cal-peek-card .cal-show-dot{background:var(--c)}
 .cal-peek-from{color:var(--label-2)}
+/* 選んだ四角・持ち上げた四角（D55 の3つ目。見本の .ev.sel・.ghost・.hdl）。影の四角の位置は calendar-time.tsx が直接書く（指に 1:1） */
+.cal-grid{touch-action:pan-y}
+.cal-ev.sel{outline:2px solid #fff;outline-offset:1px;z-index:3;touch-action:none}
+.cal-ev.src{opacity:.3}
+.cal-ghost{z-index:6;outline:2px solid #fff;outline-offset:1px;pointer-events:none;transition:transform .16s var(--out),box-shadow .16s}
+.cal-ghost.lift{transform:scale(1.04);box-shadow:0 12px 26px rgba(0,0,0,.4)}
+.cal-hdl{position:absolute;left:50%;bottom:0;width:44px;height:22px;margin-left:-22px;touch-action:none;display:block}
+.cal-hdl::after{content:"";position:absolute;left:50%;bottom:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c)}
+@media (prefers-reduced-motion:reduce){.cal-ghost{transition:none}.cal-ghost.lift{transform:none;box-shadow:none}}
