@@ -9,22 +9,24 @@ import { saveRows, currentRows, rowsOf, currentSettings, userKey } from '../sync
 import { stepOf, addDay, type CalView } from '../calendar-layout.ts';
 import { withdrawalsOn } from '../withdrawals.ts';
 import { viaOf } from '../proposals.ts';
-import { getToday, getNow, gY, gM, gD, toDS, addM, ds2d, monthDay, fmtMD, DAYS, hhmm } from '../dates.ts';
+import { getToday, getNow, gY, gM, toDS, addM, ds2d, monthDay, fmtMD, DAYS, hhmm } from '../dates.ts';
 import { followMonth } from '../clock.ts';
 import { toast } from '../ui.ts';
 import * as MoneyTasks from '../tasks.ts';
 import { taskRows, planRows, openTaskSheet, openNewTaskSheet } from './tasks.tsx';
-import { allJobs, allShifts, jobName, monthShifts, jobPayDay, jobCloseDayNum, getActualSalary, totalShiftIncForJob, calcShiftInc } from '../shifts.ts';
-import { monthlyRowsIn, monthlyPayLabel } from './monthly.tsx';
+import { allJobs, allShifts, jobName, monthShifts, jobPayDay, jobCloseDayNum, calcShiftInc } from '../shifts.ts';
+import { monthlyRowsIn } from './monthly.tsx';
 import { plansOnDay, planTimeOnDay, hm2min, planGroup, updatePlan } from '../plans.ts';
 import { ledgerEntries, onDay, payLabel } from '../ledger.ts';
-import { allCards, cardCloseDay, cardBillAmount, cardCycleForBillMonth, getActualCard } from '../cards.ts';
+import { allCards, cardCloseDay, cardBillAmount } from '../cards.ts';
 import { jobColorById, planColor, calendarTone } from '../palette.ts';
 import { calendarStore } from '../calendars.ts';
 import { ensureHolidays, getHoliday } from '../holidays.ts';
 import { openPlanModal, openPlanEdit } from './plans.tsx';
 import { openShiftModal } from './shift.tsx';
 import { openLedgerModal, openLdgEdit } from './ledger.tsx';
+import { moneyOnDay } from './calendar-money.ts';
+import { TimeGrid } from './calendar-time.tsx';
 import { useShow, getShow, openShowSheet } from './calendar-show.tsx';
 import {
   listShares, fetchSharedCalendar, sharedPlansOnDay, sharedPlanTime, sharedShiftsOnDay, sharedShiftTime,
@@ -230,7 +232,7 @@ export function CalendarSection() {
   };
 
   return (
-    <Page title={`${s.m + 1}月`} scrollRef={scrollRef}>
+    <Page title={`${s.m + 1}月`} scrollRef={scrollRef} className={s.view === 'list' ? '' : 'cal-fit'}>
       <LargeTitle id="cal-title" sub={`${s.y}年`} right={<>
         <GlassPill onClick={calToday} id="cal-today">今日</GlassPill>
         <GlassButton small icon="back" label={`前の${STEP_NAME[s.view]}`} onClick={() => calStep(-1)} id="cal-prev" />
@@ -262,7 +264,8 @@ export function CalendarSection() {
       <Seg id="cal-view" label="表示" value={s.view} onChange={setView}
         options={[{ value: 'list', label: '一覧' }, { value: '1', label: '1日' }, { value: '3', label: '3日' }, { value: '7', label: '週' }]} />
 
-      {s.view !== 'list' && <section className="s-panel cal-grid" id="cal-grid" aria-label="時間の枠" />}
+      {s.view !== 'list' && ready && <TimeGrid view={s.view} sel={sel} partner={viewing ? s.partner?.data ?? EMPTY_CAL : null} onPick={pickDay}
+        onList={ds => { calStore.set(c => ({ ...c, sel: ds })); setView('list'); }} />}
 
       {s.view === 'list' && !viewing && (
         <div className="s-acts cal-acts" id="cal-add-row">
@@ -284,6 +287,7 @@ const cv = (c: string): CSSProperties => ({ '--c': c } as CSSProperties);
 // ---------- 月の表のたたみ（D55 の3つ目。見本 calendar-views-mock.html の fold） ----------
 const ROW_H = 54; // .cal-d の高さ
 const FOLD_PAD = 4; // タスクの印（.cal-tk）が上の端で切れないように、上に足す余白
+const FOLD_CUT = 6; // たたんだとき、下の行のタスクの印がのぞかないように、下の端を削る
 
 /** 月の表をたたむ・広げる入れ物と、下のつまみ。つまみは指に 1:1 で動き、離したら速さか半分を超えたかで決める（emil:gestures） */
 function FoldBox({ s, sel, children }: { s: CalState; sel: string; children: ReactNode }) {
@@ -291,7 +295,7 @@ function FoldBox({ s, sel, children }: { s: CalState; sel: string; children: Rea
   const inMonth = sel.startsWith(toDS(s.y, s.m, 1).slice(0, 8)), row = Math.floor((first + (inMonth ? Number(sel.slice(8, 10)) : 1) - 1) / 7);
   const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; y0: number; p0: number; p: number; moved: boolean; ly: number; lt: number; v: number } | null>(null);
-  const height = (p: number): number => ROW_H * (1 + (rows - 1) * p) + FOLD_PAD;
+  const height = (p: number): number => ROW_H * (1 + (rows - 1) * p) + FOLD_PAD - FOLD_CUT * (1 - p);
   const shift = (p: number): string => `translateY(${-row * ROW_H * (1 - p)}px)`;
   const place = (p: number): void => {
     if (box.current) box.current.style.height = `${height(p)}px`;
@@ -461,45 +465,14 @@ function PlanPrep({ planId, title }: { planId: string; title: string }) {
 
 // 選んだ日のできごとを集める（自分のカレンダー）
 function buildDay(ds: string): AgItem[] {
-  const d = ds2d(ds), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
   const rows = currentRows();
-  const shifts = allShifts().filter(s => s.date === ds), jobs = allJobs(), lds = onDay(ledgerEntries(rows), ds), wdList = withdrawalsOn(rowsOf('withdrawals'), ds),
-    plans = plansOnDay(rowsOf('plans'), ds), fcList = monthlyRowsIn(y, m).filter(fc => monthDay(y, m, fc.day) === day);
+  const shifts = allShifts().filter(s => s.date === ds), jobs = allJobs(), lds = onDay(ledgerEntries(rows), ds), plans = plansOnDay(rowsOf('plans'), ds);
   const items: AgItem[] = [];
   const show = getShow(); // 表示のオン・オフ（D55 の3つ目）。お金を切っても、家計簿の記録は残す
   const money = (node: ReactNode): void => { if (show.money) items.push({ rank: 2, min: 0, count: true, node }); };
   const MONEY = 'var(--c-money)';
 
-  jobs.forEach(job => {
-    const jPayD = monthDay(y, m, jobPayDay(job)), jShimeD = jobCloseDayNum(job, y, m);
-    if (day === jPayD) {
-      const sm = addM(y, m, -1);
-      const act = getActualSalary(job.id, sm.y, sm.m);
-      const si = act ? act.actual_amount : totalShiftIncForJob(job.id, sm.y, sm.m);
-      const actVia = act ? viaOf(rows, 'salary_actuals', act.id) : ''; // 実額を Claude・Muse の提案で確定したなど（D46）
-      if (si > 0) money(<AgRow color={MONEY} title={job.name} sub={join('給料の入金', act && '実額', actVia)} amt={'+' + yen(si)} amtIn />);
-    }
-    if (day === jShimeD && day !== jPayD) money(<AgRow color={MONEY} title={job.name} sub="バイトの締め日" />);
-  });
-  allCards().forEach(card => {
-    const cl = cardCloseDay(card, y, m), billD = monthDay(y, m, card.bill_day);
-    if (!card.deleted_at && day === cl) {
-      const billM = addM(y, m, 1);
-      const isPending = new Date(y, m, cl) >= new Date(gY(), gM(), gD());
-      money(<AgRow color={MONEY} title={card.name} sub={join('カードの締め日', isPending && '集計中', `${billM.m + 1}月${monthDay(billM.y, billM.m, card.bill_day)}日に引き落とし`)} />);
-    }
-    if (day === billD) {
-      const actual = getActualCard(card.id, y, m);
-      const billCycle = cardCycleForBillMonth(card, y, m);
-      const amt = actual ? actual.actual_amount : billCycle.amount;
-      if (card.deleted_at && !amt) return; // 削除したカードは、引き落とす分があるときだけ出す
-      const isFuture = new Date(y, m, billD) > new Date(gY(), gM(), gD());
-      const actualVia = actual ? viaOf(rows, 'card_bill_actuals', actual.id) : ''; // 実額を Muse の提案で入れたなど（D46）
-      money(<AgRow color={MONEY} title={card.name} sub={join(isFuture ? 'カードの引き落とし予定日' : 'カードの引き落とし日', actual && '実額', actualVia, `${fmtMD(billCycle.cs)}〜${fmtMD(billCycle.ce)} の利用分`)} amt={'−' + yen(amt)} />);
-    }
-  });
-  fcList.forEach(fc => money(<AgRow color={MONEY} title={fc.name} sub={`毎月のお金・${monthlyPayLabel(fc)}`} amt={(fc.kind === 'income' ? '+' : '−') + yen(fc.amount)} amtIn={fc.kind === 'income'} />));
-  wdList.forEach(w => money(<AgRow color={MONEY} title="現金を引き出し" sub="ATM" amt={'−' + yen(w.amount)} />));
+  moneyOnDay(ds).forEach(it => money(<AgRow color={MONEY} title={it.title} sub={it.sub} amt={it.amount === null ? undefined : (it.income ? '+' : '−') + yen(it.amount)} amtIn={it.income} />));
 
   if (show.plan) plans.forEach(p => {
     const t = planTimeOnDay(p, ds);

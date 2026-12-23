@@ -1,7 +1,7 @@
 // 予定表の日・週の画面（D55 の3つ目）: 表示のオン・オフ・一覧と時間の枠の切り替え・月の表のたたみ・時間の枠・長押しで動かす
 // 会社のカレンダーの種は、このファイルで持つ（ほかのファイルの種データ seed.sql には入れない）
 import { test, expect } from '@playwright/test';
-import { open, settle, closeAll, reseed, runSql, ID_HEAD } from './helpers.mjs';
+import { open, settle, closeAll, reseed, runSql, shot, ID_HEAD } from './helpers.mjs';
 
 const CAFE = `${ID_HEAD}-0000-4000-8000-0000000000b1`, A = `${ID_HEAD}-0000-4000-8000-000000000b01`, B = `${ID_HEAD}-0000-4000-8000-000000000b02`;
 // 11/12 は「飲み会」19:00〜21:30（seed.sql）。11/14 はカフェのシフト 9〜13時と、仕事A の定例 10〜11時・仕事B 12〜13時。仕事B は 11/2〜11/15 まで入っている
@@ -175,4 +175,123 @@ test('たたんだ月の表を横に払うと、選んだ日が7日動く', asyn
   for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + box.width - 30 - i * 25, y);
   await page.mouse.up();
   await expect(picked(page)).toHaveAttribute('data-day', '2026-11-19');
+});
+
+// ---------- 時間の枠（見る・押す） ----------
+const grid = page => page.locator('#cal-grid');
+const block = (page, kind, text) => grid(page).locator(`[data-block="${kind}"]`, { hasText: text });
+const inner = page => grid(page).locator('.cal-tg-in');
+const colOf = (page, ds) => grid(page).locator(`.cal-col[data-day="${ds}"]`);
+const oneDay = async (page, ds) => {
+  await view(page, '1日').click();
+  if (ds) await day(page, ds).click();
+  await expect(grid(page)).toBeVisible();
+};
+/** 時間の枠の中を、その時刻が見える所まで送る */
+const scrollTo = (page, hour) => grid(page).locator('.cal-tg-b').evaluate((el, h) => { el.scrollTop = h * 52 - 40; }, hour);
+
+test('時間の枠: 1日は「飲み会」の四角が19時の所にあり、終日の段にタスクが出る', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await expect(grid(page)).toContainText('11月12日（木）・今日');
+  const b = await block(page, 'plan', '飲み会').boundingBox(), top = (await inner(page).boundingBox()).y;
+  expect(Math.abs(b.y - top - 19 * 52)).toBeLessThan(3);
+  await expect(block(page, 'plan', '飲み会')).toHaveAttribute('aria-label', /予定・飲み会・11月12日 19:00〜21:30。長押しで動かせます/);
+  await expect(grid(page).locator('[data-chip]', { hasText: '家賃の振込' })).toBeVisible();
+  // 一覧に戻せる
+  await view(page, '一覧').click();
+  await expect(content(page)).toContainText('飲み会');
+});
+
+test('時間の枠: 11/14 は会社の予定とカフェのシフトが横に並ぶ。押すと、直すシート・見るだけのシートが開く', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page, '2026-11-14');
+  const col = (await colOf(page, '2026-11-14').boundingBox()).width;
+  const cafe = await block(page, 'shift', 'カフェ').boundingBox(), teirei = await block(page, 'copy', '定例').boundingBox();
+  expect(teirei.width).toBeLessThan(col * 0.6);
+  expect(Math.abs(cafe.x - teirei.x)).toBeGreaterThan(20);
+  await expect(block(page, 'copy', '予定あり')).toBeVisible();
+  await expect(grid(page).locator('[data-band]')).toHaveCount(0);
+
+  await block(page, 'copy', '定例').click();
+  await expect(page.locator('#cal-peek')).toBeVisible();
+  await expect(page.locator('#cal-peek')).toContainText('定例');
+  await expect(page.locator('#cal-peek')).toContainText('10:00〜11:00');
+  await expect(page.locator('#cal-peek')).toContainText('仕事A');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#cal-peek')).toBeHidden();
+
+  await block(page, 'shift', 'カフェ').click();
+  await expect(page.locator('#shift-edit-sheet')).toBeVisible();
+  await expect(page.locator('#se-date')).toHaveValue('2026-11-14');
+});
+
+test('時間の枠: カフェに結び付けた仕事A では、シフトは後ろの帯になり、会議は押しのけられない', async ({ page }) => {
+  runSql(`update public.calendars set job_id = '${CAFE}' where id = '${A}';`, uid);
+  await openCal(page);
+  await oneDay(page, '2026-11-14');
+  const col = (await colOf(page, '2026-11-14').boundingBox()).width;
+  await expect(grid(page).locator('[data-band]')).toHaveCount(1);
+  await expect(grid(page).locator('[data-block="shift"]')).toHaveCount(0);
+  expect((await block(page, 'copy', '定例').boundingBox()).width).toBeGreaterThan(col * 0.8);
+  await grid(page).locator('[data-band]').click();
+  await expect(page.locator('#shift-edit-sheet')).toBeVisible();
+});
+
+test('時間の枠: 予定を押すと直すシート。空いた所は1回目で枠、2回目でその時刻の予定のシート', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await block(page, 'plan', '飲み会').click();
+  await expect(page.locator('#plan-sheet')).toBeVisible();
+  await expect(page.locator('#plan-sheet')).toContainText('予定を直す');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#plan-sheet')).toBeHidden();
+
+  await scrollTo(page, 15);
+  const c = await colOf(page, '2026-11-12').boundingBox(), top = (await inner(page).boundingBox()).y;
+  await page.mouse.click(c.x + c.width / 2, top + 15 * 52 + 20);
+  await expect(grid(page).locator('.cal-slot')).toContainText('新しい予定');
+  await expect(grid(page).locator('.cal-slot')).toContainText('15:00〜16:00');
+  await grid(page).locator('.cal-slot').click();
+  await expect(page.locator('#plan-sheet')).toBeVisible();
+  await expect(page.locator('#plan-sheet')).toContainText('予定を追加');
+  await expect(page.locator('#plan-time-start')).toHaveValue('15:00');
+  await expect(page.locator('#plan-time-end')).toHaveValue('16:00');
+  await expect(page.locator('#plan-sheet')).toContainText('11/12');
+});
+
+test('時間の枠: 見出しの「＋」から、予定・シフト・支出を足せる', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await page.locator('#cal-grid-add').click();
+  await expect(page.locator('#cal-add-sheet')).toBeVisible();
+  await expect(page.locator('#cal-add-sheet button[data-add]')).toHaveCount(3);
+  await page.locator('#cal-add-sheet [data-add="shift"]').click();
+  await expect(page.locator('#cal-add-sheet')).toBeHidden();
+  await expect(page.locator('#shift-sheet')).toBeVisible();
+  await expect(page.locator('#shift-sheet')).toContainText('11/12');
+});
+
+test('時間の枠: 週は7列と日付の列。貼っていない日がある週は知らせる', async ({ page }) => {
+  await openCal(page);
+  await view(page, '週').click();
+  await expect(grid(page)).toContainText('11月8日〜14日');
+  await expect(grid(page).locator('.cal-col')).toHaveCount(7);
+  await expect(grid(page).locator('.cal-dl')).toHaveCount(7);
+  await expect(grid(page)).not.toContainText('まだ入っていません');
+  await grid(page).locator('.cal-dl[data-day="2026-11-10"]').click();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-10');
+  await page.locator('#cal-next').click();
+  await expect(grid(page)).toContainText('11月15日〜21日');
+  await expect(grid(page)).toContainText('仕事B は 11/16 から先が、まだ入っていません');
+});
+
+test('写真: 時間の枠（1日・週）', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 9);
+  await shot(page, 'cal-day.png');
+  await view(page, '週').click();
+  await scrollTo(page, 9);
+  await shot(page, 'cal-week.png');
 });

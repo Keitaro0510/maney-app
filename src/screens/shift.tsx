@@ -607,7 +607,8 @@ function ShiftAddSheet() {
 
 // ---------- シフトを直す（一覧の行を押す。日付・時刻・休憩・交通費・バイト先を直す、消す） ----------
 const editStore = createStore<SheetState<{ id: string | null }>>({ open: false, seq: 0, params: { id: null } });
-function openShiftEdit(id: string): void { editStore.set(s => ({ open: true, seq: s.seq + 1, params: { id } })); }
+/** シフトを直すシートを開く（カレンダーの時間の枠からも。D55 の3つ目） */
+export function openShiftEdit(id: string): void { editStore.set(s => ({ open: true, seq: s.seq + 1, params: { id } })); }
 const closeShiftEdit = (): void => editStore.set(s => (s.open ? { ...s, open: false } : s));
 
 type EditState = ShiftFields & { date: string };

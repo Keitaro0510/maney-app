@@ -20,15 +20,15 @@ const findPlan = (id: string | null): PlanRow | undefined => (id ? rowsOf('plans
 // ---------- 入力のシート ----------
 // multi=新しい予定（日付をいくつでも選ぶ）、single・range=直すとき（1日・前からある連続の予定）
 type PlanDateMode = 'multi' | 'single' | 'range';
-type PlanParams = { ds?: string; id: string | null };
+type PlanParams = { ds?: string; id: string | null; time?: { start: string; end: string } };
 const planStore = createStore<ModalOpen<PlanParams>>({ open: false, seq: 0, params: { id: null } });
 // 右上の ✓（シートの上のバー）は、入力の中身（PlanForm）が持つ。押せるか・押したときの保存を、ここで受け渡す
 const validStore = createStore(false);
 const saveRef: { current: () => void } = { current: () => {} };
 
-/** 新しい予定を足すシートを開く。ds を渡すと、その日を選んだ状態で開く */
-export function openPlanModal(ds?: string): void {
-  planStore.set(s => ({ open: true, seq: s.seq + 1, params: { ds, id: null } }));
+/** 新しい予定を足すシートを開く。ds を渡すと、その日を選んだ状態で開く。time を渡すと、終日でなくその時刻で開く（時間の枠の空いた所。D55 の3つ目） */
+export function openPlanModal(ds?: string, time?: { start: string; end: string }): void {
+  planStore.set(s => ({ open: true, seq: s.seq + 1, params: { ds, id: null, time } }));
 }
 /** 予定を直すシートを開く（もうなければ開かない） */
 export function openPlanEdit(id: string): void {
@@ -66,10 +66,10 @@ function PlanForm({ p }: { p: PlanParams }) {
   const [memo, setMemo] = useState(edit?.memo || '');
   const [color, setColor] = useState(edit?.color || 'pink');
   const [cardId, setCardId] = useState<string | null>(edit ? edit.card_id : null); // null=現金・口座、ほかはカードの行の id
-  // 新しい予定は、はじめは終日
-  const [allDay, setAllDay] = useState(edit ? !edit.start_time : true);
-  const [timeStart, setTimeStart] = useState(edit ? hhmm(edit.start_time) : '');
-  const [timeEnd, setTimeEnd] = useState(edit ? hhmm(edit.end_time) : '');
+  // 新しい予定は、はじめは終日（時間の枠の空いた所から開いたときは、その時刻）
+  const [allDay, setAllDay] = useState(edit ? !edit.start_time : !p.time);
+  const [timeStart, setTimeStart] = useState(edit ? hhmm(edit.start_time) : p.time?.start || '');
+  const [timeEnd, setTimeEnd] = useState(edit ? hhmm(edit.end_time) : p.time?.end || '');
   // 日付をいくつでも選ぶカレンダー（新しい予定。シフトと同じ作り。カレンダーで選んだ日から開いたときは、その日を選んだ状態で）
   const [days, setDays] = useState<Set<string>>(() => new Set([start]));
   const [month, setMonth] = useState(() => ymOf(start));
