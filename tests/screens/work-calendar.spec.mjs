@@ -357,17 +357,35 @@ test('ここに貼る: 期間を変えたあとで別の週に貼りかえたら
   await expect(page.locator('#paste-to')).toHaveValue('2026-11-25');
 });
 
-test('ここに貼る: つながらなければ入れ替えず、貼った文を残す', async ({ page }) => {
+test('ここに貼る: 答えが届かなければ、入ったかどうか分からないと知らせる。断られたら理由を出す。どちらも貼った文を残す', async ({ page }) => {
   await open(page); await closeAll(page); await openWork(page);
   await openPaste(page, B, 'ここに貼る');
   await paste(page).fill('11/16 10:00-11:00');
-  await page.route('**/rpc/replace_calendar_events', r => r.abort());
+  // 入ったあとで、答えだけが届かなかった
+  await page.route('**/rpc/replace_calendar_events', async r => { await r.fetch(); await r.abort(); });
   await go(page).click();
-  await expect(page.locator('#paste-err')).toHaveText('入れ替えられませんでした。通信できるところで、もう一度試してください');
+  await expect(page.locator('#paste-err')).toHaveText('入ったかどうか分かりません。通信できるところで、もう一度押してください（2回押しても、同じ中身になるだけです）');
+  await expect(paste(page)).toHaveValue('11/16 10:00-11:00');
+  await page.unroute('**/rpc/replace_calendar_events');
+  await page.route('**/rpc/replace_calendar_events', r => r.fulfill({ status: 400, json: { code: '22023', message: '期間が正しくありません', details: null, hint: null } }));
+  await go(page).click();
+  await expect(page.locator('#paste-err')).toHaveText('入れ替えられませんでした（期間が正しくありません）');
   await expect(paste(page)).toHaveValue('11/16 10:00-11:00');
   await page.unroute('**/rpc/replace_calendar_events');
   await go(page).click();
   await expect(page.locator('#paste-sheet')).toContainText('入れ替えました');
+});
+
+test('ここに貼る: 31日より前と1年より先の日は入れない。半年より先の日には年を付ける', async ({ page }) => {
+  await open(page); await closeAll(page); await openWork(page);
+  await openPaste(page, B, 'ここに貼る');
+  await paste(page).fill('2025/11/16 10:00-11:00'); // 年を書いた去年の日
+  await expect(page.locator('#paste-why')).toHaveText('入れ替えられるのは、31日前から1年後までの日です');
+  await expect(go(page)).toBeDisabled();
+  await paste(page).fill('2027/9/1 10:00-11:00');
+  await expect(page.locator('#paste-sheet .pl dt')).toHaveText(['2027/9/1(水)']);
+  await expect(page.locator('#paste-why')).toHaveText('2027/9/1(水)〜2027/9/1(水) に、この1件を入れます。');
+  await expect(go(page)).toBeEnabled();
 });
 
 test('お願い文とページの場所をコピーできる。お願い文は、保存する範囲に合わせる', async ({ page, context }) => {
@@ -427,6 +445,53 @@ test('PC で貼る: 開き直しても同じ番号。PC で入れ替わったら
   await openWork(page); await openPaste(page, B);
   await expect(code(page)).toHaveText(/^[0-9A-Z]{8}$/);
   expect(await code(page).textContent()).not.toBe(first);
+});
+
+test('PC で貼る: 別の端末で新しい番号を出したら、前の番号は使えないと知らせる', async ({ page }) => {
+  await open(page); await closeAll(page); await openWork(page);
+  await openPaste(page, B);
+  await expect(code(page)).toHaveText(/^[0-9A-Z]{8}$/);
+  const first = await code(page).textContent();
+  // 別の端末で、同じカレンダーの番号を出した
+  runSql("update private.paste_codes set issue_id = gen_random_uuid(), code_hash = sha256(uuid_send(gen_random_uuid())), expires_at = now() + interval '10 minutes' where user_id = :'uid';", uid);
+  await expect(page.locator('#paste-left')).toHaveText('別の端末で新しい番号を出したので、使えなくなりました', { timeout: 9000 }); // 5秒ごとに確かめる
+  await expect(code(page)).toHaveClass(/off/);
+  await page.locator('#paste-new').click();
+  await expect(page.locator('#paste-left')).toContainText('1回だけ使えます');
+  expect(await code(page).textContent()).not.toBe(first);
+});
+
+test('PC で貼る: アプリを開き直しても、少し前に PC で入れ替えた結果を先に出す。前の結果なら新しい番号を出す', async ({ page }) => {
+  await open(page); await closeAll(page); await openWork(page);
+  await openPaste(page, B);
+  await expect(code(page)).toHaveText(/^[0-9A-Z]{8}$/);
+  const used = ago => runSql(`update private.paste_codes set used_at = now() - interval '${ago}', result = '{"from":"2026-11-16","to":"2026-11-20","deleted":4,"inserted":1}' where user_id = :'uid';`, uid);
+  const reopen = async () => {
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('home-spendable')?.textContent !== '¥0');
+    await settle(page); await closeAll(page); await openWork(page);
+  };
+  // 番号を出したあとアプリが閉じられ、その間に PC で入れ替わった
+  used('3 minutes'); await reopen();
+  let asked = 0;
+  await page.route('**/rpc/create_paste_code', r => { asked++; return r.continue(); });
+  await openPaste(page, B);
+  const sheet = page.locator('#paste-sheet');
+  await expect(sheet).toContainText('11/16(月)〜11/20(金) を入れ替えました');
+  await expect(sheet).toContainText('仕事B・前の4件 → 1件');
+  expect(asked).toBe(0); // 結果を消してしまうので、番号は出さない
+  // 1度見たら、次は新しい番号
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await openPaste(page, B);
+  await expect(code(page)).toHaveText(/^[0-9A-Z]{8}$/);
+  expect(asked).toBe(1);
+  // 前の結果（30分より前）は出さない
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  used('40 minutes'); await reopen();
+  await openPaste(page, B);
+  await expect(code(page)).toHaveText(/^[0-9A-Z]{8}$/);
 });
 
 test('PC で貼る: 時間が切れたら、新しい番号を出せる。出せないときは知らせる', async ({ page }) => {

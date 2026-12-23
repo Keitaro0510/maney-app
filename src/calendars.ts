@@ -150,35 +150,47 @@ export async function replaceEvents(id: string, from: string, to: string, events
   const calendar = calendarStore.get().data?.calendars.find(c => c.id === id);
   if (!calendar) return { error: GONE };
   const sent = calendar.store_level === 'title' ? events : events.map(e => ({ ...e, title: null }));
-  const { data, error } = await need().rpc('replace_calendar_events', { p_calendar_id: id, p_from: from, p_to: to, p_events: sent });
+  const { data, error, status } = await need().rpc('replace_calendar_events', { p_calendar_id: id, p_from: from, p_to: to, p_events: sent });
   if (error || !data) {
     console.warn('会社の予定を入れ替えられませんでした:', error);
-    return { error: error?.code === '42501' ? GONE : '入れ替えられませんでした。通信できるところで、もう一度試してください' };
+    if (error?.code === '42501') return { error: GONE };
+    // 答えが届かない・サーバーの側で止まった: 入ったあとかもしれない。同じ中身で入れ替えるだけなので、押し直してよい
+    // supabase-js は、答えが届かないとき code を空にする
+    if (!error || !error.code || status >= 500) { void loadCalendars(); return { error: UNSURE }; }
+    return { error: error.code === '22023' && error.message ? `入れ替えられませんでした（${error.message}）` : '入れ替えられませんでした。少し待って、もう一度試してください' };
   }
   void loadCalendars();
   return { deleted: data.deleted, inserted: data.inserted };
 }
 
-/** 会社の PC のページで使う番号を出す（10分・1回）。前の番号は使えなくなる */
-export async function createPasteCode(id: string): Promise<{ code: string; secondsLeft: number } | { error: string }> {
+const UNSURE = '入ったかどうか分かりません。通信できるところで、もう一度押してください（2回押しても、同じ中身になるだけです）';
+/** 番号の印と、使われてからの秒数。前の DB は返さないので、そのときは項目ごと付けない */
+const marks = (d: { issue_id?: unknown; used_seconds_ago?: unknown }): { issueId?: string; usedSecondsAgo?: number } => ({
+  ...(typeof d.issue_id === 'string' ? { issueId: d.issue_id } : {}),
+  ...(typeof d.used_seconds_ago === 'number' ? { usedSecondsAgo: d.used_seconds_ago } : {}),
+});
+
+/** 会社の PC のページで使う番号を出す（10分・1回）。前の番号は使えなくなる。issueId は番号ごとの印（前の DB では返らない） */
+export async function createPasteCode(id: string): Promise<{ code: string; secondsLeft: number; issueId?: string } | { error: string }> {
   const { data, error } = await need().rpc('create_paste_code', { p_calendar_id: id });
   if (error || !data) {
     console.warn('番号を出せませんでした:', error);
     return { error: error?.code === '42501' ? GONE : '番号を出せませんでした。通信できるところで、もう一度試してください' };
   }
-  return { code: data.code, secondsLeft: data.seconds_left };
+  return { code: data.code, secondsLeft: data.seconds_left, ...marks(data) };
 }
 
+/** issueId: どの番号の様子か。usedSecondsAgo: 使われてからの秒数（どちらも、前の DB では返らない） */
 export type PasteCodeStatus =
-  | { state: 'waiting'; calendarId: string; secondsLeft: number }
-  | { state: 'used'; calendarId: string; from: string; to: string; deleted: number; inserted: number }
+  | { state: 'waiting'; calendarId: string; secondsLeft: number; issueId?: string }
+  | { state: 'used'; calendarId: string; from: string; to: string; deleted: number; inserted: number; issueId?: string; usedSecondsAgo?: number }
   | { state: 'expired' } | { state: 'none' };
 /** 出した番号の様子。読めなければ null（つながらないだけなので、番号は使えるかもしれない） */
 export async function pasteCodeStatus(): Promise<PasteCodeStatus | null> {
   const { data, error } = await need().rpc('get_paste_code_status');
   if (error || !data) return null;
-  if (data.state === 'waiting') return { state: 'waiting', calendarId: data.calendar_id, secondsLeft: data.seconds_left };
-  if (data.state === 'used') return { state: 'used', calendarId: data.calendar_id, from: data.from, to: data.to, deleted: data.deleted, inserted: data.inserted };
+  if (data.state === 'waiting') return { state: 'waiting', calendarId: data.calendar_id, secondsLeft: data.seconds_left, ...marks(data) };
+  if (data.state === 'used') return { state: 'used', calendarId: data.calendar_id, from: data.from, to: data.to, deleted: data.deleted, inserted: data.inserted, ...marks(data) };
   return { state: data.state === 'expired' ? 'expired' : 'none' };
 }
 

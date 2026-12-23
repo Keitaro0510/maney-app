@@ -31,6 +31,8 @@ function PastePage() {
   const [done, setDone] = useState<Done | null>(null);
   const box = useRef<HTMLTextAreaElement>(null), again = useRef<HTMLButtonElement>(null);
   const asked = useRef(0), checked = useRef(''), sending = useRef(false);
+  /** この番号で送ったのに、答えが届かなかった（入ったかもしれない）。文を直しても、番号を打ちかえるまで覚えておく */
+  const unsure = useRef(false);
 
   const today = dayKey(new Date()), p = pasteState(text, today, range.from, range.to), ask = requestText(today, names);
   const hide = code.state === 'ok' && code.level === 'busy', ready = code.state === 'ok' && !p.empty && !p.problem;
@@ -44,7 +46,7 @@ function PastePage() {
     const next = formatCode(raw);
     setTyped(next);
     if (next === checked.current) return;
-    checked.current = next; setError(null);
+    checked.current = next; setError(null); unsure.current = false;
     const mine = ++asked.current; // 打ちかえたら、前の番号の答えは使わない
     if (!isFullCode(next)) { setCode({ state: 'none' }); return; }
     setCode({ state: 'wait' });
@@ -56,15 +58,17 @@ function PastePage() {
   const go = async (): Promise<void> => {
     if (code.state !== 'ok' || !ready || sending.current) return;
     sending.current = true; setBusy(true); setError(null);
-    const { from, to } = p, before = error, r = await sendEvents(typed, from, to, toEvents(p, code.level));
+    const { from, to } = p, r = await sendEvents(typed, from, to, toEvents(p, code.level));
     sending.current = false; setBusy(false);
     if ('error' in r) {
-      // 答えが届かなかったあとの「番号が使えない」は、前の1回が入っていたしるし。番号を出し直させない
-      setError(r.error === 'code' && before === 'unknown' ? 'unknown' : r.error);
-      if (r.error === 'code') setCode(before === 'unknown' ? { state: 'none' } : { state: 'ng', error: 'code' });
+      // 答えが届かなかったあとの「番号が使えない」は、前の1回が入っていたしるし（そのあと文を直していても）。番号の誤りと見せない
+      const lost = r.error === 'code' && unsure.current;
+      if (r.error === 'unknown') unsure.current = true;
+      setError(lost ? 'unknown' : r.error);
+      if (r.error === 'code') setCode(lost ? { state: 'none' } : { state: 'ng', error: 'code' });
       return;
     }
-    asked.current++; checked.current = '';
+    asked.current++; checked.current = ''; unsure.current = false;
     setText(''); setRange({ from: '', to: '' }); setTyped(''); setCode({ state: 'none' });
     setDone({ calendar: code.calendar, from, to, ...r });
   };
@@ -103,7 +107,7 @@ function PastePage() {
           {done ? (
             <section className="pp-pn pp-done" role="status">
               <span className="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-              <h2>{dayLabel(done.from)}〜{dayLabel(done.to)} を入れ替えました</h2>
+              <h2>{dayLabel(done.from, today)}〜{dayLabel(done.to, today)} を入れ替えました</h2>
               <p>{done.calendar}・{done.deleted > 0 && `前の${done.deleted}件 → `}{done.inserted}件</p>
               <p>このページは、もう閉じて大丈夫です。貼った文は、この PC に残していません。</p>
               <button ref={again} type="button" className="pp-gl" id="pp-again" onClick={() => setDone(null)}>続けて貼る</button>
@@ -134,7 +138,7 @@ function PastePage() {
               </div>
               <p className="pp-why" id="pp-why" aria-live="polite">
                 {p.empty ? '' : p.problem ? <span className="w">{p.problem}</span> : <>
-                  {dayLabel(p.from)}〜{dayLabel(p.to)} を、この{p.events.length}件に入れ替えます。
+                  {dayLabel(p.from, today)}〜{dayLabel(p.to, today)} を、この{p.events.length}件に入れ替えます。
                   {missing && <span className="w br">{missing}</span>}
                   {code.state === 'none' && !failed && <span className="br">iPhone の番号を入れてください。</span>}
                 </>}

@@ -220,13 +220,18 @@ test('入れ替える: 予定ありだけのカレンダーなら、名前を送
   await replaceEvents('a', '2026-12-21', '2026-12-27', EVENTS);
   assert.equal(db.calls[1][1].p_events[0].title, '見せない名前', '短い名前まで保存するカレンダーには、名前も送る');
 });
-test('入れ替える: つながらないとき・もうないカレンダー', async () => {
+test('入れ替える: 答えが届かないとき・断られたとき・もうないカレンダー', async () => {
   const { db } = setup();
   await loadCalendars();
   const before = calendarStore.get();
-  db.error = { message: 'Failed to fetch' };
-  assert.deepEqual(await replaceEvents('b', '2026-12-21', '2026-12-27', EVENTS), { error: '入れ替えられませんでした。通信できるところで、もう一度試してください' });
-  assert.deepEqual(calendarStore.get(), before);
+  // 答えが届かない（supabase-js は code を空にする）: 入ったあとかもしれないので、言い切らない
+  db.error = { message: 'TypeError: Failed to fetch', code: '' };
+  assert.deepEqual(await replaceEvents('b', '2026-12-21', '2026-12-27', EVENTS), { error: '入ったかどうか分かりません。通信できるところで、もう一度押してください（2回押しても、同じ中身になるだけです）' });
+  assert.deepEqual(calendarStore.get().data, before.data);
+  db.error = { code: '22023', message: '期間が正しくありません' };
+  assert.deepEqual(await replaceEvents('b', '2026-12-21', '2026-12-27', EVENTS), { error: '入れ替えられませんでした（期間が正しくありません）' });
+  db.error = { code: 'P0001', message: 'something' };
+  assert.deepEqual(await replaceEvents('b', '2026-12-21', '2026-12-27', EVENTS), { error: '入れ替えられませんでした。少し待って、もう一度試してください' });
   db.error = { code: '42501', message: 'カレンダーが見つかりません' };
   assert.deepEqual(await replaceEvents('b', '2026-12-21', '2026-12-27', EVENTS), { error: 'このカレンダーは、もうありません。設定を開き直してください' });
   const calls = db.calls.length;
@@ -235,11 +240,17 @@ test('入れ替える: つながらないとき・もうないカレンダー', 
 });
 test('番号を出す・番号の様子を読む', async () => {
   const { db } = setup();
+  const ISSUE = 'f0000000-0000-4000-8000-000000000001';
+  db.answer = { code: '7KQ4M2XP', seconds_left: 600, issue_id: ISSUE };
+  assert.deepEqual(await createPasteCode('b'), { code: '7KQ4M2XP', secondsLeft: 600, issueId: ISSUE });
+  assert.deepEqual(db.calls, [['create_paste_code', { p_calendar_id: 'b' }]]);
+  db.answer = { state: 'waiting', calendar_id: 'b', seconds_left: 12, issue_id: ISSUE };
+  assert.deepEqual(await pasteCodeStatus(), { state: 'waiting', calendarId: 'b', secondsLeft: 12, issueId: ISSUE });
+  db.answer = { state: 'used', calendar_id: 'b', from: '2026-12-21', to: '2026-12-27', deleted: 1, inserted: 2, issue_id: ISSUE, used_seconds_ago: 75 };
+  assert.deepEqual(await pasteCodeStatus(), { state: 'used', calendarId: 'b', from: '2026-12-21', to: '2026-12-27', deleted: 1, inserted: 2, issueId: ISSUE, usedSecondsAgo: 75 });
+  // 前の DB（印と時間を返さない）
   db.answer = { code: '7KQ4M2XP', seconds_left: 600 };
   assert.deepEqual(await createPasteCode('b'), { code: '7KQ4M2XP', secondsLeft: 600 });
-  assert.deepEqual(db.calls, [['create_paste_code', { p_calendar_id: 'b' }]]);
-  db.answer = { state: 'waiting', calendar_id: 'b', seconds_left: 12 };
-  assert.deepEqual(await pasteCodeStatus(), { state: 'waiting', calendarId: 'b', secondsLeft: 12 });
   db.answer = { state: 'used', calendar_id: 'b', from: '2026-12-21', to: '2026-12-27', deleted: 1, inserted: 2 };
   assert.deepEqual(await pasteCodeStatus(), { state: 'used', calendarId: 'b', from: '2026-12-21', to: '2026-12-27', deleted: 1, inserted: 2 });
   for (const state of ['expired', 'none']) { db.answer = { state }; assert.deepEqual(await pasteCodeStatus(), { state }); }

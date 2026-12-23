@@ -33,7 +33,8 @@ select matches(current_setting('t.first'), '^[0-9A-HJKMNP-TV-Z]{8}$', '番号は
 select set_config('t.made', public.create_paste_code('ca000000-0000-4000-8000-000000000002')::text, true);
 select set_config('t.code', current_setting('t.made')::jsonb ->> 'code', true);
 select is(current_setting('t.made')::jsonb -> 'seconds_left', '600'::jsonb, '10分使える');
-select is(public.get_paste_code_status(), '{"state":"waiting","calendar_id":"ca000000-0000-4000-8000-000000000002","seconds_left":600}'::jsonb, '使うまでは waiting');
+-- 番号の印（issue_id）は 27_paste_code_marks で確かめる
+select is(public.get_paste_code_status() - 'issue_id', '{"state":"waiting","calendar_id":"ca000000-0000-4000-8000-000000000002","seconds_left":600}'::jsonb, '使うまでは waiting');
 select throws_ok($$ select public.create_paste_code('cb000000-0000-4000-8000-000000000001') $$, '42501', null, 'ほかの人のカレンダーの番号は出せない');
 select set_config('request.jwt.claims', current_setting('t.claude'), true);
 select throws_ok($$ select public.create_paste_code('ca000000-0000-4000-8000-000000000002') $$, '42501', null, 'Claude は番号を出せない');
@@ -132,7 +133,7 @@ select is((select count(*)::int from public.calendar_events where user_id = 'a00
 select is((select count(*)::int from public.calendar_events where user_id = 'a0000000-0000-4000-8000-000000000001' and title is not null), 0, '予定ありだけのカレンダーに、名前は残らない');
 set local role authenticated;
 select set_config('request.jwt.claims', current_setting('t.app'), true);
-select is(public.get_paste_code_status(), jsonb_build_object('state', 'used', 'calendar_id', 'ca000000-0000-4000-8000-000000000002',
+select is(public.get_paste_code_status() - array['issue_id', 'used_seconds_ago'], jsonb_build_object('state', 'used', 'calendar_id', 'ca000000-0000-4000-8000-000000000002',
   'from', current_setting('t.today'), 'to', (current_setting('t.today')::date + 6)::text, 'deleted', 1, 'inserted', 2), 'アプリに、期間と件数が返る');
 -- 端の日。31日前から366日後まで
 select set_config('t.code', public.create_paste_code('ca000000-0000-4000-8000-000000000002') ->> 'code', true);

@@ -161,3 +161,22 @@ test('貼りかえたか: 前の予定が1つでも残っていれば同じ一�
   assert.equal(sameList(week, '来週の予定です\n12/28 10:00-11:00 定例\n12/29 なし', TODAY), false); // 次の週
   assert.equal(sameList(week, '', TODAY), false);
 });
+
+test('入れ替えられるのは、31日前から1年後までの日（DB と同じ）。期間を変えても同じ', () => {
+  const why = (text, from, to) => pasteState(text, TODAY, from, to).problem, far = '入れ替えられるのは、31日前から1年後までの日です';
+  assert.equal(why('2025/12/28 10:00-11:00'), far); // 年を書いた去年の日
+  assert.equal(why('2026/11/20 10:00-11:00'), null); // 31日前
+  assert.equal(why('2026/11/19 10:00-11:00'), far);
+  assert.equal(why('2027/12/22 10:00-11:00'), null); // 366日後
+  assert.equal(why('2027/12/23 10:00-11:00'), far);
+  assert.equal(why('2026/12/22 10:00-11:00', '2026-11-19', '2026-12-22'), far);
+});
+
+test('日の書き方: 今日から半年より離れた日には、年も付ける（年のない日付は、いちばん近い日と読むため）', () => {
+  assert.equal(dayLabel('2027-01-04', TODAY), '1/4(月)');
+  assert.equal(dayLabel('2027-06-21', TODAY), '6/21(月)'); // 182日後
+  assert.equal(dayLabel('2027-06-22', TODAY), '2027/6/22(火)');
+  assert.equal(dayLabel('2025-12-28', TODAY), '2025/12/28(日)');
+  assert.equal(pasteState('2027/12/20 10:00-11:00', TODAY).today, TODAY);
+  assert.equal(missingText(pasteState('2027/12/20 10:00-11:00\n2027/12/22 なし', TODAY)), '行のない日: 2027/12/21(火)。この日の予定はなくなります。');
+});

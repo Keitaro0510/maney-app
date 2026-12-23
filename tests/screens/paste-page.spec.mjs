@@ -96,6 +96,37 @@ test('答えだけが届かないとき: 入ったか分からないと知らせ
   await expect(page.locator('#pp-error')).toHaveText(lost);
 });
 
+test('答えだけが届かなかったあと、文を直して押しても: 番号の誤りではなく、入ったか分からないと知らせる', async ({ page: app }) => {
+  const code = await issue(app);
+  await page.goto('/paste.html');
+  await text(page).fill(`${md(0)} 10:00-11:00`);
+  await page.locator('#pp-code').fill(code);
+  await expect(go(page)).toBeEnabled();
+  await page.route('**/rpc/paste_calendar_events', async r => { await r.fetch(); await r.abort(); });
+  await go(page).click();
+  const lost = '入ったかどうか分かりません。iPhone の画面で確かめてください';
+  await expect(page.locator('#pp-error')).toHaveText(lost);
+  await page.unroute('**/rpc/paste_calendar_events');
+  await text(page).fill(`${md(0)} 10:00-12:00`); // 直してから押す
+  await expect(go(page)).toBeEnabled();
+  await go(page).click();
+  await expect(page.locator('#pp-error')).toHaveText(lost);
+  await expect(status(page)).not.toHaveText(/番号が違う/);
+  await expect(go(page)).toBeDisabled();
+  // iPhone で新しい番号を出して打ちなおせば、もう一度送れる
+  await expect(app.locator('#paste-sheet')).toContainText('を入れ替えました', { timeout: 9000 });
+  await app.locator('#paste-sheet .btn.p-wide', { hasText: '閉じる' }).click();
+  await expect(app.locator('#paste-sheet')).toHaveCount(0);
+  await app.locator(`[data-paste-id="${B}"]`).click();
+  await expect(app.locator('#paste-code')).toHaveText(/^[0-9A-Z]{8}$/);
+  const next = await app.locator('#paste-code').textContent();
+  await page.locator('#pp-code').fill(next);
+  await expect(status(page)).toHaveText('仕事B に入れます。名前は送りません');
+  await expect(page.locator('#pp-error')).toHaveCount(0);
+  await go(page).click();
+  await expect(page.locator('main')).toContainText('を入れ替えました');
+});
+
 test('違う番号・つながらないとき。どちらも貼った文は残り、番号を入れ直せる', async () => {
   await page.goto('/paste.html');
   await text(page).fill(`${md(0)} 10:00-11:00`);

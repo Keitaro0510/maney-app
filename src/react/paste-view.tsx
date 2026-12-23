@@ -35,7 +35,7 @@ export function PasteDays({ state, hideNames }: { state: PasteState; hideNames: 
       const list = [...(byDay.get(ds) ?? [])].sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')), out = !inside(ds);
       return (
         <div key={ds} className={out ? 'out' : undefined}>
-          <dt>{dayLabel(ds)}</dt>
+          <dt>{dayLabel(ds, state.today)}</dt>
           <dd>
             {list.map(r => (r.kind === 'none' ? <p key={r.line} className="no">なし</p>
               : <p key={r.line}><b>{r.kind === 'allday' ? '終日' : `${r.start}〜${r.end}`}</b><span>{hideNames || !r.title ? '予定あり' : r.title}</span></p>))}
