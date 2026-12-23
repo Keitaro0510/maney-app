@@ -20,6 +20,7 @@ import { TaskTab, TaskSheet, StartupTasks } from './screens/tasks.tsx';
 import { SettingsSection } from './screens/settings.tsx';
 import { ProposalSheet } from './screens/proposals.tsx';
 import { PlanModal, PlanDeleteSheet } from './screens/plans.tsx';
+import { ShowSheet } from './screens/calendar-show.tsx';
 import { MonthlySheet } from './screens/monthly.tsx';
 import { ImportSheet } from './screens/backup.tsx';
 import { WeeklyReview } from './screens/weekly-review.tsx';
@@ -148,6 +149,7 @@ export function App() {
     <WeeklyReview />
     <AtmModal />
     <PlanModal />
+    <ShowSheet />
     <CardEditModal />
     <LedgerEditModal />
     <ShiftModal />

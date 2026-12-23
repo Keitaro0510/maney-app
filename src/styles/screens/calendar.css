@@ -119,3 +119,6 @@
 .ov>.ov-n:first-child{margin-top:0}
 .ov.quiet{background:none;box-shadow:none;padding:0 4px}
 @media (prefers-reduced-motion:reduce){.ov-w{transition:none}}
+/* 表示のオン・オフのシート（D55 の3つ目。src/screens/calendar-show.tsx） */
+.cal-show-row{min-height:58px;gap:12px}
+.cal-show-dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
