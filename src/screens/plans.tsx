@@ -127,7 +127,8 @@ function PlanForm({ p }: { p: PlanParams }) {
   const planList = rowsOf('plans');
   // 重なりの知らせ（D55）に渡す、これから入れる予定。終わりが始まりより前なら捨てる（save と同じ）
   const draftOf = (s: string, e: string): OverlapPlan => ({ id: '', title, start_date: s, end_date: e, start_time: allDay ? null : timeStart || null, end_time: allDay || !timeStart || (s === e && timeEnd < timeStart) ? null : timeEnd || null, done: false });
-  const drafts = mode === 'multi' ? [...days].map(d => draftOf(d, d)) : mode === 'range' ? (rangeDays >= 1 ? [draftOf(dateStart, dateEnd)] : []) : date ? [draftOf(date, date)] : [];
+  // 済みの予定は、もう場所を取らないので、何も知らせない
+  const drafts = edit?.done ? [] : mode === 'multi' ? [...days].map(d => draftOf(d, d)) : mode === 'range' ? (rangeDays >= 1 ? [draftOf(dateStart, dateEnd)] : []) : date ? [draftOf(date, date)] : [];
   // 削除済みのカードは、今その予定が使っているときだけ出す
   const cards = sortByPosition(rowsOf('cards')).filter(c => !c.deleted_at || c.id === cardId);
   const card = cards.find(c => c.id === cardId);

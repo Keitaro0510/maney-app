@@ -10,6 +10,7 @@
 @import "./screens/shift.css";
 @import "./screens/task.css";
 @import "./screens/settings.css";
+@import "./screens/paste.css";
 
 /* Tailwind の色は、maney のトークンだけにする（決まりにない色を使わない） */
 @theme inline {

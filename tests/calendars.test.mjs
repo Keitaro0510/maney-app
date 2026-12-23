@@ -5,6 +5,7 @@ import { state } from '../src/state.ts';
 import { initSync } from '../src/sync.ts';
 import {
   initCalendars, calendarStore, restoreCalendars, loadCalendars, clearCalendars, saveCalendar, deleteCalendar, calendarProblem, copiesOf,
+  coveredRanges, coveredLabel, notImported, replaceEvents, createPasteCode, pasteCodeStatus,
 } from '../src/calendars.ts';
 
 const KEY = 'test:u1:v2:calendars';
@@ -14,7 +15,7 @@ const ev = (id, calendar_id, title = null) => ({ id, calendar_id, date: '2026-12
 const INPUT = { name: '仕事C', color: 'pink', visible: true, store_level: 'busy', ai_level: 'busy', job_id: null };
 
 function setup({ calendars = [CAL_A, CAL_B], events = [ev('e1', 'a', '定例'), ev('e2', 'b')] } = {}) {
-  const db = { calendars: structuredClone(calendars), calendar_events: structuredClone(events), error: null, gate: null, ranges: [], writes: [] };
+  const db = { calendars: structuredClone(calendars), calendar_events: structuredClone(events), error: null, gate: null, ranges: [], writes: [], calls: [], answer: null, onCall: null };
   const read = table => {
     const q = { order: () => q, range: async (a, b) => {
       db.ranges.push([table, a]);
@@ -37,7 +38,8 @@ function setup({ calendars = [CAL_A, CAL_B], events = [ev('e1', 'a', '定例'), 
     const q = { eq: (_c, v) => { id = v; return q; }, select: () => run() };
     return q;
   };
-  const supa = { from: t => ({ select: () => read(t), insert: r => write('insert', t, r), update: r => write('update', t, r), delete: () => write('delete', t) }) };
+  const rpc = async (name, args) => { db.calls.push([name, args]); await db.onCall?.(); return db.error ? { data: null, error: db.error } : { data: db.answer, error: null }; };
+  const supa = { rpc, from: t => ({ select: () => read(t), insert: r => write('insert', t, r), update: r => write('update', t, r), delete: () => write('delete', t) }) };
   const m = new Map();
   const storage = { getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: k => { m.delete(k); } };
   const ui = { showBanner() {}, hideBanner() {}, renderCurrentSection() {}, updateSyncStatus() {}, hasOpenModal: () => false, downloadJson() {} };
@@ -152,7 +154,7 @@ test('保存できなかったとき: 文を返し、中身は変えない', asy
 test('直す相手がもうないとき: 保存できたことにしない', async () => {
   setup();
   await loadCalendars();
-  assert.match(await saveCalendar(INPUT, 'ない'), /保存できませんでした/);
+  assert.match(await saveCalendar(INPUT, 'ない'), /もうありません/);
 });
 test('消す: カレンダーと、その写しが消える', async () => {
   const { saved } = setup();
@@ -179,4 +181,93 @@ test('copiesOf: カレンダーの名前とバイト先を付ける。非表示�
     { date: '2026-12-22', start_time: '10:00:00', end_time: '11:00:00', title: '定例', calendar: '仕事A', job_id: 'j1' },
     { date: '2026-12-22', start_time: '10:00:00', end_time: '11:00:00', title: null, calendar: '仕事B', job_id: null },
   ]);
+});
+
+// ---------- 予定の貼り付け（D55 の2つ目） ----------
+const COVERED = '{[2026-12-21,2026-12-28),[2027-01-04,2027-01-11)}';
+test('入っている期間: DB の文字を、終わりの日を含む形で読む', () => {
+  assert.deepEqual(coveredRanges(COVERED), [['2026-12-21', '2026-12-27'], ['2027-01-04', '2027-01-10']]);
+  for (const v of ['{}', '', undefined, 'なにか']) assert.deepEqual(coveredRanges(v), []); // 前の版が端末に残した写しには、この列がない
+});
+test('入っている期間: 一覧に出す文', () => {
+  const label = (covered, today = '2026-12-22') => { const l = coveredLabel(covered, today); return l.low ? `!${l.text}` : l.text; };
+  assert.equal(label('{[2026-12-21,2026-12-28)}'), '12/27(日) まで入っています');
+  assert.equal(label(COVERED), '12/27(日) まで入っています（ほかに 1/4(月)〜1/10(日)）');
+  assert.equal(label(COVERED, '2026-12-27'), '12/27(日) まで入っています（ほかに 1/4(月)〜1/10(日)）');
+  assert.equal(label(COVERED, '2026-12-28'), '!1/4(月)〜1/10(日) だけ入っています');
+  assert.equal(label('{[2027-01-04,2027-01-05)}'), '!1/4(月) だけ入っています');
+  assert.equal(label(COVERED, '2027-01-11'), '!今日からは、まだ入っていません');
+  assert.equal(label('{}'), 'まだ入っていません');
+  assert.equal(label(undefined), 'まだ入っていません');
+});
+test('まだ入っていない日: 1度も入れていないカレンダーは出さない。非表示のカレンダーは出す', () => {
+  const d = { calendars: [CAL_A, { ...CAL_B, covered: COVERED }, { ...CAL_A, id: 'c', name: '仕事C', covered: '{}' }], events: [], loadedAt: '' };
+  assert.deepEqual(notImported(d, ['2026-12-27', '2026-12-28', '2027-01-04']), [{ name: '仕事B', days: ['2026-12-28'] }]);
+  assert.deepEqual(notImported(d, ['2026-12-27']), []);
+  assert.deepEqual(notImported(null, ['2026-12-28']), []);
+});
+
+const EVENTS = [{ date: '2026-12-22', start_time: '10:00', end_time: '11:00', title: '見せない名前' }];
+test('入れ替える: 予定ありだけのカレンダーなら、名前を送らない。終わったら読み直す', async () => {
+  const { db } = setup();
+  await loadCalendars();
+  db.answer = { deleted: 1, inserted: 1 };
+  db.calendar_events = [ev('e9', 'b')];
+  assert.deepEqual(await replaceEvents('b', '2026-12-21', '2026-12-27', EVENTS), { deleted: 1, inserted: 1 });
+  assert.deepEqual(db.calls, [['replace_calendar_events', { p_calendar_id: 'b', p_from: '2026-12-21', p_to: '2026-12-27', p_events: [{ ...EVENTS[0], title: null }] }]]);
+  await settle();
+  assert.deepEqual(calendarStore.get().data.events.map(e => e.id), ['e9']);
+  await replaceEvents('a', '2026-12-21', '2026-12-27', EVENTS);
+  assert.equal(db.calls[1][1].p_events[0].title, '見せない名前', '短い名前まで保存するカレンダーには、名前も送る');
+});
+test('入れ替える: つながらないとき・もうないカレンダー', async () => {
+  const { db } = setup();
+  await loadCalendars();
+  const before = calendarStore.get();
+  db.error = { message: 'Failed to fetch' };
+  assert.deepEqual(await replaceEvents('b', '2026-12-21', '2026-12-27', EVENTS), { error: '入れ替えられませんでした。通信できるところで、もう一度試してください' });
+  assert.deepEqual(calendarStore.get(), before);
+  db.error = { code: '42501', message: 'カレンダーが見つかりません' };
+  assert.deepEqual(await replaceEvents('b', '2026-12-21', '2026-12-27', EVENTS), { error: 'このカレンダーは、もうありません。設定を開き直してください' });
+  const calls = db.calls.length;
+  assert.match((await replaceEvents('zz', '2026-12-21', '2026-12-27', EVENTS)).error, /もうありません/);
+  assert.equal(db.calls.length, calls, '保存する範囲が分からないカレンダーには、送らない');
+});
+test('番号を出す・番号の様子を読む', async () => {
+  const { db } = setup();
+  db.answer = { code: '7KQ4M2XP', seconds_left: 600 };
+  assert.deepEqual(await createPasteCode('b'), { code: '7KQ4M2XP', secondsLeft: 600 });
+  assert.deepEqual(db.calls, [['create_paste_code', { p_calendar_id: 'b' }]]);
+  db.answer = { state: 'waiting', calendar_id: 'b', seconds_left: 12 };
+  assert.deepEqual(await pasteCodeStatus(), { state: 'waiting', calendarId: 'b', secondsLeft: 12 });
+  db.answer = { state: 'used', calendar_id: 'b', from: '2026-12-21', to: '2026-12-27', deleted: 1, inserted: 2 };
+  assert.deepEqual(await pasteCodeStatus(), { state: 'used', calendarId: 'b', from: '2026-12-21', to: '2026-12-27', deleted: 1, inserted: 2 });
+  for (const state of ['expired', 'none']) { db.answer = { state }; assert.deepEqual(await pasteCodeStatus(), { state }); }
+  db.error = { message: 'Failed to fetch' };
+  assert.equal(await pasteCodeStatus(), null);
+  assert.deepEqual(await createPasteCode('b'), { error: '番号を出せませんでした。通信できるところで、もう一度試してください' });
+  db.error = { code: '42501', message: '' };
+  assert.match((await createPasteCode('b')).error, /もうありません/);
+});
+
+test('直す相手が別の端末で消えていたら、そう知らせて、一覧も読み直す', async () => {
+  const { db } = setup();
+  await loadCalendars();
+  db.calendars = [CAL_B];
+  assert.equal(await saveCalendar({ visible: false }, 'a'), 'このカレンダーは、もうありません。設定を開き直してください');
+  await settle();
+  assert.deepEqual(calendarStore.get().data.calendars.map(c => c.id), ['b']);
+});
+test('保存を待つ間に利用者が替わったら、次の人の中身も端末の写しも変えない', async () => {
+  for (const act of [() => saveCalendar({ visible: false }, 'a'), () => deleteCalendar('a')]) {
+    const { db, storage } = setup();
+    await loadCalendars();
+    const kept = storage.getItem(KEY);
+    const write = db.writes.push.bind(db.writes);
+    db.writes.push = (...a) => { state.currentUser = { id: 'u2' }; clearCalendars(); return write(...a); };
+    db.gate = new Promise(() => {});
+    assert.equal(await act(), null);
+    assert.equal(calendarStore.get().data, null);
+    assert.deepEqual([storage.getItem(KEY), storage.getItem('test:u2:v2:calendars')], [kept, null]);
+  }
 });

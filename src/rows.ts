@@ -42,6 +42,8 @@ export type TaskRow = Listed & { title: string; due_date: string | null; started
 export type CalendarLevel = 'title' | 'busy';
 export type CalendarRow = Listed & {
   name: string; color: string; visible: boolean; store_level: CalendarLevel; ai_level: CalendarLevel; job_id: string | null;
+  /** 写しが入っている期間（DB の datemultirange の文字。読み方は src/calendars.ts の coveredRanges）。前の版が端末に残した写しにはない */
+  covered?: string;
 };
 /** 会社の予定の写し。1行は1日の中だけ。時刻が両方空なら終日、title が空なら「予定あり」 */
 export type CalendarEventRow = { id: string; calendar_id: string; date: string; start_time: string | null; end_time: string | null; title: string | null };

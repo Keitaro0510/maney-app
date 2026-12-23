@@ -25,10 +25,12 @@ Issue #190・D37。Edge Function `mcp`（`supabase/functions/mcp/index.ts`）に
 | `delete_task` | タスクを削除 |
 | `whoami` | 動作確認。ログイン中のメールを返す |
 | `get_day_schedule` | 日ごとの埋まっている時間（時刻のある予定・シフト）と空いている時間（既定 07:00〜23:00。14日まで）。終わりの時刻がない予定は1時間とみなす。終日の予定は別に出す。会社のカレンダーの予定も、「名前（カレンダー名）」の形で混ざる（D55。見せない設定なら「予定あり（カレンダー名）」。出力の列は変えていない）（D46。だれにでも出す） |
-| `get_free_time` | 指定した日の空き（`free`）と、勤務中だが会議のない時間（`work_free`。カレンダーに結び付けたバイト先のシフトだけ）。省くと今日の 07:00〜23:00（D55。だれにでも出す） |
-| `check_overlap` | 指定した時間に重なる予定・シフト・会社の予定（`end_time` を省くと1時間）。予定を入れる前に調べる。終日の予定は `all_day` に添えるだけ（D55。だれにでも出す） |
+| `get_free_time` | 指定した日の空き（`free`）と、勤務中だが会議のない時間（`work_free`。カレンダーに結び付けたバイト先のシフトだけ）。省くと今日の 07:00〜23:00。会社の予定がまだ入っていない日なら、文と `not_imported`（カレンダーの名前）で知らせる（D55。だれにでも出す） |
+| `check_overlap` | 指定した時間に重なる予定・シフト・会社の予定（`end_time` を省くと1時間）。予定を入れる前に調べる。終日の予定は `all_day` に添えるだけ。`not_imported` は `get_free_time` と同じ（D55。だれにでも出す） |
 
-**会社のカレンダー（D55。2026-12-21）**: MCP は `calendars`・`calendar_events` を直接読めない。DB の関数 `calendar_events_for_ai` が、カレンダーごとの「AI に見せる範囲」で絞ったものだけを返す。予定・シフト・会社の予定のどれか1つでも読めなければ、`get_day_schedule`・`get_free_time`・`check_overlap` は答えずに誤りを返す（「空いている」と間違えて答えないため）。`add_plan`・`update_plan` は保存したうえで「重なりは確かめられませんでした」と添える。数え方は `src/overlap.ts`（アプリと同じ）、返す形は `schedule-logic.ts`（`tests/mcp-schedule.test.mjs`）。
+**会社のカレンダー（D55。2026-12-21）**: MCP は `calendars`・`calendar_events` を直接読めない。DB の関数 `calendar_events_for_ai` が、カレンダーごとの「AI に見せる範囲」で絞ったものだけを返す。予定・シフト・会社の予定のどれか1つでも読めなければ、`get_day_schedule`・`get_free_time`・`check_overlap` は答えずに誤りを返す（「空いている」と間違えて答えないため）。`add_plan`・`update_plan` は保存したうえで「重なりは確かめられませんでした」と添える。
+
+**まだ入っていない日**（D55 の2つ目）: 1度でも予定を入れたカレンダーに、まだ入っていない日があれば、`get_free_time`・`check_overlap` は「仕事B の予定は、この日はまだ入っていません。」と `not_imported: ["仕事B"]` を足す。全部入っていれば、どちらも付かない（形は変わらない）。`add_plan`・`update_plan` は、時刻のある予定なら、重なりに続けて、終日の予定とまだ入っていないことを文に添える。**`get_day_schedule` は変えていない**（まだ入っていない日も、その印は出ない）。数え方は `src/overlap.ts`（アプリと同じ）、返す形は `schedule-logic.ts`（`tests/mcp-schedule.test.mjs`）。
 
 **家計簿・お金・ジムを読むツール**（D46。2026-12-04。読むだけ。Claude にも Muse にも出す）。数え方はアプリと同じ `src/money.ts`（`supabase/functions/mcp/money-view.ts` が読み込む）:
 
@@ -191,6 +193,7 @@ Auth は、認可の途中で、**`<Site URL><authorization_url_path>?authorizat
 - [x] 2026-12-12: 明細の照合（`reconcile_statement`・`list_categories`。D52・PR #277）入りにした（**バージョン15**）。先に本番の DB に `20261212150000_statement_reconcile.sql` を Supabase MCP の `apply_migration` で当て、記録の `version` をファイル名の数字に直した（家計簿の列3つ・トリガー `set_created_via`・提案の種類・一意の索引2つ・`decide_proposal` の新しい引数を確かめた。家計簿 1,157件はそのまま）。Advisors に新しい指摘はなかった。そのあと `npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（ユーザーの許可あり）。Supabase MCP の `get_edge_function` でバージョン15・`verify_jwt = false`・`statement-logic.ts` の入ったコードを、認証なしで `401` と認証サーバーの案内を確かめた
 - [x] 2026-12-12: 明細で置き換えるとき、カテゴリは今の記録のものを残す（D52・PR #280。**バージョン16**）。DB は変えていない。`npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出した（ユーザーの許可あり）。`get_edge_function` でバージョン16・`verify_jwt = false`・新しいコードを、認証なしで `401` を確かめた。あわせて、その前に出ていた承認待ちの置き換え3件（カテゴリが変わるもの）の `payload.category_id` を、今の記録のカテゴリに直した（ユーザーの許可あり）
 - [x] 2026-12-21: 会社のカレンダー（D55・PR #288）入りにした（**バージョン18**）。先に本番の DB に `20261221120000_calendars.sql` を Supabase MCP の `apply_migration` で当て、記録の `version` をファイル名にそろえた。手元の DB と、列・制約・索引・トリガー・規則・権限・関数・定期実行の指紋がすべて一致。Advisors の新しい指摘は、わざとそうしている `calendar_events_for_ai`（AI の入口）と、まだ使われていない索引2つだけ。`npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --yes` で出したあと、認証なしは `401`、`get_day_schedule`（12/21〜1/3 の14日）の出力は出す前と同じだった。新しい道具（`get_free_time`・`check_overlap`）は、コネクタをつなぎ直すと出る
+- [x] 2026-12-23: 会社の予定の貼り付け（D55 の2つ目・PR #291）入りにした（**バージョン19**）。先に本番の DB に `20261221180000_calendar_paste.sql` を Supabase MCP の `apply_migration` で当て（自動の許可の判定に3回断られ、4回目で通った）、記録の `version` をファイル名にそろえた。手元の DB と、変えた表の列・制約・索引・トリガー・規則・表の権限と、8つの関数の定義が一致（1つの関数の権限の並び順だけが違い、中身は同じ）。ログインなしでは、番号の表は読めず（`permission denied for schema private`）、でたらめな番号は `MP001`、`create_paste_code` とカレンダーの表は `permission denied`。Advisors の新しい指摘は、わざと開けた `open_paste_code`・`paste_calendar_events`（ログインなしの入り口）、アプリ用の `create_paste_code`・`get_paste_code_status`、番号の表（`private`）の規則なしだけ。ブランチの最新（535c4ad）を別のフォルダに取り出し、`npx supabase functions deploy mcp --project-ref sgvyjolyfuqchugltvls --workdir <そのフォルダ> --yes` で出した。認証なしは `401`、`get_day_schedule`（12/22〜1/4 の14日）は出す前と同じ（その間に済みにした予定1件が、前からの決まりどおり外れただけ）
 
 読み取りで確かめたこと:
 - 認可サーバーの案内が、Claude が探すルート直下（`/.well-known/oauth-authorization-server/auth/v1`）で `200` で返る。動的登録の入口が動く（空の登録は「redirect_uris が必要」と検証の応答）

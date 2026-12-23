@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>maney 予定を貼るページ案</title>
+<meta name="claude:search" content="家計簿アプリ maney の、会社の PC で開くページの見本。会社の Claude に出させた予定を貼り、iPhone に出た番号を入れて、まとめて入れ替える。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#2E6A50">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12362B">
+<meta name="color-scheme" content="light dark">
+<style>
+/* 会社の PC で開くページの見本（D55 の2つ目）。アプリとは別のページで、ログインもお金のデータもない。
+   色と部品は maney の「景色」（docs/design/ios-mock.html）。読み取りは ios-mock.html と同じもの。
+   左に「頼む・貼る」、右に「見比べる・入れ替える」。狭い画面では縦に積む */
+:root{color-scheme:light dark;
+--ground:light-dark(#2E6A50,#12362B);--ground2:light-dark(#1C4838,#0A2119);--solid:light-dark(#285C46,#0F2E24);
+--label:#fff;--label-2:rgba(255,255,255,.85);--label-3:rgba(255,255,255,.55);--sep:rgba(255,255,255,.22);
+--card:rgba(0,0,0,.17);--fill:rgba(255,255,255,.16);--on:rgba(255,255,255,.35);--edge:rgba(255,255,255,.12);--low:#FFD6A0;--red:#FFB0A8;
+--pri:#fff;--pri-fg:#1C4838;--out:cubic-bezier(.23,1,.32,1);
+--sys:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI","Yu Gothic UI",Meiryo,system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--ground2)}
+body{margin:0;min-height:100dvh;font:16px/1.5 var(--sys);color:var(--label);background:linear-gradient(var(--ground),var(--ground2)) fixed}
+h1,h2,p{margin:0;font-weight:inherit;font-size:inherit}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+input,textarea{font:inherit;font-size:16px;color:inherit;margin:0}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+main{max-width:1120px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left))}
+header{display:flex;align-items:flex-end;gap:12px;margin-bottom:20px}
+.fig{width:46px;height:50px;flex:none}
+.fig .l{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.fig .sh{fill:rgba(0,0,0,.22)}
+h1{font-size:26px;font-weight:700;line-height:1.25}
+header p{font-size:15px;color:var(--label-2)}
+.cols{display:grid;gap:14px}
+@media (min-width:860px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.side{position:sticky;top:20px}}
+.col{display:grid;gap:14px;min-width:0}
+.pn{background:var(--card);border-radius:18px;padding:16px 18px;box-shadow:inset 0 0 0 .5px var(--edge);min-width:0}
+.pn-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:12px}
+.pn h2{font-size:17px;font-weight:600}
+.pn-h span{font-size:15px;color:var(--label-2)}
+.note{font-size:14px;color:var(--label-2);line-height:1.5}
+.seg{display:grid;grid-template-columns:1fr 1fr;height:36px;padding:2px;border-radius:10px;background:var(--fill)}
+.seg button{border-radius:8px;padding:0 14px;font-size:14px;font-weight:500;transition:background-color .2s}
+.seg [aria-checked=true]{background:var(--on);font-weight:600}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end}
+.ask pre{margin:0;font:13px/1.6 var(--sys);color:var(--label-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.gl{height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;background:var(--fill);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);transition:transform .14s var(--out)}
+.gl:active,.go:active{transform:scale(.97)}
+.box{color-scheme:dark;display:block;width:100%;border:0;border-radius:12px;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3);padding:12px 14px}
+.box:focus-visible{outline:2px solid #fff;outline-offset:0}
+.box::placeholder{color:var(--label-3)}
+textarea.box{min-height:300px;resize:vertical;line-height:1.65;font-variant-numeric:tabular-nums}
+.lk{font-size:14px;color:var(--label-2);text-decoration:underline;text-underline-offset:3px;padding:8px 0 0}
+.res{max-height:min(46dvh,520px);overflow-y:auto;overscroll-behavior:contain;margin:0 -18px;padding:0 18px;scrollbar-color:rgba(255,255,255,.35) transparent}
+.emp{color:var(--label-2);font-size:15px;padding:6px 0 8px}
+.fm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 16px;align-items:center}
+.fm>label,.fm>span{font-size:15px;color:var(--label-2)}
+.code{font-size:24px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;font-variant-numeric:tabular-nums;width:8.6em;max-width:100%;padding:8px 14px}
+.cd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-width:0}
+.cd p{font-size:15px}
+.cd .ng{color:var(--low)}
+.dts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dts .box{width:auto;padding:7px 12px}
+.go{width:100%;height:54px;border-radius:27px;margin-top:14px;font-size:17px;font-weight:700;background:var(--pri);color:var(--pri-fg);transition:transform .14s var(--out),opacity .14s}
+.go:disabled{opacity:.35;cursor:default;transform:none}
+.why{margin-top:14px;font-size:15px;line-height:1.5}
+.why .w{color:var(--low)}
+.done{text-align:center;padding:36px 20px}
+.done .ok{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 16px;background:var(--pri);color:var(--pri-fg)}
+.done svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.done h2{font-size:22px;line-height:1.35}
+.done p{color:var(--label-2);margin-top:8px}
+.done .gl{margin-top:22px}
+.smp{font-size:13px;color:var(--label-2);margin-top:22px;text-align:center}
+@media (max-width:480px){.ask{grid-template-columns:minmax(0,1fr)}.fm{grid-template-columns:minmax(0,1fr);gap:6px}.fm>*+label,.fm>*+span{margin-top:8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 貼った予定の読み取り（D55 の2つ目） */
+.pl{margin:0;display:grid}
+.pl>div{display:grid;grid-template-columns:74px minmax(0,1fr);gap:4px 10px;padding:9px 0;border-top:.5px solid var(--sep)}
+.pl>div:first-child{border-top:0}
+.pl dt{font-size:15px;color:var(--label-2);font-variant-numeric:tabular-nums;line-height:1.45}
+.pl dd{margin:0;display:grid;gap:4px;min-width:0}
+.pl p{display:flex;flex-wrap:wrap;gap:0 10px;font-size:15px;line-height:1.45}
+.pl b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl span{min-width:0;overflow-wrap:anywhere;color:var(--label-2)}
+.pl .no{color:var(--label-2)}
+.pl .mis{color:var(--low)}
+.pl .out b,.pl .out span{text-decoration:line-through;color:var(--label-2)}
+.pb{border-radius:14px;background:rgba(255,214,160,.13);box-shadow:inset 0 0 0 .5px rgba(255,214,160,.4);padding:12px 16px 4px}
+.pb-h{font-size:15px;font-weight:600;color:var(--low)}
+.pb ul{list-style:none;margin:4px 0 0;padding:0}
+.pb li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:.5px solid rgba(255,214,160,.3)}
+.pb li:first-child{border-top:0}
+.pb q{quotes:none;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.pb small{grid-column:1;font-size:13px;line-height:1.4;color:var(--label-2)}
+.pb-a{grid-column:2;grid-row:1/3;display:flex;gap:6px}
+.pb-a button{height:36px;padding:0 12px;border-radius:18px;font-size:14px;font-weight:600;background:var(--fill);color:var(--label);transition:transform .14s cubic-bezier(.23,1,.32,1)}
+.pb-a button:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<main>
+<header><svg class="fig" viewBox="0 0 64 70" aria-hidden="true"><ellipse class="sh" cx="32" cy="66.8" rx="11" ry="2.2"/><path class="l" d="M32.84 43.25L32.32 28.26L32.16 26.26M32.32 28.26L26.97 35.49L20.23 41.46M32.32 28.26L38.16 35.1L45.29 40.58M32.84 43.25L31.49 54.67L29.54 66M32.84 43.25L34.79 54.58L36.14 66"/><circle class="l" cx="31.67" cy="19.78" r="6.5"/></svg><div><h1>maney に予定を貼る</h1><p>予定を入れるだけのページです。お金やほかの予定は、ここからは見えません。</p></div></header>
+<div class="cols">
+<div class="col">
+<section class="pn" aria-labelledby="h1"><div class="pn-h"><h2 id="h1">1. 会社の Claude に頼む</h2><div class="seg" role="radiogroup" aria-label="書かせるもの"><button type="button" role="radio" aria-checked="true" data-nm="0">時刻だけ</button><button type="button" role="radio" aria-checked="false" data-nm="1">短い名前も</button></div></div><div class="ask"><pre id="ask"></pre><button type="button" class="gl" id="copy">コピー</button></div></section>
+<section class="pn" aria-labelledby="h2"><div class="pn-h"><h2 id="h2"><label for="txt">2. 出てきた予定を貼る</label></h2></div><textarea class="box" id="txt" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button type="button" class="lk" id="fill">見本の文を入れる</button></section>
+</div>
+<div class="col side" id="right">
+<section class="pn" aria-labelledby="h3"><div class="pn-h"><h2 id="h3">読み取った結果</h2><span id="cnt"></span></div><div class="res" id="res"></div></section>
+<section class="pn" aria-labelledby="h4"><div class="pn-h"><h2 id="h4">3. 入れ替える</h2></div>
+<div class="fm"><label for="code">iPhone の番号</label><div class="cd"><input class="box code" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="7KQ4-M2XP" aria-describedby="cs"><p id="cs" role="status"></p></div>
+<span id="rl" hidden>入れ替える期間</span><div class="dts" id="dts" role="group" hidden aria-labelledby="rl"><input class="box" type="date" id="f" aria-label="最初の日"><span>〜</span><input class="box" type="date" id="t" aria-label="最後の日"></div></div>
+<p class="why" id="why" aria-live="polite"></p><button type="button" class="go" id="go" disabled>入れ替える</button></section>
+</div>
+</div>
+<p class="smp">見本です。どこにも送りません。番号は、どの8文字でも通ります（0000-0000 だけは、通らないときの見え方になります）</p>
+</main>
+<script>
+// ---- 予定の文の読み取り（D55 の2つ目。見本用。決まりは docs/superpowers/specs/2026-12-21-calendar-paste-design.md） ----
+const PW='日月火水木金土',P2=n=>String(n).padStart(2,'0');
+const pds=d=>`${d.getFullYear()}-${P2(d.getMonth()+1)}-${P2(d.getDate())}`;
+const pdt=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const padd=(s,n)=>{const d=pdt(s);d.setDate(d.getDate()+n);return pds(d)};
+const pmd=s=>{const d=pdt(s);return `${d.getMonth()+1}/${d.getDate()}(${PW[d.getDay()]})`};
+const pgap=(a,b)=>Math.round((pdt(b)-pdt(a))/864e5);
+const pesc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PT='(\\d{1,2})(?::(\\d{2})|時(?:(半)|(\\d{1,2})分)?)',PSEP='\\s*(?:-|–|—|−|~|〜|から)\\s*';
+const PDATE=/^(?:(?:(\d{4})[\/\-年])(\d{1,2})[\/\-月](\d{1,2})日?|(\d{1,2})(?:\/|月)(\d{1,2})日?)(?!\d)\s*(?:\(([日月火水木金土])(?:曜日?)?\)|([日月火水木金土])(?:曜日?)?(?=\s|\d))?\s*/;
+const PTIME=new RegExp('^'+PT+PSEP+PT+'(?![\\d:])\\s*(.*)$');
+function pasteRead(text,today){
+  const rows=[],bad=[];
+  text.split(/\r?\n/).forEach((raw,i)=>{
+    const s=raw.normalize('NFKC').trim().replace(/^[-*•・]\s*/,'');
+    if(!s||/^```/.test(s))return;
+    const no=why=>{bad.push({n:i,raw:raw.trim(),why})},m=PDATE.exec(s);
+    if(!m)return no('日付が読めません');
+    const mo=+(m[2]||m[4]),d=+(m[3]||m[5]),wd=m[6]||m[7],ty=+today.slice(0,4);
+    const mk=y=>{const t=new Date(y,mo-1,d);return t.getMonth()===mo-1&&t.getDate()===d?pds(t):null};
+    const date=m[1]?mk(+m[1]):[ty-1,ty,ty+1].map(mk).filter(Boolean).sort((a,b)=>Math.abs(pgap(today,a))-Math.abs(pgap(today,b)))[0];
+    if(!date)return no('日付が読めません');
+    if(wd&&PW[pdt(date).getDay()]!==wd)return no(`曜日が合いません（${mo}/${d} は${PW[pdt(date).getDay()]}曜）`);
+    const rest=s.slice(m[0].length),cut=t=>[...t.trim()].slice(0,40).join('');
+    if(/^(予定)?なし$/.test(rest))return rows.push({n:i,raw:raw.trim(),date,kind:'none'});
+    const all=/^終日(?:\s+(.*))?$/.exec(rest);
+    if(all)return rows.push({n:i,date,kind:'all',t:cut(all[1]||'')});
+    const t=PTIME.exec(rest);
+    if(!t||/^(am|pm|午前|午後)/i.test(t[9]))return no('時刻が読めません');
+    const min=(h,a,b,c)=>+h*60+(a?+a:b?30:c?+c:0),okm=(a,c)=>(+(a||c||0))<60;
+    const a=min(t[1],t[2],t[3],t[4]),b=min(t[5],t[6],t[7],t[8]);
+    if(!okm(t[2],t[4])||!okm(t[6],t[8])||a>=1440||b>1440)return no('時刻が読めません');
+    if(b<=a)return no('終わりが始まりより後になっていません。日をまたぐ予定は、2行に分けてください');
+    const hm=x=>`${P2(Math.floor(x/60))}:${P2(x%60)}`;
+    rows.push({n:i,date,kind:'time',a:hm(a),b:hm(b),t:cut(t[9])});
+  });
+  const has=new Set(rows.filter(r=>r.kind!=='none').map(r=>r.date));
+  const out=rows.filter(r=>{if(r.kind==='none'&&has.has(r.date)){bad.push({n:r.n,raw:r.raw,why:'同じ日に予定があります'});return false}return true});
+  bad.sort((x,y)=>x.n-y.n);
+  return {rows:out,bad};
+}
+/** 読み取りと、入れ替える期間から、出すものを決める。from・to は、画面で変えたときだけ渡す */
+function pasteState(text,today,from,to){
+  const {rows,bad}=pasteRead(text,today),ds=rows.map(r=>r.date).sort();
+  const f=from||ds[0]||'',t=to||ds[ds.length-1]||'',okr=f&&t&&f<=t&&pgap(f,t)<62;
+  const ins=rows.filter(r=>r.date>=f&&r.date<=t),events=ins.filter(r=>r.kind!=='none'),outs=rows.filter(r=>r.kind!=='none'&&!ins.includes(r));
+  const days=okr?Array.from({length:pgap(f,t)+1},(_,i)=>padd(f,i)):[],missing=days.filter(d=>!ins.some(r=>r.date===d));
+  const problem=!text.trim()?'empty':bad.length?`読めない行が${bad.length}件あります。直すか、外してください`:!rows.length?'読める行がありません':f>t?'終わりの日を、始まりの日より後にしてください':!okr?'一度に入れ替えられるのは62日分までです':events.length>1000?'一度に入れられるのは1000件までです':'';
+  return {rows,bad,from:f,to:t,events,outs,days,missing,problem};
+}
+const pasteBad=p=>p.bad.length?`<div class="pb"><p class="pb-h">読めない行 ${p.bad.length}件</p><ul>${p.bad.map(b=>`<li><q>${pesc(b.raw)}</q><small>${b.n+1}行目・${pesc(b.why)}</small><span class="pb-a"><button type="button" data-act="pfix" data-n="${b.n}">直す</button><button type="button" data-act="pdrop" data-n="${b.n}">入れない</button></span></li>`).join('')}</ul></div>`:'';
+/** 日ごとの一覧。hide: 名前を出さない（「予定あり」だけ保存するカレンダー） */
+function pasteList(p,hide){
+  const days=[...new Set([...p.days,...p.outs.map(r=>r.date)])].sort();
+  return `<dl class="pl">${days.map(d=>{const rs=p.rows.filter(r=>r.date===d).sort((a,b)=>(a.a||'').localeCompare(b.a||'')),out=d<p.from||d>p.to;
+    return `<div class="${out?'out':''}"><dt>${pmd(d)}</dt><dd>${rs.length?rs.map(r=>r.kind==='none'?'<p class="no">なし</p>':`<p><b>${r.kind==='all'?'終日':`${r.a}〜${r.b}`}</b><span>${hide||!r.t?'予定あり':pesc(r.t)}</span></p>`).join(''):'<p class="mis">行がありません</p>'}${out?'<p class="no">期間の外なので、入れません</p>':''}</dd></div>`}).join('')}</dl>`;
+}
+const pasteMiss=p=>p.missing.length?`行のない日: ${p.missing.slice(0,6).map(pmd).join('・')}${p.missing.length>6?` ほか${p.missing.length-6}日`:''}。この日の予定はなくなります。`:'';
+const pasteNext=today=>{const w=pdt(today).getDay();return padd(today,(8-w)%7||7)};
+function pasteAsk(today,names){
+  const m=pasteNext(today),k=n=>{const d=pdt(padd(m,n));return `${d.getMonth()+1}/${d.getDate()}`};
+  return `来週（${k(0)}〜${k(6)}）の私の予定を、次の形だけで出してください。\n${k(0)} 10:00-11:00${names?' 定例':''}\n${k(1)} 終日${names?' 研修':''}\n${k(2)} なし\n・1行に1件。前置きや説明は書かない\n・予定のない日は「なし」と書き、どの日も1行は書く\n${names?'・名前は10文字までの短い言い方にする。参加者・場所・資料は書かない':'・会議の名前・参加者・場所・資料は書かない'}\n・日をまたぐ予定は、日ごとに分ける`;
+}
+function pasteSample(today){const m=pasteNext(today),k=n=>{const d=pdt(padd(m,n));return `${d.getMonth()+1}/${d.getDate()}`};
+  return `${k(0)} 10:00-11:00 定例\n${k(0)} 13:00-14:30 進みぐあいの共有\n${k(1)} なし\n${k(2)} 9:30-10:00 朝の打ち合わせ\n${k(2)} 13時〜14時半 面談\n${k(3)} 午後3時〜4時 打ち合わせ\n${k(3)} 17:00-18:00 1対1\n${k(4)} 終日 研修\n${k(6)} なし`}
+const pasteDrop=(text,n)=>text.split(/\r?\n/).filter((_,i)=>i!==n).join('\n');
+function pasteSelect(el,n){const L=el.value.split('\n'),a=L.slice(0,n).reduce((s,x)=>s+x.length+1,0);el.focus();el.setSelectionRange(a,a+L[n].length);el.scrollTop=Math.max(0,(n-2)*parseFloat(getComputedStyle(el).lineHeight))}
+const $=id=>document.getElementById(id),TD=pds(new Date());
+let names=false,from='',to='',code={v:'',st:''},P=null,timer;
+const right=$('right').innerHTML;
+function draw(){
+  const v=$('txt').value;if(!v.trim())from=to='';
+  P=pasteState(v,TD,from,to);const has=P.rows.length>0,ok=code.st==='ok';
+  $('fill').hidden=!!v.trim();
+  $('cnt').textContent=has?`${P.events.length}件`:'';
+  $('res').innerHTML=P.problem==='empty'?'<p class="emp">予定を貼ると、ここに日ごとに並びます。</p>':pasteBad(P)+(has?pasteList(P,ok):'');
+  for(const [i,x] of [['f',P.from],['t',P.to]])if(document.activeElement!==$(i))$(i).value=x;
+  $('rl').hidden=$('dts').hidden=!has;
+  $('cs').className=code.st==='ng'?'ng':'';$('cs').textContent={'':'',wait:'確かめています…',ok:'仕事B に入れます。名前は送りません',ng:'番号が違うか、時間が切れています。iPhone で新しい番号を出してください'}[code.st];
+  const w=P.problem==='empty'?'':P.problem?`<span class="w">${pesc(P.problem)}</span>`:`${pmd(P.from)}〜${pmd(P.to)} を、この${P.events.length}件に入れ替えます。${P.missing.length?`<br><span class="w">${pasteMiss(P)}</span>`:''}${ok?'':'<br>iPhone の番号を入れてください。'}`;
+  if($('why').innerHTML!==w)$('why').innerHTML=w;
+  $('go').disabled=!!P.problem||!ok;
+}
+function wire(){
+  $('code').addEventListener('input',e=>{const r=e.target.value.toUpperCase().normalize('NFKC').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-HJKMNP-TV-Z]/g,'').slice(0,8);e.target.value=r.length>4?r.slice(0,4)+'-'+r.slice(4):r;clearTimeout(timer);code={v:r,st:r.length===8?'wait':''};draw();if(r.length===8)timer=setTimeout(()=>{code.st=r==='00000000'?'ng':'ok';draw()},500)});
+  $('f').addEventListener('input',e=>{from=e.target.value;draw()});$('t').addEventListener('input',e=>{to=e.target.value;draw()});
+  $('go').addEventListener('click',done);
+}
+function done(){
+  const p=P;$('txt').value='';from=to='';code={v:'',st:''};$('txt').disabled=true;$('fill').hidden=true;
+  $('right').innerHTML=`<section class="pn done" role="status"><span class="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h2>${pmd(p.from)}〜${pmd(p.to)} を入れ替えました</h2><p>仕事B・${p.events.length}件</p><p>このページは、もう閉じて大丈夫です。貼った文は、この PC に残していません。</p><button type="button" class="gl" id="again">続けて貼る</button></section>`;
+  $('again').addEventListener('click',()=>{$('right').innerHTML=right;$('txt').disabled=false;wire();draw();$('txt').focus()});$('again').focus({preventScroll:true});
+}
+function ask(){$('ask').textContent=pasteAsk(TD,names);$('txt').placeholder=pasteAsk(TD,names).split('\n').slice(1,4).join('\n')}
+document.querySelectorAll('[data-nm]').forEach(b=>b.addEventListener('click',()=>{names=b.dataset.nm==='1';document.querySelectorAll('[data-nm]').forEach(x=>x.setAttribute('aria-checked',String(x===b)));ask()}));
+$('copy').addEventListener('click',()=>{const b=$('copy'),say=t=>{b.textContent=t;setTimeout(()=>{b.textContent='コピー'},1600)},no=()=>say('コピーできません');try{navigator.clipboard.writeText(pasteAsk(TD,names)).then(()=>say('コピーしました'),no)}catch(e){no()}});
+$('fill').addEventListener('click',()=>{$('txt').value=pasteSample(TD);draw()});
+$('txt').addEventListener('input',draw);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const n=+b.dataset.n;if(b.dataset.act==='pfix')pasteSelect($('txt'),n);else if(b.dataset.act==='pdrop'){$('txt').value=pasteDrop($('txt').value,n);draw()}});
+wire();ask();draw();
+</script>
+</body>
+</html>

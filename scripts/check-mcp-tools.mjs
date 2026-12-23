@@ -367,6 +367,23 @@ try {
     assert.equal(jsonOf(hit).overlap, true); assert.equal(jsonOf(hit).overlaps.length, 2);
     assert.equal(jsonOf(await run('check_overlap', { date: calDay, start_time: '19:00' })).overlap, false);
   }
+  // まだ入っていない日（D55 の2つ目）: 入れた日には印がなく、次の日には、入れたことのあるカレンダーの名前が出る
+  const nextDay = '2027-04-07', mine = names => (names ?? []).filter(n => n === linkedName || n === busyName).sort();
+  for (const [who, run] of [['Claude', async (n, a) => (await call(n, a)).text], ['読むだけのつなぎ先', roCall]]) {
+    for (const [tool, args] of [['get_free_time', {}], ['check_overlap', { start_time: '11:30' }]]) {
+      assert.deepEqual(mine(jsonOf(await run(tool, { date: calDay, ...args })).not_imported), [], `${who} ${tool}: 入れた日に印が付いた`);
+      const out = await run(tool, { date: nextDay, ...args });
+      assert.deepEqual(mine(jsonOf(out).not_imported), [linkedName, busyName].sort(), `${who} ${tool}: 入れていない日に印がない`);
+      assert.match(out.split('\n')[0], /の予定は、この日はまだ入っていません。/);
+    }
+    assert.doesNotMatch(await run('get_day_schedule', { from: nextDay }), /not_imported|まだ入っていません/, `${who}: get_day_schedule の形が変わった`);
+  }
+  step('get_free_time（まだ入っていない日）', await call('get_free_time', { date: nextDay }));
+  const early = await call('add_plan', { title: '検証の早い予定', start_date: nextDay, start_time: '11:30' });
+  created.plans.push(idOf(early.text));
+  step('add_plan（まだ入っていない日）', early);
+  assert.match(early.text, /の予定は、この日はまだ入っていません）/);
+  assert.doesNotMatch((await call('update_plan', { id: idOf(early.text), start_time: null })).text, /まだ入っていません/, '終日にしたのに知らせた');
   step('get_free_time', await call('get_free_time', { date: calDay }));
   step('check_overlap', await call('check_overlap', { date: calDay, start_time: '11:30', end_time: '12:00' }));
   assert.ok((await call('check_overlap', { date: calDay, start_time: '12:00', end_time: '11:00' })).error, '終わりが前でも答えた');

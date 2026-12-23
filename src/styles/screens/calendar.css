@@ -117,4 +117,5 @@
 .ov li b{font-weight:500;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ov-n{font-size:13px;color:var(--label-2);margin:8px 0 0;line-height:1.4}
 .ov>.ov-n:first-child{margin-top:0}
+.ov.quiet{background:none;box-shadow:none;padding:0 4px}
 @media (prefers-reduced-motion:reduce){.ov-w{transition:none}}

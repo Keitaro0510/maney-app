@@ -1,0 +1,97 @@
+<div data-open="" data-swipe-direction="down" id="paste-sheet" aria-labelledby="paste-sheet-title" role="dialog" tabindex="-1" data-base-ui-focusable="" class="sheet" style="--nested-drawers: 0;">
+<div class="grab" aria-hidden="true">
+</div>
+<header class="sh-bar">
+<button type="button" tabindex="0" aria-label="閉じる" class="gcirc">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M6.5 6.5l11 11M17.5 6.5l-11 11">
+</path>
+</svg>
+</button>
+<h2 id="paste-sheet-title">仕事B の予定を貼る</h2>
+<span>
+</span>
+</header>
+<div data-drawer-content="" class="sh-content">
+<div class="sh-body">
+<div class="seg" role="radiogroup" aria-label="貼る場所" id="paste-where" style="--n: 2;">
+<button type="button" role="radio" aria-checked="false">PC で貼る</button>
+<button type="button" role="radio" aria-checked="true">ここに貼る</button>
+</div>
+<div class="group">
+<details class="pa">
+<summary>
+<span>会社の Claude へのお願い文</span>
+<button type="button" class="pcopy" id="paste-copy-ask" aria-label="お願い文をコピー">
+<span aria-live="polite">コピー</span>
+</button>
+</summary>
+<pre>来週（11/16〜11/22）の私の予定を、次の形だけで出してください。
+11/16 10:00-11:00
+11/17 終日
+11/18 なし
+・1行に1件。前置きや説明は書かない
+・予定のない日は「なし」と書き、どの日も1行は書く
+・会議の名前・参加者・場所・資料は書かない
+・日をまたぐ予定は、日ごとに分ける</pre>
+</details>
+</div>
+<div class="group">
+<textarea id="paste-text" class="p-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="会社の予定（1行に1件）" placeholder="11/16 10:00-11:00
+11/17 終日
+11/18 なし">11/16 10:00-11:00 見せない名前
+11/17 なし
+11/18 午後3時〜4時 打ち合わせ</textarea>
+</div>
+<div class="pb">
+<p class="pb-h">読めない行 1件</p>
+<ul>
+<li>
+<q>11/18 午後3時〜4時 打ち合わせ</q>
+<small>3行目・時刻が読めません</small>
+<span class="pb-a">
+<button type="button">直す</button>
+<button type="button">入れない</button>
+</span>
+</li>
+</ul>
+</div>
+<div class="group">
+<p class="g-l">入れ替える期間</p>
+<label class="row" for="paste-from">
+<span class="grow">最初の日</span>
+<input id="paste-from" type="date" value="2026-11-16">
+</label>
+<label class="row" for="paste-to">
+<span class="grow">最後の日</span>
+<input id="paste-to" type="date" value="2026-11-17">
+</label>
+</div>
+<div class="group p-res">
+<p class="g-l">読み取った結果 1件</p>
+<dl class="pl">
+<div>
+<dt>11/16(月)</dt>
+<dd>
+<p>
+<b>10:00〜11:00</b>
+<span>予定あり</span>
+</p>
+</dd>
+</div>
+<div>
+<dt>11/17(火)</dt>
+<dd>
+<p class="no">なし</p>
+</dd>
+</div>
+</dl>
+</div>
+<p class="foot">名前は保存しない設定なので、送りません。</p>
+</div>
+<div class="p-go">
+<p class="foot" id="paste-why" aria-live="polite">読めない行が1件あります。直すか、外してください</p>
+<button type="button" class="btn filled k-go" id="paste-go" disabled="">入れ替える</button>
+</div>
+</div>
+</div>

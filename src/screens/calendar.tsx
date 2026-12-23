@@ -31,7 +31,7 @@ import {
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
-import { sessionStore, useOnOpen } from '../navigation.ts';
+import { sessionStore, sw, useOnOpen } from '../navigation.ts';
 import { Page, LargeTitle, GlassPill, GlassButton, Seg, ActionButton, PanelHeading, Icon, fmt } from '../react/parts.tsx';
 
 interface CalState {
@@ -108,6 +108,12 @@ export function onCalendarDayChanged(prev: Date, now: Date): void {
     const ym = followMonth({ y: s.y, m: s.m }, prev, now);
     return ym.y === s.y && ym.m === s.m ? s : { ...s, ...ym, sel: null, dir: 0 };
   });
+}
+
+/** 自分のカレンダーで、その日を開く（会社の予定を貼ったあとの「カレンダーで見る」。D55） */
+export function showCalendarDay(ds: string): void {
+  calStore.set(s => ({ ...s, y: Number(ds.slice(0, 4)), m: Number(ds.slice(5, 7)) - 1, sel: ds, dir: 0, owner: null, partner: null, partnerError: '' }));
+  sw('cal');
 }
 
 /** 選んだ日を、その月の決まった日（今の月なら今日、ほかの月なら1日）に戻す（前は「日の詳細を閉じる」だった） */

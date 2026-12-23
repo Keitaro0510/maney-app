@@ -70,7 +70,7 @@ select is((select jsonb_agg(e ->> 'title' order by e ->> 'start_time') from ai, 
 select is((select e -> 'title' from ai, jsonb_array_elements(v -> 'events') e where e ->> 'calendar' = '仕事B'), 'null'::jsonb, '予定ありだけのカレンダーは、名前が返らない');
 select is((select v -> 'linked_job_ids' from ai), '["b1000000-0000-4000-8000-000000000001"]'::jsonb, '結び付けたバイト先が返る');
 select is(public.calendar_events_for_ai('2026-12-25', '2026-12-25'),
-  '{"events":[],"linked_job_ids":["b1000000-0000-4000-8000-000000000001"]}'::jsonb, '会議のない日でも、結び付けたバイト先は返る');
+  '{"events":[],"linked_job_ids":["b1000000-0000-4000-8000-000000000001"],"missing":[]}'::jsonb, '会議のない日でも、結び付けたバイト先は返る');
 select throws_ok($$ select public.calendar_events_for_ai('2026-12-01', '2027-01-01') $$, '22023', null, '期間は31日まで');
 
 -- ============================================================
@@ -87,7 +87,7 @@ select throws_ok($$ delete from public.calendar_events $$, '42501', null, 'Muse 
 select set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 select is((select count(*)::int from public.calendars) + (select count(*)::int from public.calendar_events), 0, 'ほかの人には見えない');
 select throws_ok($$ select public.replace_calendar_events('ca000000-0000-4000-8000-000000000001', '2026-12-21', '2026-12-27', '[]') $$, '42501', null, 'ほかの人のカレンダーは入れ替えられない');
-select is(public.calendar_events_for_ai('2026-12-22', '2026-12-22'), '{"events":[],"linked_job_ids":[]}'::jsonb, 'ほかの人の写しは、関数からも返らない');
+select is(public.calendar_events_for_ai('2026-12-22', '2026-12-22'), '{"events":[],"linked_job_ids":[],"missing":[]}'::jsonb, 'ほかの人の写しは、関数からも返らない');
 select is(public.shared_calendar('a0000000-0000-4000-8000-000000000001', '2026-12-01', '2026-12-31'), '{"plans":[],"shifts":[]}'::jsonb, '共有の相手に、会社の予定は出ない');
 select ok(not has_table_privilege('anon', 'public.calendars', 'select') and not has_table_privilege('anon', 'public.calendar_events', 'select')
   and not has_function_privilege('anon', 'public.calendar_events_for_ai(date, date)', 'execute')
