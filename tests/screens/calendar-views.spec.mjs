@@ -683,3 +683,96 @@ test('軽い指摘: シフトを動かしたときも、隠した会社のカレ
   await drag(page, block(page, 'shift', 'カフェ'), -2 * w, 52); // 11/14 9〜13時 → 11/12 10〜14時（隠した仕事A の 13〜14時と重なる）
   await expect(toastBox(page)).toContainText('11/12(木) 10:00〜14:00 に動かしました。仕事A の進みぐあいの共有と重なっています');
 });
+
+// ---------- 軽い指摘の直しの点検で見つかったこと ----------
+/** その日に予定を1つ足す（時刻は 'HH:MM'） */
+const addPlanOn = (n, title, ds, from, to) => runSql(`insert into public.plans (id, user_id, title, start_date, end_date, start_time, end_time, budget, done, memo, color, card_id, legacy_id, position)
+  values ('${PLAN_ID(n)}', :'uid', '${title}', '${ds}', '${ds}', '${from}', '${to}', 0, false, '', 'blue', null, null, 9);`, uid);
+
+test('点検2: 丸を引いている間も、触りはじめた丸は画面から外さない（隠すだけ）', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 0);
+  const h = await grid(page).locator('[data-hdl]').elementHandle();
+  await drag(page, grid(page).locator('[data-hdl]'), 0, 30, { hold: 0, release: false });
+  expect(await h.evaluate(el => el.isConnected)).toBe(true);
+  await expect(grid(page).locator('[data-hdl]')).toBeHidden();
+  await page.mouse.up();
+  await expect(toastBox(page)).toContainText('にしました');
+});
+
+test('点検2: 丸を押しただけ（動かさない）では、直すシートを開かず、選ぶのをやめるだけ', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 0);
+  const b = await block(page, 'plan', '飲み会').boundingBox();
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height + 6); // 四角の下にはみ出した丸の所
+  await expect(grid(page).locator('.cal-ev.sel')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await expect(page.locator('#plan-sheet')).toBeHidden();
+});
+
+test('点検2: 1回の動きで速く払っても、次の日へ進む', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 15);
+  const body = await grid(page).locator('.cal-tg-b').boundingBox();
+  const y = body.y + body.height / 2, x = body.x + body.width - 60;
+  await page.mouse.move(x, y); await page.mouse.down();
+  await page.mouse.move(x - 60, y); // 1コマで 60px
+  await page.mouse.up();
+  await expect(picked(page)).toHaveAttribute('data-day', '2026-11-13');
+});
+
+test('点検2: 取り残された持ち上げは、枠の外を押しても片付く', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await lostDown(page, block(page, 'plan', '飲み会'));
+  await expect(grid(page).locator('.cal-ghost')).toHaveCount(1);
+  await page.locator('#cal-title').click(); // 枠の外
+  await expect(grid(page).locator('.cal-ghost')).toHaveCount(0);
+});
+
+test('点検2: 動かして並びが変わっても、四角は作り直されない', async ({ page }) => {
+  addPlan(6, '打ち合わせ', '11:00', '12:00');
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 10);
+  const el = await block(page, 'plan', '打ち合わせ').elementHandle();
+  await drag(page, block(page, 'plan', '打ち合わせ'), 0, 52 * 4); // 11時 → 15時（13時の「進みぐあいの共有」を追い越し、並びが変わる）
+  await expect(toastBox(page)).toContainText('15:00〜16:00 に動かしました');
+  expect(await el.evaluate(n => n.isConnected && n.textContent.includes('打ち合わせ'))).toBe(true);
+});
+
+test('点検2: 丸は時間の枠の外へはみ出さない（右の端の列・24時の近く）', async ({ page }) => {
+  addPlanOn(7, '電話A', '2026-11-14', '09:30', '10:00'); // 11/14（土・右の端の列）で、カフェのシフトの右に並ぶ
+  addPlanOn(8, '夜更かし', '2026-11-12', '23:30', '23:59');
+  await openCal(page);
+  await view(page, '週').click();
+  await scrollWeek(page, 9);
+  await drag(page, block(page, 'plan', '電話A'), 0, 0);
+  await expect(block(page, 'plan', '電話A')).toHaveClass(/\bsel\b/);
+  const g = await grid(page).locator('.cal-tg-grid').boundingBox(), h = await grid(page).locator('[data-hdl]').boundingBox();
+  expect(h.x + h.width).toBeLessThanOrEqual(g.x + g.width + 0.5);
+  await view(page, '1日').click();
+  await grid(page).locator('.cal-tg-b').evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await drag(page, block(page, 'plan', '夜更かし'), 0, 0);
+  const inner2 = await inner(page).boundingBox(), h2 = await grid(page).locator('[data-hdl]').boundingBox();
+  expect(h2.y + h2.height).toBeLessThanOrEqual(inner2.y + inner2.height + 0.5);
+});
+
+test('点検2: 丸の上でも、右クリックや長押しのメニューを出さない', async ({ page }) => {
+  await openCal(page);
+  await oneDay(page);
+  await scrollTo(page, 18);
+  await drag(page, block(page, 'plan', '飲み会'), 0, 0);
+  const prevented = await grid(page).locator('[data-hdl]').evaluate(el => {
+    const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(prevented).toBe(true);
+});

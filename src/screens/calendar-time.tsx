@@ -3,7 +3,7 @@
 // - 自分の予定とシフトは塗り、会社の写しは薄い色（見るだけ）。結び付けたバイト先のシフトは、後ろの帯
 // - 予定を押すと直すシート、シフトと帯の札はシフトを直すシート、写しと相手の予定は見るだけのシート
 // - 空いた所は、1回目で「＋ 新しい予定」の枠、2回目でその時刻の予定のシート
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { rowsOf, saveRows } from '../sync.ts';
 import { toast } from '../ui.ts';
@@ -267,8 +267,9 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
     setLift(null);
     const b = g.block;
     if (!save || !b || !g.o || !g.c) return;
-    // 指を 8px 以上動かしていなければ保存しない。選んだ四角を押しただけなら、直すシートを開く
-    if (!g.moved) { if (g.selStart) { setSel(null); pressBlock(b); } return; }
+    // 指を 8px 以上動かしていなければ保存しない。選んだ四角を押しただけなら直すシートを開き、丸を押しただけなら選ぶのをやめるだけ
+    // （丸は四角の下へはみ出しているので、すぐ下の空いた所や四角を押したつもりのことがある）
+    if (!g.moved) { if (g.selStart) { setSel(null); if (!g.handle) pressBlock(b); } return; }
     const date = days[g.c.di];
     if (date === b.date && g.c.from === g.o.from && g.c.to === g.o.to) return;
     commitMove(b, { date, from: g.c.from, to: g.c.to }, !!g.handle);
@@ -303,7 +304,7 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
       return;
     }
     if (g.mode === 'swipe') {
-      g.pts?.push({ x: g.x, t: performance.now() });
+      g.pts?.push({ x: g.x, t: e.timeStamp });
       if (g.pts && g.pts.length > 12) g.pts.shift();
       g.movers?.forEach(m => { m.style.transform = `translateX(${dx}px)`; });
       return;
@@ -312,7 +313,7 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
       clearTimeout(g.timer);
       if (Math.abs(dx) > Math.abs(dy) * 1.2) {
         g.mode = 'swipe';
-        g.pts = [{ x: g.x, t: performance.now() }];
+        g.pts = [{ x: g.x0, t: g.t0 }, { x: g.x, t: e.timeStamp }]; // 押した所も入れる（1回の動きで離した払いも測れる）
         g.w = sectionRef.current?.getBoundingClientRect().width ?? 1;
         g.movers = [...(sectionRef.current?.querySelectorAll<HTMLElement>('.cal-mv') ?? [])];
         g.movers.forEach(m => { m.style.transition = 'none'; });
@@ -325,7 +326,7 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
     G.current = null;
     clearTimeout(g.timer);
     if (g.mode === 'drag') { suppressClick(); endDrag(g, !cancel); }
-    else if (g.mode === 'swipe') { suppressClick(); swipeEnd(g, cancel ? 0 : g.x - g.x0, flickSpeed(g.pts ?? [], performance.now())); }
+    else if (g.mode === 'swipe') { suppressClick(); swipeEnd(g, cancel ? 0 : g.x - g.x0, cancel ? 0 : flickSpeed(g.pts ?? [], e.timeStamp)); }
     else if (g.mode === 'scroll' || g.mode === 'done') suppressClick();
   };
   useEffect(() => {
@@ -334,12 +335,16 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
     const touch = (e: TouchEvent): void => { const m = G.current?.mode; if (m === 'drag' || m === 'swipe') e.preventDefault(); };
     // アプリを隠したら、持ち上げ・払いをやめる（離したことが届かないことがある）
     const hide = (): void => { const g = G.current; if (g && document.visibilityState === 'hidden') H.current.up({ pointerId: g.id } as PointerEvent, true); };
+    // 新しい1本目の指は、前の指がみな離れたあとにしか来ない。どこを押しても、取り残された前の指はやめる（枠の外でも。touchmove を止め続けないため）
+    const press = (e: PointerEvent): void => { const g = G.current; if (g && e.isPrimary) H.current.up({ pointerId: g.id } as PointerEvent, true); };
+    addEventListener('pointerdown', press, true);
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
     addEventListener('pointercancel', cancel);
     document.addEventListener('touchmove', touch, { passive: false });
     document.addEventListener('visibilitychange', hide);
     return () => {
+      removeEventListener('pointerdown', press, true);
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel);
       document.removeEventListener('touchmove', touch);
       document.removeEventListener('visibilitychange', hide);
@@ -352,12 +357,11 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
     const old = G.current;
     if (old) {
       if (!e.isPrimary) return; // 2本目の指は使わない
-      // 前の指を離したことが届かなかった（新しい1本目の指は、前の指がみな離れたあとにしか来ない）。前のはやめて、今の指を使う
-      H.current.up({ pointerId: old.id } as PointerEvent, true);
+      H.current.up({ pointerId: old.id } as PointerEvent, true); // ふつうは window の pointerdown で先にやめている
     }
     noClick.current = 0; // 新しく押したら、そのあとの「押した」は、この押し方のもの
     const t = e.target as HTMLElement;
-    const g: Gesture = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), mode: 'maybe' };
+    const g: Gesture = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: e.timeStamp, mode: 'maybe' };
     G.current = g;
     const el = t.closest<HTMLElement>('[data-block],[data-hdl]'), b = el?.dataset.key ? blocks.get(el.dataset.key) : undefined;
     if (!b) return;
@@ -434,7 +438,7 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
       style={cssVars({ '--hh': `${hh}px`, '--n': n })} onPointerDown={down}
       // 動かした・払った・送ったあとの「押した」は捨てる（直すシートや空いた所の枠を出さない）
       onClickCapture={e => { if (performance.now() < noClick.current) { e.stopPropagation(); e.preventDefault(); } }}
-      onContextMenu={e => { if ((e.target as HTMLElement).closest('.cal-ev')) e.preventDefault(); }}>
+      onContextMenu={e => { if ((e.target as HTMLElement).closest('.cal-ev,.cal-hdl')) e.preventDefault(); }}>
       <div className="cal-tg-top">
         <h2>{rangeTitle(days, today)}</h2>
         {!readOnly && <GlassButton small icon="plus" label="予定・シフト・支出を足す" id="cal-grid-add" onClick={() => addStore.set({ open: true, ds: sel })} />}
@@ -489,16 +493,20 @@ export function TimeGrid({ view, sel, partner, onPick, onList }: {
                 {perDay[i].blocks.map(({ item: b, col, cols }) => {
                   const h = ((b.to - b.from) / 60) * hh, short = h < 34, key = `${b.key}@${b.date}`, on = selKey === key && b.movable;
                   const style: CSSProperties = { top: (b.from / 60) * hh, height: Math.max(h - 2, 16), left: `calc(${(col / cols) * 100}% + 1px)`, width: `calc(${100 / cols}% - 3px)` };
-                  const hdlStyle = { ...cssVars({ '--c': b.color }), top: (b.from / 60) * hh + Math.max(h - 2, 16) - 8, left: `calc(${((col + 0.5) / cols) * 100}% - 22px)` };
-                  return [
-                    <button key={b.key} type="button" data-block={b.kind} data-id={b.id ?? undefined} data-key={key}
-                      className={`cal-ev ${b.kind === 'copy' ? 'copy' : 'own'}${b.done ? ' done' : ''}${b.endKnown ? '' : ' open'}${short ? ' short' : ''}${on ? ' sel' : ''}${lift === key ? ' src' : ''}`}
-                      style={{ ...cssVars({ '--c': b.color }), ...style }} aria-label={`${kindName(b)}・${b.title}・${mdText(b.date)} ${spanText(b)}。${can(b)}`}
-                      onClick={() => pressBlock(b)}>
-                      <b>{b.title}</b><span>{spanText(b)}</span>
-                    </button>,
-                    on && lift !== key && <span key={b.key + ':hdl'} className="cal-hdl" data-hdl="" data-key={key} style={hdlStyle} aria-hidden="true" />,
-                  ];
+                  // 丸は四角の下の端にまたがる。24時の近くでは枠の下に、横に並んだ四角では列の外に出さない
+                  const hdlStyle = { ...cssVars({ '--c': b.color }), top: Math.min((b.from / 60) * hh + Math.max(h - 2, 16) - 8, 24 * hh - 24), left: `clamp(0px, calc(${((col + 0.5) / cols) * 100}% - 22px), calc(100% - 44px))` };
+                  return (
+                    <Fragment key={key}>
+                      <button type="button" data-block={b.kind} data-id={b.id ?? undefined} data-key={key}
+                        className={`cal-ev ${b.kind === 'copy' ? 'copy' : 'own'}${b.done ? ' done' : ''}${b.endKnown ? '' : ' open'}${short ? ' short' : ''}${on ? ' sel' : ''}${lift === key ? ' src' : ''}`}
+                        style={{ ...cssVars({ '--c': b.color }), ...style }} aria-label={`${kindName(b)}・${b.title}・${mdText(b.date)} ${spanText(b)}。${can(b)}`}
+                        onClick={() => pressBlock(b)}>
+                        <b>{b.title}</b><span>{spanText(b)}</span>
+                      </button>
+                      {/* 持ち上げている間も外さずに隠す（iPhone では、触りはじめた要素が消えると、そのあとの指の出来事が届かないことがある） */}
+                      {on && <span className={'cal-hdl' + (lift === key ? ' off' : '')} data-hdl="" data-key={key} style={hdlStyle} aria-hidden="true" />}
+                    </Fragment>
+                  );
                 })}
                 {slot?.date === ds && (
                   <button type="button" className="cal-ev cal-slot" style={{ top: (slot.from / 60) * hh, height: ((slot.to - slot.from) / 60) * hh - 2, left: 1, width: 'calc(100% - 3px)' }}
