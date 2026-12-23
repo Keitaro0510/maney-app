@@ -55,9 +55,21 @@ test('動かす: 動かした量を15分きざみにし、長さを保って 0:0
   assert.deepEqual(moveSpan({ from: 1410, to: 1440 }, 3), { from: 1410, to: 1440 });
   assert.deepEqual(moveSpan({ from: 1080, to: 1440 }, -5), { from: 1080, to: 1440 });
   assert.deepEqual(moveSpan({ from: 1380, to: 1439 }, 60), { from: 1380, to: 1439 });
-  assert.deepEqual(moveSpan({ from: 1320, to: 1380 }, 60), { from: 1379, to: 1439 });
   assert.deepEqual(moveSpan({ from: 30, to: 90 }, -60), { from: 0, to: 60 });
   assert.equal(LAST_MIN, 1439);
+});
+
+test('動かす: 下の端では、23:59 に収まるいちばん下の15分の目盛りで止まり、長さは変えない（D55 の3つ目。2026-12-23 ユーザーが A に決定）', () => {
+  // 22:00〜23:00 を1時間下へ → 22:45〜23:45（22:59〜23:59 にしない）
+  assert.deepEqual(moveSpan({ from: 1320, to: 1380 }, 60), { from: 1365, to: 1425 });
+  // 目盛りから外れた予定（21:10〜22:10）も、下の端では目盛りに合わせる（上の端の 0:00 と同じ）
+  assert.deepEqual(moveSpan({ from: 1270, to: 1330 }, 120), { from: 1365, to: 1425 });
+  // 長い予定（10:00〜23:50）は、下へ動かしても、もう下がれないのでそのまま（10:09〜23:59 にしない）
+  assert.deepEqual(moveSpan({ from: 600, to: 1430 }, 30), { from: 600, to: 1430 });
+  // 24時まである四角を下へ動かしても、上へは動かさない
+  assert.deepEqual(moveSpan({ from: 1410, to: 1440 }, 15), { from: 1410, to: 1440 });
+  // 上へは、これまでどおり動かせる
+  assert.deepEqual(moveSpan({ from: 1410, to: 1440 }, -15), { from: 1395, to: 1425 });
 });
 
 test('長さを変える: 終わりだけ。15分より短くせず、23:59 を超えない', () => {

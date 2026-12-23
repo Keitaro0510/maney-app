@@ -64,12 +64,15 @@ export function packColumns<T extends { from: number; to: number }>(items: reado
 
 const snap = (delta: number): number => Math.round(delta / STEP) * STEP || 0;
 
-/** 動かす。動かした量を15分きざみにし（10:10 の予定は 10:25 などへ）、長さを保って 0:00〜23:59 に収める */
+/** 動かす。動かした量を15分きざみにし（10:10 の予定は 10:25 などへ）、長さを保って 0:00〜23:59 に収める。
+ *  端では目盛りの上で止める: 上は 0:00、下は終わりが 23:59 を超えないいちばん下の15分（22:00〜23:00 → 22:45〜23:45。D55） */
 export function moveSpan(o: { from: number; to: number }, delta: number): { from: number; to: number } {
   const step = snap(delta);
   if (!step) return { from: o.from, to: o.to }; // 動かした量が 0 なら、そのまま（24時まである四角を 23:59 に寄せない）
   const dur = o.to - o.from;
-  const from = Math.max(0, Math.min(o.from + step, LAST_MIN - dur));
+  const bottom = Math.floor((LAST_MIN - dur) / STEP) * STEP;
+  // 下へ動かすときは、もう下がれない予定を上へ戻さない（24時まである四角や、長い予定）
+  const from = step > 0 ? Math.max(o.from, Math.min(o.from + step, bottom)) : Math.max(0, o.from + step);
   return { from, to: from + dur };
 }
 
