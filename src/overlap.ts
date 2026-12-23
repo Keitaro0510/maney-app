@@ -78,6 +78,15 @@ export function planOverlaps(src: OverlapSource, plan: OverlapPlan, excludePlanI
   });
 }
 
+/** このシフトを入れると重なるもの（早い順）。excludeShiftId のシフト（動かす前の自分）は数えない。
+ *  結び付けたバイト先のシフトの中の会議は数えない（overlaps）。時間の枠で動かしたあとの知らせに使う（D55 の3つ目） */
+export function shiftOverlaps(src: OverlapSource, shift: OverlapShift, excludeShiftId?: string): Block[] {
+  const [mine] = dayBlocks({ plans: [], shifts: [shift], jobs: src.jobs, copies: [] }, shift.date).timed;
+  if (!mine) return [];
+  const others: OverlapSource = { ...src, shifts: src.shifts.filter(s => !excludeShiftId || (s as { id?: string }).id !== excludeShiftId) };
+  return dayBlocks(others, shift.date).timed.filter(b => overlaps(mine, b));
+}
+
 /** from〜to から blocks を引いた残り */
 function subtract(from: number, to: number, blocks: readonly Block[]): Span[] {
   const out: Span[] = [];

@@ -1,8 +1,8 @@
 <section id="sec-cal" class="sec active">
-<header class="nav">
+<header class="nav on">
 <div class="nav-l">
 </div>
-<p class="nav-title" aria-hidden="true">11月</p>
+<p class="nav-title" aria-hidden="false">11月</p>
 <div class="nav-r">
 </div>
 </header>
@@ -24,6 +24,14 @@
 </path>
 </svg>
 </button>
+<button type="button" class="gcirc sm" id="cal-show" aria-label="表示するカレンダー">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z">
+</path>
+<circle cx="12" cy="12" r="2.8">
+</circle>
+</svg>
+</button>
 </div>
 </div>
 <section class="s-panel cal-month" aria-label="2026年11月のカレンダー">
@@ -36,6 +44,8 @@
 <span class="">金</span>
 <span class="sa">土</span>
 </div>
+<div class="cal-fold" style="height: 274px;">
+<div class="cal-fold-in" style="transform: translateY(0px);">
 <div class="cal-g" id="cal-body">
 <button type="button" class="cal-d su" data-day="2026-11-01" aria-pressed="false" aria-label="11月1日（日）">
 <span class="cn">1</span>
@@ -238,6 +248,10 @@
 </span>
 </button>
 </div>
+</div>
+</div>
+<button type="button" id="cal-fold" class="cal-fold-grab" aria-label="月の表をたたむ">
+</button>
 <p class="legend cal-legend">
 <span>
 <i style="--c: var(--c-plan);">
@@ -258,6 +272,14 @@
 </i>仕事B</span>
 </p>
 </section>
+<div class="gseg" role="radiogroup" aria-label="表示" id="cal-view" style="--n: 4; --i: 0;">
+<span class="gseg-hl" aria-hidden="true">
+</span>
+<button type="button" role="radio" aria-checked="true">一覧</button>
+<button type="button" role="radio" aria-checked="false">1日</button>
+<button type="button" role="radio" aria-checked="false">3日</button>
+<button type="button" role="radio" aria-checked="false">週</button>
+</div>
 <div class="s-acts cal-acts" id="cal-add-row">
 <button type="button" class="s-btn s-rec" id="cal-add-plan" aria-label="11月14日に予定を足す">
 <svg class="i" viewBox="0 0 24 24" aria-hidden="true">

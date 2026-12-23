@@ -1,7 +1,7 @@
 // 重なりと空きの計算（src/overlap.ts。D55）。アプリと MCP が同じものを使う
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayBlocks, overlaps, planOverlaps, overlapNotice, freeTimes, whatOf, labelOf } from '../src/overlap.ts';
+import { dayBlocks, overlaps, planOverlaps, shiftOverlaps, overlapNotice, freeTimes, whatOf, labelOf } from '../src/overlap.ts';
 
 const D = '2026-12-22';
 const plan = (start, end, o = {}) => ({ id: 'new', title: '歯医者', start_date: D, end_date: D, start_time: start, end_time: end, done: false, ...o });
@@ -141,4 +141,20 @@ test('知らせ: 終日の予定を入れるときは、何も出さない。直
 test('知らせ: 終わりの時刻がない予定は、始まりだけを出す', () => {
   const src = { ...EMPTY, plans: [plan('10:00', null, { id: 'x' })] };
   assert.deepEqual(overlapNotice(src, [plan('10:30', '11:00')]).rows.map(r => r.span), ['10:00〜']);
+});
+
+// 動かしたシフトの重なり（D55 の3つ目。時間の枠で動かしたあとの知らせ）
+const WITH_IDS = { ...SRC, shifts: [{ id: 'a1', date: D, job_id: 'job-a', start_time: '10:00:00', end_time: '19:00:00' }] };
+const cafe = (start, end) => ({ id: 'c1', date: D, job_id: 'cafe', start_time: start, end_time: end });
+const names = bs => bs.map(b => [b.kind, b.kind === 'copy' ? b.calendar : b.title]);
+test('シフトの重なり: その日の予定・シフト・写しと比べる（早い順）', () => {
+  assert.deepEqual(names(shiftOverlaps(WITH_IDS, cafe('11:30:00', '14:30:00'))), [['shift', '仕事A'], ['copy', '仕事A'], ['copy', '仕事B']]);
+});
+test('シフトの重なり: 結び付けたバイト先のシフトの中の会議は数えない。元のシフトも数えない', () => {
+  const moved = { id: 'a1', date: D, job_id: 'job-a', start_time: '10:00:00', end_time: '19:00:00' };
+  assert.deepEqual(names(shiftOverlaps(WITH_IDS, moved, 'a1')), [['copy', '仕事B']]);
+});
+test('シフトの重なり: 端が接するだけなら重ならない。ほかの日は見ない', () => {
+  assert.deepEqual(shiftOverlaps(WITH_IDS, cafe('19:00:00', '20:00:00')), []);
+  assert.deepEqual(shiftOverlaps(WITH_IDS, { ...cafe('11:00:00', '12:00:00'), date: '2026-12-23' }), []);
 });

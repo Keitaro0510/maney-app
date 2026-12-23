@@ -119,3 +119,96 @@
 .ov>.ov-n:first-child{margin-top:0}
 .ov.quiet{background:none;box-shadow:none;padding:0 4px}
 @media (prefers-reduced-motion:reduce){.ov-w{transition:none}}
+/* 表示のオン・オフのシート（D55 の3つ目。src/screens/calendar-show.tsx） */
+.cal-show-row{min-height:58px;gap:12px}
+.cal-show-dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+/* 月の表のたたみ（D55 の3つ目）。高さと、中の表のずらしは src/screens/calendar.tsx の FoldBox が書く。
+   .cal-g は左右に 10px はみ出すので、入れ物も同じだけ広げる。上の余白は、タスクの印が切れないように */
+.cal-fold{overflow:hidden;margin:-4px -10px 0;padding:4px 10px 0;transition:height .45s var(--ease)}
+.cal-fold-in{transition:transform .45s var(--ease)}
+.cal-fold.drag,.cal-fold.drag .cal-fold-in{transition:none}
+.cal-fold-grab{position:relative;display:block;width:100%;height:26px;touch-action:none;cursor:grab}
+.cal-fold-grab::before{content:"";position:absolute;inset:-9px 0}
+.cal-fold-grab::after{content:"";position:absolute;left:50%;top:10px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--label-3)}
+.cal-fold-grab:focus-visible{outline:none}
+.cal-fold-grab:focus-visible::after{outline:2px solid var(--tint);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.cal-fold,.cal-fold-in{transition:none}}
+/* 時間の枠（D55 の3つ目。src/screens/calendar-time.tsx。見本 calendar-views-mock.html の .tg）。
+   1時間の高さは --hh、列の数は --n。枠の中だけを縦に送る（はじめは 7:30 が上）。高さは画面の高さから決める */
+/* 1日・3日・週では、ページを縦に並べ、時間の枠が残りの高さを使う（タブバーの下に隠れない）。月の表を広げて足りなければ、ページごと送る */
+.scroll.cal-fit{display:flex;flex-direction:column}
+.scroll.cal-fit>*{flex:none}
+.scroll.cal-fit>.cal-grid{flex:1 1 0;min-height:340px}
+.cal-grid{--gut:40px;display:flex;flex-direction:column;padding:0 6px 6px;overflow:hidden}
+.cal-grid>*{flex:none}
+.cal-tg-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 6px 8px 10px}
+.cal-tg-top h2{font-size:17px;font-weight:600;margin:0;min-width:0;overflow-wrap:anywhere}
+.cal-tg-h,.cal-tg-ad{display:flex;border-bottom:.5px solid var(--sep)}
+.cal-gut{flex:none;width:var(--gut);font-size:11px;color:var(--label-3);text-align:right;padding:6px 6px 0 0}
+.cal-cols{flex:1;min-width:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.cal-dl{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;font-size:11px;color:var(--label-2);text-align:center;touch-action:manipulation}
+.cal-dl b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:600;color:var(--label);transition:transform .14s var(--out)}
+.cal-dl:active b{transform:scale(.9)}
+.cal-dl.su,.cal-dl.su b,.cal-dl.hol,.cal-dl.hol b{color:var(--red)}
+.cal-dl.sa,.cal-dl.sa b{color:var(--c-bill)}
+.cal-dl.on b{box-shadow:inset 0 0 0 1.5px var(--label)}
+.cal-dl.td b{background:var(--pri-bg);color:var(--pri-fg);box-shadow:none}
+.cal-dl:focus-visible{outline:none}
+.cal-dl:focus-visible b{outline:2px solid var(--tint);outline-offset:2px}
+.cal-adc{display:flex;flex-direction:column;gap:2px;padding:3px 1px;min-width:0;min-height:24px}
+.cal-chip{display:block;min-width:0;border-radius:4px;padding:1px 4px;font-size:11px;font-weight:600;line-height:1.35;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#fff;background:color-mix(in srgb,var(--c) 82%,#000)}
+.cal-grid.one .cal-chip{font-size:13px;padding:2px 8px;border-radius:6px}
+.cal-chip.k-copy{background:color-mix(in srgb,var(--c) 28%,transparent);box-shadow:inset 3px 0 0 var(--c)}
+.cal-chip.k-task{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+.cal-chip.k-task i{display:inline-block;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.3px #fff;margin-right:4px;vertical-align:0}
+.cal-chip.done{opacity:.5}
+.cal-chip.k-hol{background:none;color:var(--red);padding-left:2px}
+.cal-more{font-size:11px;color:var(--label-2);text-align:left;padding:1px 3px}
+.cal-cov{font-size:12px;color:var(--low);margin:0;padding:5px 10px;border-bottom:.5px solid var(--sep);line-height:1.4}
+.cal-cov i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px}
+.cal-grid>.cal-tg-b{position:relative;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.cal-tg-b::-webkit-scrollbar{display:none}
+.cal-tg-in{position:relative;display:flex}
+.cal-hrs{flex:none;width:var(--gut);position:relative}
+.cal-hrs span{position:absolute;right:6px;transform:translateY(-50%);font-size:11px;color:var(--label-3);font-variant-numeric:tabular-nums}
+.cal-tg-grid{position:relative;height:100%;background:repeating-linear-gradient(to bottom,var(--sep) 0 .5px,transparent .5px var(--hh))}
+.cal-col{position:relative;height:100%}
+.cal-col+.cal-col{box-shadow:inset .5px 0 0 rgba(255,255,255,.1)}
+.cal-col.tdc{background:rgba(255,255,255,.04)}
+.cal-band{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--c) 15%,transparent);box-shadow:inset 2px 0 0 color-mix(in srgb,var(--c) 60%,transparent);pointer-events:none}
+.cal-band button{position:absolute;top:2px;right:3px;z-index:2;pointer-events:auto;font-size:10px;color:var(--label-2);padding:0 4px;border-radius:4px;background:color-mix(in srgb,var(--c) 30%,transparent)}
+.cal-band button::before{content:"";position:absolute;inset:-12px -8px}
+.cal-now{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(255,138,128,.45);z-index:4;pointer-events:none}
+.cal-now i{position:absolute;top:-1.5px;height:2px;background:#FF6B5E}
+.cal-now i::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#FF6B5E}
+/* 予定の四角。自分のもの（予定・シフト）は塗り、会社の写しは薄い色（見るだけ） */
+.cal-ev{position:absolute;z-index:1;border-radius:6px;padding:2px 4px;overflow:hidden;font-size:12px;line-height:1.25;color:#fff;text-align:left;display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.cal-grid:not(.one) .cal-ev{font-size:11px;padding:2px 3px}
+.cal-grid.one .cal-ev{font-size:13px;padding:3px 8px}
+.cal-ev b{display:block;font-weight:600;overflow-wrap:anywhere}
+.cal-ev span{display:block;font-size:11px;opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cal-ev.short span,.cal-grid.narrow .cal-ev span{display:none}
+.cal-ev.own{background:color-mix(in srgb,var(--c) 80%,#000)}
+.cal-ev.copy{background:color-mix(in srgb,var(--c) 28%,transparent);box-shadow:inset 3px 0 0 var(--c);padding-left:6px}
+.cal-grid.one .cal-ev.copy{padding-left:10px}
+.cal-ev.done{opacity:.45}
+.cal-ev.open{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.cal-ev:focus-visible{outline:2px solid var(--tint);outline-offset:1px;z-index:3}
+.cal-slot{z-index:2;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75)}
+/* 見るだけのシート */
+.cal-peek-card .cal-show-dot{background:var(--c)}
+.cal-peek-from{color:var(--label-2)}
+/* 選んだ四角・持ち上げた四角（D55 の3つ目。見本の .ev.sel・.ghost・.hdl）。影の四角の位置は calendar-time.tsx が直接書く（指に 1:1） */
+.cal-grid{touch-action:pan-y}
+.cal-ev.sel{outline:2px solid #fff;outline-offset:1px;z-index:3;touch-action:none}
+.cal-ev.src{opacity:.3}
+.cal-ghost{z-index:6;outline:2px solid #fff;outline-offset:1px;pointer-events:none;transition:transform .16s var(--out),box-shadow .16s}
+.cal-ghost.lift{transform:scale(1.04);box-shadow:0 12px 26px rgba(0,0,0,.4)}
+.cal-hdl{position:absolute;left:50%;bottom:0;width:44px;height:22px;margin-left:-22px;touch-action:none;display:block}
+.cal-hdl::after{content:"";position:absolute;left:50%;bottom:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c)}
+@media (prefers-reduced-motion:reduce){.cal-ghost{transition:none}.cal-ghost.lift{transform:none;box-shadow:none}}
+/* 見出しの行（D55 の3つ目で目のボタンを足した）。小さめの iPhone や字の幅が広い端末でも1行に収める。
+   ボタンは縮めず折らない。間を少し詰め、それでも狭いときは年を「…」で切る */
+#cal-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cal-title+.lt-btns{flex:none;gap:6px}
+#cal-today{white-space:nowrap;padding:0 12px}
