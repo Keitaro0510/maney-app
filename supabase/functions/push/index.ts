@@ -1,6 +1,6 @@
 // 通知（Web Push）を送る（Issue #189・D36）。
 // - action=test: ログインした本人の、登録した端末すべてに、テスト通知を送る（アプリの設定の「テスト通知を送る」）
-// - action=daily: 毎朝8:00（日本時間）に、pg_cron から呼ばれる。通知を登録した人ごとに、今日の予定・期限のタスクを1本にまとめて、全端末に送る（D36）。
+// - action=daily: 毎朝8:00（日本時間）に、pg_cron から呼ばれる。通知を登録した人ごとに、今日の予定・シフト・会社の予定の件数・1週間以内のタスクを1本にまとめて、全端末に送る（D36・#236）。
 //   呼び出しの合言葉は DB（private.push_cron）が持ち、関数 verify_push_cron_secret で確かめる（新しい secret は要らない）
 // 暗号化と送信は webpush.ts（Node のテストあり）。送り先が「切れた」（404・410）と返したら、その購読を消す。
 // 鍵: secret は VAPID_PRIVATE_KEY（秘密鍵）だけ。公開鍵・連絡先（アプリの URL）は既定値を持つ（VAPID_PUBLIC_KEY・VAPID_SUBJECT で上書きもできる）
@@ -8,7 +8,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 import { sendWebPush, type Subscription, type Vapid } from './webpush.ts'
-import { buildDigest, tabUrl, todayJst } from './digest.ts'
+import { addDays, buildDigest, tabUrl, todayJst } from './digest.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -84,12 +84,22 @@ Deno.serve(async (req) => {
     const total = { users: byUser.size, sent: 0, failed: 0, removed: 0, skipped: 0 }
     for (const [userId, rows] of byUser) {
       try {
-        // 予算・メモなどの列は、読まない（通知に金額を入れないため。D36）
-        const [{ data: plans }, { data: tasks }] = await Promise.all([
+        // 予算・時給・メモなどの列は、読まない（通知に金額を入れないため。D36）。会社の予定は、名前（title）を読まない（D55・#236）
+        const [{ data: plans }, { data: tasks }, { data: shifts }, { data: jobs }, cals, evs] = await Promise.all([
           admin.from('plans').select('title, start_date, end_date, start_time, done').eq('user_id', userId).lte('start_date', today).gte('end_date', today),
-          admin.from('tasks').select('title, due_date, completed_at').eq('user_id', userId).is('completed_at', null).not('due_date', 'is', null).lte('due_date', today),
+          admin.from('tasks').select('title, due_date, completed_at, position').eq('user_id', userId).is('completed_at', null).not('due_date', 'is', null).lte('due_date', addDays(today, 7)),
+          admin.from('shifts').select('job_id, start_time, end_time').eq('user_id', userId).eq('date', today),
+          admin.from('jobs').select('id, name').eq('user_id', userId),
+          admin.from('calendars').select('id, name, visible, covered').eq('user_id', userId).order('position').order('name'),
+          admin.from('calendar_events').select('calendar_id, start_time').eq('user_id', userId).eq('date', today),
         ])
-        const digest = buildDigest({ today, plans: plans || [], tasks: tasks || [] })
+        // 会社の予定が読めなかった日は、会社の行を丸ごと出さない（件数を少なく言わない）
+        if (cals.error || evs.error) console.warn('朝の通知で会社の予定を読めませんでした', cals.error?.message || evs.error?.message)
+        const work = cals.error || evs.error ? {} : { calendars: cals.data || [], events: evs.data || [] }
+        const jobName = new Map(((jobs || []) as { id: string; name: string }[]).map(j => [j.id, j.name]))
+        const todayShifts = ((shifts || []) as { job_id: string; start_time: string; end_time: string }[])
+          .map(s => ({ job: jobName.get(s.job_id) || 'バイト', start_time: s.start_time, end_time: s.end_time }))
+        const digest = buildDigest({ today, plans: plans || [], tasks: tasks || [], shifts: todayShifts, ...work })
         if (!digest) { total.skipped++; continue }
         const payload = JSON.stringify({ title: digest.title, body: digest.body, url: tabUrl(digest.tab), tab: digest.tab, tag: 'daily' })
         const r = await sendAll(admin, rows, payload, vapid)
