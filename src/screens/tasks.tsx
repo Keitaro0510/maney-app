@@ -50,8 +50,8 @@ function addDays(key: string, n: number): string {
 /** 明日の日付（今日の次の日） */
 const tomorrowKey = (): string => addDays(getToday(), 1);
 
-/** 完了・完了の取り消し（取り消すと completed_at を空に戻す。D3） */
-function setTaskDone(id: string, done: boolean): void {
+/** 完了・完了の取り消し（取り消すと completed_at を空に戻す。D3）。カレンダーの日の中身の丸からも使う（#241） */
+export function setTaskDone(id: string, done: boolean): void {
   if (!findTask(id)) return;
   saveRows([{ table: 'tasks', action: 'update', id, row: { completed_at: done ? new Date().toISOString() : null } }]);
 }
