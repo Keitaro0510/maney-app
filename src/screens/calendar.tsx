@@ -13,7 +13,7 @@ import { getToday, getNow, gY, gM, toDS, addM, ds2d, monthDay, fmtMD, DAYS, hhmm
 import { followMonth } from '../clock.ts';
 import { toast } from '../ui.ts';
 import * as MoneyTasks from '../tasks.ts';
-import { taskRows, planRows, openTaskSheet, openNewTaskSheet } from './tasks.tsx';
+import { taskRows, planRows, openTaskSheet, openNewTaskSheet, setTaskDone } from './tasks.tsx';
 import { allJobs, allShifts, jobName, monthShifts, jobPayDay, jobCloseDayNum, calcShiftInc } from '../shifts.ts';
 import { monthlyRowsIn } from './monthly.tsx';
 import { plansOnDay, planTimeOnDay, hm2min, planGroup, updatePlan } from '../plans.ts';
@@ -449,29 +449,61 @@ function AgRow(o: { time?: string; color: string; title: ReactNode; sub?: ReactN
   return <div className={'rowline ag-r' + (o.className ? ' ' + o.className : '')} style={{ '--inset': '70px' } as CSSProperties}><AgLine {...o} /></div>;
 }
 
-// 予定の準備のタスク（D44）。何日もある予定は、まとまりのどの日にも、初日にひもづくタスクを出す。
-// タスクを押すと直す画面（完了はタスクのタブで。D10）。下のボタンで、この予定の準備のタスクを足す
-function PlanPrep({ planId, title }: { planId: string; title: string }) {
+// 準備のタスクを広げた予定（#241 の案C）。日を変えると、たたんだ形に戻る（覚えている日と違えば、どれも広げていないとみなす）
+const prepOpenStore = createStore<{ day: string; ids: readonly string[] }>({ day: '', ids: [] });
+function togglePrep(day: string, planId: string): void {
+  prepOpenStore.set(s => {
+    const ids = s.day === day ? s.ids : [];
+    return { day, ids: ids.includes(planId) ? ids.filter(x => x !== planId) : [...ids, planId] };
+  });
+}
+
+// 予定の準備のタスク（D44・#241 の案C）。何日もある予定は、まとまりのどの日にも、初日にひもづくタスクを出す。
+// ふだんは「準備 1/3・次にやるタスク」の1行にたたみ、押すと広がる。広げた中の丸で済みにでき（D10 を変えた）、名前を押すと直す画面。
+// いちばん下のボタンで、この予定の準備のタスクを足す。準備のタスクがない予定には何も出さない（足すのは予定を直すシートから）
+function PlanPrep({ planId, title, day }: { planId: string; title: string; day: string }) {
+  const opened = useStore(prepOpenStore);
   const group = planGroup(planRows(), planId);
   const prep = MoneyTasks.prepTasksOf(taskRows(), group.length ? group.map(g => g.id) : [planId]);
-  const left = MoneyTasks.openCount(prep), today = getToday();
+  if (!prep.length) return null;
+  const today = getToday();
+  const done = prep.length - MoneyTasks.openCount(prep);
+  const next = prep.find(t => !t.completed_at);
+  // たたんだ1行は短く。曜日を外す（「11/20まで」。見本と同じ）
+  const nextDue = next ? MoneyTasks.dueLabel(next.due_date, today).replace(/（.）/, '') : '';
+  const isOpen = opened.day === day && opened.ids.includes(planId);
+  const foldId = `prep-${planId}`;
   return (
     <div className="prep">
-      {!!prep.length && <p className="prep-h"><span>準備のタスク</span><span className={'prep-n' + (left ? '' : ' all')}>{left ? `残り ${left} 件` : 'すべて済み'}</span></p>}
-      {prep.map(tk => {
-        const due = MoneyTasks.dueLabel(tk.due_date, today, !!tk.completed_at);
-        const late = !tk.completed_at && !!tk.due_date && tk.due_date < today;
-        return (
-          <button key={tk.id} type="button" className={'prep-t' + (tk.completed_at ? ' done' : '')} data-cal-action="open-task" data-task-id={tk.id}
-            aria-label={`準備のタスク「${tk.title}」${tk.completed_at ? '（済み）' : ''}を開く`} onClick={e => openTaskSheet(tk.id, e.currentTarget)}>
-            <span className="prep-c" aria-hidden="true" data-doing={MoneyTasks.isDoing(tk) || undefined} /><span className="prep-name">{tk.title}</span>
-            {due && <span className={'prep-due' + (late ? ' late' : '')}>{due}</span>}
-            <Icon name="chev" className="i chev" />
-          </button>
-        );
-      })}
-      <button type="button" className="prep-add" data-cal-action="add-prep" data-plan-id={planId} aria-label={`「${title}」の準備のタスクを足す`}
-        onClick={e => openNewTaskSheet({ planId, opener: e.currentTarget })}><Icon name="plus" />準備のタスクを足す</button>
+      <button type="button" className="prep-sum" data-cal-action="toggle-prep" data-plan-id={planId} aria-expanded={isOpen} aria-controls={foldId}
+        onClick={() => togglePrep(day, planId)}>
+        <span className="prep-ring" aria-hidden="true" style={{ '--p': Math.round((done / prep.length) * 100) } as CSSProperties} />
+        <span className="prep-nx">準備 <b>{done}/{prep.length}</b>{next ? `・${next.title}${nextDue ? ' ' + nextDue : ''}` : '・すべて済み'}</span>
+        <Icon name="chev" className="i chev" />
+      </button>
+      <div className={'prep-fold' + (isOpen ? ' open' : '')} id={foldId} inert={!isOpen}>
+        <div className="prep-in">
+          {prep.map(tk => {
+            const due = MoneyTasks.dueLabel(tk.due_date, today, !!tk.completed_at);
+            const late = !tk.completed_at && !!tk.due_date && tk.due_date < today;
+            const doing = MoneyTasks.isDoing(tk);
+            return (
+              <div key={tk.id} className={'prep-t' + (tk.completed_at ? ' done' : '')}>
+                <button type="button" className="circ prep-ck" role="checkbox" aria-checked={!!tk.completed_at} data-cal-action="done-task" data-task-id={tk.id}
+                  data-doing={doing || undefined} aria-label={`「${tk.title}」${doing ? '（着手中）' : ''}を済みにする`} onClick={() => setTaskDone(tk.id, !tk.completed_at)} />
+                <button type="button" className="prep-b" data-cal-action="open-task" data-task-id={tk.id}
+                  aria-label={`準備のタスク「${tk.title}」${tk.completed_at ? '（済み）' : ''}を開く`} onClick={e => openTaskSheet(tk.id, e.currentTarget)}>
+                  <span className="prep-name">{tk.title}</span>
+                  {due && <span className={'prep-due' + (late ? ' late' : '')}>{due}</span>}
+                  <Icon name="chev" className="i chev" />
+                </button>
+              </div>
+            );
+          })}
+          <button type="button" className="prep-add" data-cal-action="add-prep" data-plan-id={planId} aria-label={`「${title}」の準備のタスクを足す`}
+            onClick={e => openNewTaskSheet({ planId, opener: e.currentTarget })}><Icon name="plus" />準備のタスクを足す</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -507,7 +539,7 @@ function buildDay(ds: string): AgItem[] {
             <button type="button" className="circ ag-done" role="checkbox" aria-checked={!!p.done} data-cal-kind="plans" data-id={p.id} data-cal-action="toggle-plan"
               aria-label={`「${p.title}」を済みにする（予算に含めない）`} onClick={() => togglePlanDone(p.id)} />
           </div>
-          <PlanPrep planId={p.id} title={p.title} />
+          <PlanPrep planId={p.id} title={p.title} day={ds} />
         </div>
       ),
     });
@@ -536,12 +568,14 @@ function buildDay(ds: string): AgItem[] {
       ),
     });
   });
-  // タスク（D10）: 名前を出す（見るだけ。完了はタスクのタブで）
+  // タスク（D10）: 名前を出す。左の丸で済みにできる（#241 で D10 を変えた）
   if (show.task) MoneyTasks.tasksOnDay(taskRows(), ds).forEach(t => items.push({
     rank: 4, min: 0, count: true, node: (
       <div className={'rowline ag-r ag-task' + (t.completed_at ? ' done' : '')} style={{ '--inset': '70px' } as CSSProperties}>
         <span className="ag-t" />
-        <span className="circ ag-tc" aria-hidden="true" data-on={t.completed_at ? 'true' : 'false'} data-doing={MoneyTasks.isDoing(t) || undefined} />
+        <button type="button" className="circ ag-tc" role="checkbox" aria-checked={!!t.completed_at} data-cal-action="done-task" data-task-id={t.id}
+          data-doing={MoneyTasks.isDoing(t) || undefined} aria-label={`「${t.title}」${MoneyTasks.isDoing(t) ? '（着手中）' : ''}を済みにする`}
+          onClick={() => setTaskDone(t.id, !t.completed_at)} />
         <span className="grow"><span className="task-ri-title">{t.title}</span><small>{t.completed_at ? 'タスク・済み' : MoneyTasks.isDoing(t) ? 'タスク・着手中・この日まで' : 'タスク・この日まで'}</small></span>
       </div>
     ),

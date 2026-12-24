@@ -280,7 +280,8 @@ test('相手のカレンダー（見るだけ。自分のとは混ぜない）',
   await expect(page.locator('#cal-add-row')).toBeVisible();
 });
 
-test('予定の準備のタスク: 中身から足す・何日もある予定は初日にひもづく・済みで知らせる・消す前に聞く（D44）', async ({ page }) => {
+test('予定の準備のタスク: 直すシートから足す・何日もある予定は初日にひもづく・済みで知らせる・消す前に聞く（D44）', async ({ page }) => {
+  test.slow(); // 足す・広げる・済みにする・消すを1本で通すので、ふつうの30秒では足りない
   await openCal(page);
   const sheet = page.locator('#plan-sheet');
   // 3日続けて「合宿」を入れる（D40: 日ごとの予定が3件できる）
@@ -291,40 +292,93 @@ test('予定の準備のタスク: 中身から足す・何日もある予定は
   await page.locator('#plan-save').click();
   await expect(sheet).toBeHidden();
 
-  // 2日目の中身から足しても、初日の予定にひもづく
+  // 準備のタスクがない予定には、日の中身に何も出さない（#241 の案C）。足すのは、予定を直すシートから
   await day(page, '2026-11-27').click();
   const detail = page.locator('#day-detail-content');
+  const planItem = detail.locator('.ag-plan').filter({ hasText: '合宿' });
   await expect(detail.locator('[data-cal-action="edit-plan"]')).toHaveCount(1);
-  await detail.locator('[data-cal-action="add-prep"]').click();
-  await expect(page.locator('#task-sheet')).toBeVisible();
+  await expect(planItem.locator('.prep')).toHaveCount(0);
+  await expect(detail.locator('[data-cal-action="add-prep"]')).toHaveCount(0);
+  // 2日目の予定を直すシートから足しても、初日の予定にひもづく
+  const addFromSheet = async () => {
+    await detail.locator('[data-cal-action="edit-plan"]', { hasText: '合宿' }).click();
+    await sheet.locator('[data-plan-action="add-prep"]').click();
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('#task-sheet')).toBeVisible();
+  };
+  await addFromSheet();
   await expect(page.locator('#task-sheet-title')).toHaveText('準備のタスクを足す');
   await expect(page.locator('#task-sheet [data-task-action="delete"]')).toBeHidden();
   await expect(page.locator('#task-plan option:checked')).toHaveText('11/26（木）〜11/28 合宿');
   await page.locator('#task-title').fill('しおりを読む');
   await page.locator('#task-sheet-ok').click();
   await expect(page.locator('#task-sheet')).not.toBeVisible();
-  await detail.locator('[data-cal-action="add-prep"]').click();
+
+  // 準備のタスクは1行にたたむ（「準備 0/1」と、次にやるタスク）
+  const sum = planItem.locator('[data-cal-action="toggle-prep"]');
+  await expect(sum).toHaveText('準備 0/1・しおりを読む');
+  await expect(sum).toHaveAttribute('aria-expanded', 'false');
+  // 広げると、中のいちばん下から、この予定の準備のタスクを足せる
+  await sum.click();
+  await expect(sum).toHaveAttribute('aria-expanded', 'true');
+  await planItem.locator('[data-cal-action="add-prep"]').click();
+  await expect(page.locator('#task-sheet-title')).toHaveText('準備のタスクを足す');
+  await expect(page.locator('#task-plan option:checked')).toHaveText('11/26（木）〜11/28 合宿');
   await page.locator('#task-title').fill('寝袋を借りる');
   await page.locator('#task-due-chips [data-due="pick"]').click();
   await page.locator('#task-due').fill('2026-11-20');
   await page.locator('#task-sheet-ok').click();
-  await expect(detail.locator('.prep-t')).toHaveText([/寝袋を借りる/, /しおりを読む/]);
-  await expect(detail.locator('.prep-n')).toHaveText('残り 2 件');
-  // 写真は予定の1件だけ（ほかのテストが足すカードなどが同じ日に出ても、変わらないように）。
-  // 下のタブバーに隠れないように、画面のまん中まで動かしてから撮る
-  const planItem = detail.locator('.ag-plan').filter({ hasText: '合宿' });
-  await planItem.evaluate(e => e.scrollIntoView({ block: 'center' }));
-  await expect(planItem).toHaveScreenshot('cal-plan-prep.png');
+  await expect(page.locator('#task-sheet')).not.toBeVisible();
+  // 期限の近いものが先。たたんだ行には、次にやるタスクと期限
+  await expect(sum).toHaveText('準備 0/2・寝袋を借りる 11/20まで');
+  await expect(sum).toHaveAttribute('aria-expanded', 'true'); // 足しても、広げたまま
+  await expect(planItem.locator('.prep-t')).toHaveText([/寝袋を借りる/, /しおりを読む/]);
 
-  // まとまりのどの日にも出る（最後の日）。押すと、そのタスクの直す画面
+  // 写真は予定の1件だけ（ほかのテストが足すカードなどが同じ日に出ても、変わらないように）。
+  // 下のタブバーに隠れないように、画面のまん中まで動かしてから撮る。広げた形と、たたんだ形
+  await planItem.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await settle(page);
+  await expect.soft(planItem).toHaveScreenshot('cal-plan-prep-open.png'); // soft: 違っても先へ進み、2枚とも撮る（CI の Linux の写真を1回で取り寄せるため）
+  await sum.click();
+  await expect(sum).toHaveAttribute('aria-expanded', 'false');
+  await settle(page);
+  await expect.soft(planItem).toHaveScreenshot('cal-plan-prep.png'); // soft: 違っても先へ進み、2枚とも撮る（CI の Linux の写真を1回で取り寄せるため）
+  // たたんでいる間は、中のボタンに届かない
+  await expect(planItem.locator('.prep-fold')).toHaveAttribute('inert', '');
+
+  // まとまりのどの日にも出る（最後の日）。日を変えると、たたんだ形から
+  await sum.click();
   await day(page, '2026-11-28').click();
-  await expect(detail.locator('.prep-t')).toHaveCount(2);
-  await detail.locator('.prep-t').filter({ hasText: 'しおりを読む' }).click();
+  const lastItem = detail.locator('.ag-plan').filter({ hasText: '合宿' });
+  const lastSum = lastItem.locator('[data-cal-action="toggle-prep"]');
+  await expect(lastSum).toHaveText('準備 0/2・寝袋を借りる 11/20まで');
+  await expect(lastSum).toHaveAttribute('aria-expanded', 'false');
+  await lastSum.click();
+  // 名前を押すと、そのタスクの直す画面
+  await lastItem.locator('.prep-t').filter({ hasText: 'しおりを読む' }).locator('[data-cal-action="open-task"]').click();
   await expect(page.locator('#task-sheet-title')).toHaveText('タスクを直す');
   await expect(page.locator('#task-title')).toHaveValue('しおりを読む');
   await expect(page.locator('#task-plan option:checked')).toHaveText('11/26（木）〜11/28 合宿');
   await page.keyboard.press('Escape'); // タスクのシートは Esc で閉じる（タスクの画面の作り直しで、閉じるボタンの形が変わっても動くように）
   await expect(page.locator('#task-sheet')).not.toBeVisible();
+
+  // 丸を押すと済みになる（D10 を変えた。#241）。もう一度押すと戻る
+  const shiori = lastItem.locator('.prep-t').filter({ hasText: 'しおりを読む' });
+  await shiori.locator('[data-cal-action="done-task"]').click();
+  await expect(shiori.locator('[data-cal-action="done-task"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(shiori).toHaveClass(/done/);
+  await expect(lastSum).toHaveText('準備 1/2・寝袋を借りる 11/20まで');
+  const nebukuro = lastItem.locator('.prep-t').filter({ hasText: '寝袋を借りる' });
+  await nebukuro.locator('[data-cal-action="done-task"]').click();
+  await expect(lastSum).toHaveText('準備 2/2・すべて済み');
+  await page.locator('#nav-task').click();
+  await expect(page.locator('#task-list .task-row.done').filter({ hasText: 'しおりを読む' })).toHaveCount(1);
+  await page.locator('#nav-cal').click();
+  await day(page, '2026-11-28').click();
+  await expect(lastSum).toHaveAttribute('aria-expanded', 'true'); // ほかのタブから同じ日に戻っても、広げたまま（日を変えるまで覚える）
+  await shiori.locator('[data-cal-action="done-task"]').click();
+  await nebukuro.locator('[data-cal-action="done-task"]').click();
+  await expect(lastSum).toHaveText('準備 0/2・寝袋を借りる 11/20まで');
 
   // 予定を済みにすると、終わっていない準備のタスクを知らせる
   await day(page, '2026-11-26').click();
@@ -365,7 +419,7 @@ test('予定の準備のタスク: 中身から足す・何日もある予定は
   // 残った2日目にひもづけて、一緒に消す
   await page.locator('#nav-cal').click();
   await day(page, '2026-11-27').click();
-  await detail.locator('[data-cal-action="add-prep"]').click();
+  await addFromSheet();
   await expect(page.locator('#task-plan option:checked')).toHaveText('11/27（金）〜11/28 合宿');
   await page.locator('#task-title').fill('集合場所を確かめる');
   await page.locator('#task-sheet-ok').click();
@@ -376,6 +430,56 @@ test('予定の準備のタスク: 中身から足す・何日もある予定は
   await page.locator('#nav-task').click();
   await expect(page.locator('#task-list')).not.toContainText('集合場所を確かめる');
   await expect(page.locator('#task-list')).toContainText('しおりを読む');
+});
+
+test('予定を直すシートの「準備のタスクを足す」: 直した中身を保存してから開く。タイトルが空なら押せない', async ({ page }) => {
+  await openCal(page);
+  const sheet = page.locator('#plan-sheet');
+  await page.locator('#cal-add-plan').click();
+  await page.locator('#plan-title').fill('メモを足す予定');
+  await page.locator('#plan-save').click();
+  await expect(sheet).toBeHidden();
+  const detail = page.locator('#day-detail-content');
+  // 新しい予定を足すシートには出さない
+  await page.locator('#cal-add-plan').click();
+  await expect(sheet.locator('[data-plan-action="add-prep"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+
+  await detail.locator('[data-cal-action="edit-plan"]', { hasText: 'メモを足す予定' }).click();
+  const add = sheet.locator('[data-plan-action="add-prep"]');
+  await page.locator('#plan-title').fill('');
+  await expect(add).toBeDisabled();
+  await page.locator('#plan-title').fill('メモを足す予定');
+  await page.locator('#plan-memo').fill('持ち物を書く');
+  await add.click();
+  await expect(page.locator('#task-sheet-title')).toHaveText('準備のタスクを足す');
+  await expect(page.locator('#task-plan option:checked')).toHaveText(/メモを足す予定/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#task-sheet')).not.toBeVisible();
+  // シートで直したメモは、保存されている
+  await expect(detail.locator('[data-cal-action="edit-plan"]', { hasText: 'メモを足す予定' })).toContainText('持ち物を書く');
+  // 片付け
+  await detail.locator('[data-cal-action="edit-plan"]', { hasText: 'メモを足す予定' }).click();
+  await sheet.locator('[data-plan-action="delete"]').click();
+  await expect(detail).not.toContainText('メモを足す予定');
+});
+
+test('日の中身のタスクは、丸を押すと済みになる（D10 を変えた。#241）', async ({ page }) => {
+  await openCal(page);
+  const detail = page.locator('#day-detail-content');
+  const row = detail.locator('.ag-task').first();
+  const circle = row.locator('[data-cal-action="done-task"]');
+  await expect(circle).toHaveAttribute('aria-checked', 'false');
+  await expect(circle).toHaveAttribute('aria-label', /を済みにする/);
+  await circle.click();
+  await expect(circle).toHaveAttribute('aria-checked', 'true');
+  await expect(row).toHaveClass(/done/);
+  await expect(row).toContainText('タスク・済み');
+  await expect(day(page, '2026-11-12').locator('.task-mark')).toHaveText('✓'); // 終えていないタスクは、もうない
+  await circle.click();
+  await expect(circle).toHaveAttribute('aria-checked', 'false');
+  await expect(day(page, '2026-11-12').locator('.task-mark')).toHaveText('1');
 });
 
 test('準備のタスクがない予定は、直すシートの「この予定を消す」ですぐ消える', async ({ page }) => {

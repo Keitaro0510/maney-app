@@ -3,17 +3,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { rowsOf, saveRows } from '../sync.ts';
 import { getToday, ds2d } from '../dates.ts';
-import { budgetsForDays, planFields, insertPlan, updatePlan, deletePlanChange, nextPlanPosition, plansOnDay, hhmm } from '../plans.ts';
+import { budgetsForDays, planFields, insertPlan, updatePlan, deletePlanChange, nextPlanPosition, plansOnDay, planGroup, hhmm } from '../plans.ts';
+import { prepTasksOf } from '../tasks.ts';
 import { PLAN_COLORS, COLOR_NAMES } from '../palette.ts';
 import { toast } from '../ui.ts';
 import { sortByPosition, type PlanRow } from '../rows.ts';
-import { taskRows } from './tasks.tsx';
+import { taskRows, openNewTaskSheet } from './tasks.tsx';
 import { PlanOverlap } from './plan-overlap.tsx';
 import type { OverlapPlan } from '../overlap.ts';
 import { createStore } from '../store.ts';
 import { useStore } from '../react/store.ts';
 import { useAppState } from '../react/use-app-state.ts';
-import { BottomSheet, GlassButton, DatePicker, Switch, Chip, pickedText, type ModalOpen } from '../react/parts.tsx';
+import { BottomSheet, GlassButton, DatePicker, Switch, Chip, Icon, pickedText, type ModalOpen } from '../react/parts.tsx';
 
 const findPlan = (id: string | null): PlanRow | undefined => (id ? rowsOf('plans').find(p => p.id === id) : undefined);
 
@@ -81,7 +82,8 @@ function PlanForm({ p }: { p: PlanParams }) {
   const rangeDays = dateStart && dateEnd ? Math.round((ds2d(dateEnd).getTime() - ds2d(dateStart).getTime()) / 864e5) + 1 : 0;
   const valid = !!title.trim() && (mode === 'multi' ? days.size > 0 : mode === 'range' ? !!dateStart && !!dateEnd && rangeDays >= 1 : !!date);
 
-  const save = (): void => {
+  // then: 保存して閉じたあとにすること（「準備のタスクを足す」）。then があって何も変えていなければ、保存せずに閉じる
+  const save = (then?: () => void): void => {
     const name = title.trim();
     if (!name) return;
     const note = memo.trim();
@@ -115,9 +117,11 @@ function PlanForm({ p }: { p: PlanParams }) {
     const fields = planFields({ title: name, start: s, end: e, timeStart: ts, timeEnd: te, budget: amount, memo: note, color, cardId });
     const editing = findPlan(p.id);
     if (p.id && !editing) { closePlanModal(); return; } // 開いているあいだに、別の端末などで消えた
+    if (then && editing && (Object.keys(fields) as (keyof typeof fields)[]).every(k => (editing[k] ?? null) === (fields[k] ?? null))) { closePlanModal(); then(); return; }
     const change = editing ? updatePlan(editing, fields) : insertPlan(crypto.randomUUID(), fields, nextPlanPosition(rowsOf('plans')));
     if (!saveRows([change])) return;
     closePlanModal();
+    then?.();
   };
   // 右上の ✓ に、押せるかと保存を渡す
   useLayoutEffect(() => { saveRef.current = () => { if (valid) save(); }; validStore.set(valid); });
@@ -133,6 +137,9 @@ function PlanForm({ p }: { p: PlanParams }) {
   const cards = sortByPosition(rowsOf('cards')).filter(c => !c.deleted_at || c.id === cardId);
   const card = cards.find(c => c.id === cardId);
   const setAllDayMode = (on: boolean): void => { setAllDay(on); if (!on) setFocusTime(n => n + 1); };
+  // 今の準備のタスクの数（何日もある予定は、まとまりの初日にひもづくもの。日の中身の「準備 1/3」と同じ数）
+  const group = edit ? planGroup(planList, edit.id) : [];
+  const prepCount = edit ? prepTasksOf(taskRows(), group.length ? group.map(g => g.id) : [edit.id]).length : 0;
 
   return (
     <div className="sh-body pl-body">
@@ -194,6 +201,15 @@ function PlanForm({ p }: { p: PlanParams }) {
       </div>
 
       <div className="group"><label className="row"><textarea id="plan-memo" className="plain pl-memo" rows={3} placeholder="メモ" aria-label="メモ" value={memo} onChange={e => setMemo(e.currentTarget.value)} /></label></div>
+
+      {/* 直すときだけ: この予定の準備のタスクを足す（#241 の案C。日の中身には、準備のタスクがない予定の「足す」を出さない）。直した中身は、先に保存する */}
+      {edit && (
+        <div className="group">
+          <button type="button" className="row" data-plan-action="add-prep" disabled={!valid} onClick={() => { const id = edit.id; save(() => openNewTaskSheet({ planId: id })); }}>
+            <span className="grow">準備のタスクを足す{prepCount ? <small>{`今 ${prepCount} 件`}</small> : null}</span><Icon name="plus" className="i pl-prep-i" />
+          </button>
+        </div>
+      )}
 
       {/* 直すときだけ: 消す（準備のタスクがあれば、消す前に聞く。D44） */}
       {edit && <button type="button" className="btn pl-del" data-plan-action="delete" onClick={() => { const id = edit.id; closePlanModal(); deletePlan(id); }}>この予定を消す</button>}
