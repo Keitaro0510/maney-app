@@ -338,11 +338,11 @@ test('予定の準備のタスク: 直すシートから足す・何日もある
   // 下のタブバーに隠れないように、画面のまん中まで動かしてから撮る。広げた形と、たたんだ形
   await planItem.evaluate(e => e.scrollIntoView({ block: 'center' }));
   await settle(page);
-  await expect(planItem).toHaveScreenshot('cal-plan-prep-open.png');
+  await expect.soft(planItem).toHaveScreenshot('cal-plan-prep-open.png'); // soft: 違っても先へ進み、2枚とも撮る（CI の Linux の写真を1回で取り寄せるため）
   await sum.click();
   await expect(sum).toHaveAttribute('aria-expanded', 'false');
   await settle(page);
-  await expect(planItem).toHaveScreenshot('cal-plan-prep.png');
+  await expect.soft(planItem).toHaveScreenshot('cal-plan-prep.png'); // soft: 違っても先へ進み、2枚とも撮る（CI の Linux の写真を1回で取り寄せるため）
   // たたんでいる間は、中のボタンに届かない
   await expect(planItem.locator('.prep-fold')).toHaveAttribute('inert', '');
 
