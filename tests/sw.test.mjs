@@ -5,6 +5,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { finalizeServiceWorker } from '../scripts/finalize-sw.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -96,9 +97,17 @@ test('旧 js/ の script は HTML に残っていない', () => {
 });
 
 // 書体（D45）は D51 でやめた。前の書体のキャッシュ（money-app-fonts）も、新しい版を入れたときに消す
-test('新しい版を入れたら、ほかのキャッシュ（前の書体の分も）を消す', () => {
+// 筋トレのアプリ（gymapp）は同じ住所（keitaro0510.github.io）にあり、キャッシュの置き場所が共通。相手の分を消すと、相手がオフラインで開けなくなる
+test('新しい版を入れたら、このアプリの古いキャッシュ（前の書体の分も）だけを消す', async () => {
   assert.doesNotMatch(sw, /FONT_CACHE|isFont/);
-  assert.match(sw, /keys\.filter\(k => k !== CACHE_NAME\)\.map\(k => caches\.delete\(k\)\)/);
+  const store = new Set(['money-app-dev', 'money-app-0123456789ab', 'money-app-fonts', 'gymapp-0123456789ab', 'gymapp-heavy']);
+  const handlers = {}, waits = [];
+  const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} }, registration: {} };
+  const caches = { keys: async () => [...store], delete: async k => store.delete(k) };
+  runInNewContext(sw, { self, caches, URL, Request, Response, fetch });
+  handlers.activate({ waitUntil: p => waits.push(p) });
+  await Promise.all(waits);
+  assert.deepEqual([...store].sort(), ['gymapp-0123456789ab', 'gymapp-heavy', 'money-app-dev']);
   assert.deepEqual(assets.filter(f => /\.(woff2?|css)$/.test(f)), []);
 });
 
