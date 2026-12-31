@@ -189,7 +189,7 @@ erDiagram
 - 列を送らない保存（前の版のアプリ・MCP）は、追加なら true、変更なら今の値のまま。列のない古い写し・書き出したファイルから戻すと true になる（列のなかったころは、すべての日に交通費を足していた）
 - 本番に出すときは、マイグレーション → MCP のデプロイ → アプリの公開の順（逆だと、新しいアプリ・MCP が送る列を `apply_op` が「列がない」で断る）
 
-種目の部位（D24）は、`gym_exercises` の2つの列（`primary_muscle`・`secondary_muscles`）。部位は14（`chest` 胸 / `delt_front`・`delt_side`・`delt_rear` 肩の前・中・後 / `lats` 広背筋 / `upper_back` 僧帽筋・菱形筋 / `biceps` / `triceps` / `forearm` / `abs` / `glutes` / `quads` / `hamstrings` / `calves`）。DB は、一覧にない部位と、主の部位を補助にも入れることを見張る。
+種目の部位（D24）は、`gym_exercises` の2つの列（`primary_muscle`・`secondary_muscles`）。部位は15（`chest` 胸 / `delt_front`・`delt_side`・`delt_rear` 肩の前・中・後 / `lats` 広背筋 / `upper_back` 僧帽筋・菱形筋 / `erector` 脊柱起立筋 / `biceps` / `triceps` / `forearm` / `abs` / `glutes` / `quads` / `hamstrings` / `calves`）。DB は、一覧にない部位と、主の部位を補助にも入れることを見張る。一覧を増やすときは、`check` 2つを作り直すマイグレーション → gymapp の公開の順（逆だと、gymapp が送る新しい部位を `apply_op` が断る）。
 
 種目のメモと動画のリンク（D25）は、`gym_exercises` の2つの列（`notes`・`video_url`）。`video_url` は `http://` か `https://` で始まるものだけ（DB が見張っている）。
 
