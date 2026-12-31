@@ -28,8 +28,10 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      // 古い版と、前の書体のキャッシュ（D45 の money-app-fonts。D51 で書体をやめた）を消す
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      // 古い版と、前の書体のキャッシュ（D45 の money-app-fonts。D51 で書体をやめた）を消す。
+      // 消すのは、このアプリのもの（money-app- で始まる名前）だけ。筋トレのアプリ（gymapp）も同じ住所（keitaro0510.github.io）に
+      // あり、キャッシュの置き場所が共通なので、全部を消すと、gymapp がオフラインで開けなくなる
+      Promise.all(keys.filter(k => k.startsWith('money-app-') && k !== CACHE_NAME).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
