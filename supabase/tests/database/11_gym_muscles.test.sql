@@ -2,7 +2,7 @@
 -- 実行: npx supabase test db（または bash scripts/db-test-docker.sh 11_gym_muscles）
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(20);
 
 insert into auth.users (id, email) values ('a0000000-0000-4000-8000-000000000001', 'a@example.com');
 
@@ -42,6 +42,21 @@ select is(
 select is((select primary_muscle from public.gym_exercises where name = 'ベンチプレス'), 'chest', '設定した主の部位が入る');
 
 -- ============================================================
+-- 脊柱起立筋（erector。15個目の部位。D24 の追記）
+-- ============================================================
+select is(
+  public.apply_op($${"id": "0e000000-0000-4000-8000-000000001108", "epoch": 1, "changes": [
+    {"table": "gym_exercises", "action": "insert", "id": "a0000000-0000-4000-8000-0000000011e8",
+     "row": {"name": "デッドリフト", "position": 2, "primary_muscle": "glutes", "secondary_muscles": ["hamstrings", "erector", "upper_back"]}}]}$$::jsonb) ->> 'status',
+  'applied', '補助の部位に、脊柱起立筋を入れられる');
+select is((select secondary_muscles from public.gym_exercises where name = 'デッドリフト'), array['hamstrings', 'erector', 'upper_back']::text[], '補助の並びも、送ったまま入る');
+select is(
+  public.apply_op($${"id": "0e000000-0000-4000-8000-000000001109", "epoch": 1, "changes": [
+    {"table": "gym_exercises", "action": "insert", "id": "a0000000-0000-4000-8000-0000000011e9",
+     "row": {"name": "バックエクステンション", "position": 3, "primary_muscle": "erector", "secondary_muscles": ["glutes", "hamstrings"]}}]}$$::jsonb) ->> 'status',
+  'applied', '主の部位を、脊柱起立筋にできる');
+
+-- ============================================================
 -- DB が見張っていること
 -- ============================================================
 select throws_ok($$
@@ -64,13 +79,29 @@ select lives_ok($$
   select public.apply_op('{"id": "0e000000-0000-4000-8000-000000001107", "epoch": 1, "changes": [
     {"table": "gym_exercises", "action": "insert", "id": "a0000000-0000-4000-8000-0000000011e7", "row": {"name": "部位なしの種目"}}]}')
 $$, '部位なし（未設定）の種目も入る');
+select throws_ok($$
+  select public.apply_op('{"id": "0e000000-0000-4000-8000-000000001110", "epoch": 1, "changes": [
+    {"table": "gym_exercises", "action": "insert", "id": "a0000000-0000-4000-8000-0000000011ea", "row": {"name": "w", "primary_muscle": "erector", "secondary_muscles": ["erector"]}}]}')
+$$, '23514', null, '脊柱起立筋も、主と補助の両方には入れられない');
 reset role;
+
+-- 部位の一覧（gymapp の src/muscles.ts の MUSCLES と同じ15）。check は2つあるので、片方だけ直すのを防ぐ
+create function pg_temp.muscles_of(p_constraint name) returns text[] language sql as $$
+  select array_agg(m[1] order by m[1])
+  from pg_catalog.pg_constraint c, regexp_matches(pg_catalog.pg_get_constraintdef(c.oid), '''([a-z_]+)''::text', 'g') as m
+  where c.conrelid = 'public.gym_exercises'::regclass and c.conname = p_constraint
+$$;
+select is(pg_temp.muscles_of('gym_exercises_primary_muscle_check'),
+  array['abs', 'biceps', 'calves', 'chest', 'delt_front', 'delt_rear', 'delt_side', 'erector', 'forearm', 'glutes', 'hamstrings', 'lats', 'quads', 'triceps', 'upper_back'],
+  '主の部位の一覧は15');
+select is(pg_temp.muscles_of('gym_exercises_secondary_muscles_check'), pg_temp.muscles_of('gym_exercises_primary_muscle_check'),
+  '補助の部位の一覧は、主と同じ');
 
 -- ============================================================
 -- 件数
 -- ============================================================
 select ok(
-  (select count(*) from public.gym_exercises where primary_muscle is not null) = 3,
-  '部位つきの種目が3つある（ベンチプレス・スクワット・腹の種目）');
+  (select count(*) from public.gym_exercises where primary_muscle is not null) = 5,
+  '部位つきの種目が5つある（ベンチプレス・スクワット・デッドリフト・バックエクステンション・腹の種目）');
 select * from finish();
 rollback;
